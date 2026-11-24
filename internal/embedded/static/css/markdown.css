@@ -1556,29 +1556,35 @@
 
 .markdown .github-contributions {
   background: var(--color-paper);
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  font-family: var(--font-ui);
+  border-radius: 20px;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--color-text) 7%, transparent),
+    0 8px 20px color-mix(in srgb, var(--color-text) 4%, transparent);
+  font-family: var(--font-serif);
   margin: 1.5rem 0;
   min-width: 0;
-  padding: clamp(12px, 3vw, 20px);
+  padding: 24px;
+}
+
+:root[data-theme="dark"] .markdown .github-contributions {
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.16), 0 8px 20px rgb(0 0 0 / 0.14);
+}
+
+@media (max-width: 640px) {
+  .markdown .github-contributions {
+    padding: 20px 18px;
+  }
 }
 
 .markdown .github-contributions figcaption {
-  align-items: baseline;
-  color: var(--color-muted);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 0.85rem;
+  color: var(--color-text);
+  font-size: 1rem;
   font-style: normal;
-  gap: 4px 16px;
-  justify-content: space-between;
-  margin: 0;
+  font-weight: 500;
+  margin: 0 0 14px;
   text-align: start;
 }
 
 .github-calendar-scroll {
-  margin-top: 12px;
   overflow-x: auto;
   padding-block-end: 4px;
 }
@@ -1611,14 +1617,21 @@
 .github-contributions [data-level="3"] { background: color-mix(in srgb, var(--color-accent) 78%, var(--color-page)); }
 .github-contributions [data-level="4"] { background: var(--color-accent); }
 
+.github-calendar-footer {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  gap: 4px 12px;
+  margin-top: 10px;
+}
+
 .github-calendar-key:not([hidden]) {
   align-items: center;
   color: var(--color-muted);
   display: flex;
-  font-size: 0.75rem;
   gap: 4px;
-  justify-content: end;
-  margin-top: 6px;
+  margin-inline-start: auto;
 }
 
 .markdown figure:has(.spotify-embed),
