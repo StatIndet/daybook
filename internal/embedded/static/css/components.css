@@ -26,13 +26,13 @@
   color: var(--color-text);
 }
 
-:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn, .github-contributions :where(figcaption a)) {
+:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn) {
   isolation: isolate;
   position: relative;
 }
 
 .nav-link::after,
-:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn, .github-contributions :where(figcaption a))::before {
+:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn)::before {
   background: var(--color-marker);
   bottom: 0.06em;
   content: "";
@@ -48,8 +48,8 @@
 
 .nav-link:hover,
 .nav-link:focus-visible,
-:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn, .github-contributions :where(figcaption a)):hover,
-:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn, .github-contributions :where(figcaption a)):focus-visible,
+:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn):hover,
+:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn):focus-visible,
 .site-logo:hover,
 .site-logo:focus-visible {
   color: var(--color-hover-text);
@@ -57,21 +57,21 @@
 
 .nav-link:hover::after,
 .nav-link:focus-visible::after,
-:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn, .github-contributions :where(figcaption a)):hover::before,
-:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn, .github-contributions :where(figcaption a)):focus-visible::before {
+:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn):hover::before,
+:is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn):focus-visible::before {
   clip-path: inset(0);
   transition: clip-path 400ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-link::after,
-  :is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn, .github-contributions :where(figcaption a))::before {
+  :is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn)::before {
     transition: none;
   }
 }
 
 html[data-reduced-motion="true"] .nav-link::after,
-html[data-reduced-motion="true"] :is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn, .github-contributions :where(figcaption a))::before {
+html[data-reduced-motion="true"] :is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn)::before {
   transition: none;
 }
 
