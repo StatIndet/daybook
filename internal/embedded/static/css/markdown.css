@@ -1578,7 +1578,7 @@
 .github-contributions [data-level="3"] { background: color-mix(in srgb, var(--color-accent) 78%, var(--color-page)); }
 .github-contributions [data-level="4"] { background: var(--color-accent); }
 
-.github-calendar-key {
+.github-calendar-key:not([hidden]) {
   align-items: center;
   color: var(--color-muted);
   display: flex;

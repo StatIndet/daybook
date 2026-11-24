@@ -192,7 +192,7 @@ This project is open-sourced under the [MIT License](LICENSE).
 
 ## Markdown homepage
 
-Add `vault/pages/home.md` to your external vault. Its YAML frontmatter and body use the same format as `vault/pages/about.md`. Edit the title, optional summary and body directly.
+Add `vault/pages/home.md` to your external vault. Its YAML frontmatter and body use the same format as `vault/pages/about.md`. The homepage article displays the Markdown body. Its frontmatter provides the page title and optional summary for metadata.
 
 ```markdown
 ---
@@ -205,11 +205,13 @@ Welcome to my [notes](/notes/).
 ::github-contributions{user="StatIndet"}
 ```
 
-Add `vault/pages/home-en.md` for an English homepage at `/en_US/`. Without it, the English route uses the primary Markdown file. Without a published home file, Daybook uses the configured homepage title and description, with the site name as the default title.
+Add `vault/pages/home-en.md` for an English homepage at `/en_US/`. Without it, the English route uses the primary Markdown file. Without a published home file, the article is empty and Daybook uses the configured homepage metadata.
 
 ### GitHub contribution calendar
 
 Place `::github-contributions{user="YOUR_GITHUB_LOGIN"}` on its own line in a homepage, About page, note or memo. Daybook reads the account’s public contribution calendar once per build and writes the heatmap into the HTML. It displays a profile link if GitHub is unavailable. The calendar uses public data and requires no token. The `github` section from older vault configurations can be removed.
+
+A deployment with a contribution service can opt into updates using `::github-contributions{user="YOUR_GITHUB_LOGIN" live="true"}`. The browser requests `GET /api/github-contributions?user=YOUR_GITHUB_LOGIN` on the blog origin. The endpoint returns `updatedAt` as an ISO timestamp and `days` as an array of objects with `date` (YYYY-MM-DD), `count` and `level` (0–4). The page uses its build snapshot until a newer response arrives.
 
 ### Articles and interface language
 

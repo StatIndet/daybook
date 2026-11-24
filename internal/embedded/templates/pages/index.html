@@ -1,23 +1,8 @@
 {{define "content"}}
 <article class="home-page">
-  <h1>
-    {{.Title}}
-    {{if .HasTranslation}}
-    <span class="note-bilingual-wrapper">
-      {{template "bilingual_toggle" dict "Lang" .Lang "URL" .AlternateURL}}
-    </span>
-    {{end}}
-  </h1>
-  {{with .Summary}}<p class="home-summary">{{.}}</p>{{end}}
   {{with .HTML}}
   <div class="markdown home-markdown post-content">
     {{.}}
-  </div>
-  {{end}}
-  {{if or .Date .Updated}}
-  <div class="home-meta">
-    {{with .Date}}<time datetime="{{.}}">{{.}}</time>{{end}}
-    {{with .Updated}}<span>{{T $.Lang "post.updated"}} <time datetime="{{.}}">{{.}}</time></span>{{end}}
   </div>
   {{end}}
 </article>

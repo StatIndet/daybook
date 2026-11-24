@@ -601,23 +601,18 @@ func Build(options Options) (BuildResult, error) {
 		}
 
 		indexData := render.IndexData{
-			Site:           siteData,
-			Config:         options.Config,
-			PageTitle:      homePage.Title,
-			PageKind:       "home",
-			BodyClass:      "home-body",
-			Lang:           lang,
-			AlternateURL:   joinURL("/", altLangPrefix),
-			Assets:         assets,
-			HasMath:        strings.Contains(homeDocument.HTML, `class="math-`),
-			HasTranslation: homePages.hasTranslation(),
-			Title:          homePage.Title,
-			Summary:        homePage.Summary,
-			Date:           homePage.Date,
-			Updated:        homePage.Updated,
-			HTML:           template.HTML(homeDocument.HTML),
-			Tags:           tagLinks,
-			SEO:            seo.BuildForHome(homeSEOArgs),
+			Site:         siteData,
+			Config:       options.Config,
+			PageTitle:    homePage.Title,
+			PageKind:     "home",
+			BodyClass:    "home-body",
+			Lang:         lang,
+			AlternateURL: joinURL("/", altLangPrefix),
+			Assets:       assets,
+			HasMath:      strings.Contains(homeDocument.HTML, `class="math-`),
+			HTML:         template.HTML(homeDocument.HTML),
+			Tags:         tagLinks,
+			SEO:          seo.BuildForHome(homeSEOArgs),
 		}
 		startPage(indexPath)
 		if err := renderer.RenderIndex(indexPath, indexData); err != nil {

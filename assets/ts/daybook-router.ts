@@ -4,6 +4,7 @@ import { initSiteStats, initSiteUptime } from "./site-stats";
 import { initSitePresence } from "./site-presence";
 import { initPrivacyOverlay } from "./privacy-overlay";
 import { initContributionTooltips } from "./contribution-tooltips";
+import { initContributionCalendars } from "./contribution-calendar";
 import { NavigationLoading } from "./navigation-loading";
 
 interface RouterState {
@@ -53,6 +54,7 @@ interface DaybookTransitionFinishedDetail {
 
   function initRouter() {
     initContributionTooltips();
+    initContributionCalendars();
     if (!isRouterState(history.state)) {
       history.replaceState({
         __daybook: true,

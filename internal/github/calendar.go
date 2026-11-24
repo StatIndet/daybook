@@ -14,8 +14,9 @@ import (
 )
 
 type Calendar struct {
-	Days  []Day
-	Total int
+	Days      []Day
+	Total     int
+	FetchedAt time.Time
 }
 
 type Day struct {
@@ -72,7 +73,11 @@ func fetchCalendar(client *http.Client, url string) (*Calendar, error) {
 	if source.N == 0 {
 		return nil, fmt.Errorf("calendar response exceeds %d bytes", limit)
 	}
-	return calendar, err
+	if err != nil {
+		return nil, err
+	}
+	calendar.FetchedAt = time.Now().UTC()
+	return calendar, nil
 }
 
 // The public calendar provides the date and intensity on each cell and the

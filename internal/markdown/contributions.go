@@ -19,6 +19,7 @@ var kindContributions = ast.NewNodeKind("GitHubContributions")
 type contributionsBlock struct {
 	ast.BaseBlock
 	login string
+	live  bool
 }
 
 func (b *contributionsBlock) Kind() ast.NodeKind { return kindContributions }
@@ -36,7 +37,7 @@ func (contributionsParser) Open(_ ast.Node, reader text.Reader, _ parser.Context
 		return nil, parser.NoChildren
 	}
 	reader.AdvanceToEOL()
-	return &contributionsBlock{login: attrs["user"]}, parser.NoChildren
+	return &contributionsBlock{login: attrs["user"], live: attrs["live"] == "true"}, parser.NoChildren
 }
 func (contributionsParser) Continue(ast.Node, text.Reader, parser.Context) parser.State {
 	return parser.Close
@@ -57,43 +58,62 @@ func (e contributionsExtension) Extend(md goldmark.Markdown) {
 func (e contributionsExtension) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(kindContributions, func(w util.BufWriter, _ []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
-			w.WriteString(renderGitHubContributions(node.(*contributionsBlock).login, e.options))
+			w.WriteString(renderGitHubContributions(node.(*contributionsBlock), e.options))
 			w.WriteByte('\n')
 		}
 		return ast.WalkContinue, nil
 	})
 }
 
-func renderGitHubContributions(login string, options Options) string {
+func renderGitHubContributions(block *contributionsBlock, options Options) string {
 	var calendar *github.Calendar
 	if options.Contributions != nil {
-		calendar = options.Contributions(login)
+		calendar = options.Contributions(block.login)
 	}
 
+	lang := "zh-CN"
 	label, less, more := "GitHub 贡献日历", "少", "多"
 	total := "%d 次贡献（过去一年）"
 	unavailable := "贡献数据暂不可用"
 	if options.Lang == "en_US" {
+		lang = "en-US"
 		label, less, more = "GitHub contribution calendar", "Less", "More"
 		total = "%d contributions in the last year"
 		unavailable = "Contribution data is temporarily unavailable"
 	}
 	var panel strings.Builder
-	fmt.Fprintf(&panel, `<figure class="github-contributions"><figcaption><a href="https://github.com/%s">GitHub @%s</a>`, login, login)
-	if calendar == nil || len(calendar.Days) == 0 {
-		fmt.Fprintf(&panel, "<span>%s</span></figcaption></figure>", unavailable)
+	panel.WriteString(`<figure class="github-contributions"`)
+	if block.live {
+		fmt.Fprintf(&panel, ` data-calendar-user="%s" lang="%s"`, block.login, lang)
+		if calendar != nil && !calendar.FetchedAt.IsZero() {
+			fmt.Fprintf(&panel, ` data-calendar-updated="%s"`, calendar.FetchedAt.Format(time.RFC3339Nano))
+		}
+	}
+	fmt.Fprintf(&panel, `><figcaption><a href="https://github.com/%s">GitHub @%s</a>`, block.login, block.login)
+	hasDays := calendar != nil && len(calendar.Days) > 0
+	summary := unavailable
+	if hasDays {
+		summary = fmt.Sprintf(total, calendar.Total)
+	}
+	fmt.Fprintf(&panel, `<span data-calendar-summary>%s</span></figcaption>`, summary)
+	if !hasDays && !block.live {
+		panel.WriteString("</figure>")
 		return panel.String()
 	}
-	summary := fmt.Sprintf(total, calendar.Total)
-	fmt.Fprintf(&panel, "<span>%s</span></figcaption>", summary)
-	fmt.Fprintf(&panel, `<div class="github-calendar-scroll" role="region" aria-label="%s" tabindex="0"><div class="github-calendar" role="img" aria-label="%s">`, label, summary)
-	for range int(calendar.Days[0].Date.Weekday()) {
-		panel.WriteString(`<span aria-hidden="true"></span>`)
+	visibility := ""
+	if !hasDays {
+		visibility = " hidden"
 	}
-	for _, day := range calendar.Days {
-		fmt.Fprintf(&panel, `<span class="github-calendar-day" data-level="%d" title="%s: %d"></span>`, day.Level, day.Date.Format(time.DateOnly), day.Count)
+	fmt.Fprintf(&panel, `<div class="github-calendar-scroll" role="region" aria-label="%s" tabindex="0"%s><div class="github-calendar" role="img" aria-label="%s">`, label, visibility, summary)
+	if hasDays {
+		for range int(calendar.Days[0].Date.Weekday()) {
+			panel.WriteString(`<span aria-hidden="true"></span>`)
+		}
+		for _, day := range calendar.Days {
+			fmt.Fprintf(&panel, `<span class="github-calendar-day" data-level="%d" title="%s: %d"></span>`, day.Level, day.Date.Format(time.DateOnly), day.Count)
+		}
 	}
-	fmt.Fprintf(&panel, `</div></div><div class="github-calendar-key" aria-hidden="true"><span>%s</span>`, less)
+	fmt.Fprintf(&panel, `</div></div><div class="github-calendar-key" aria-hidden="true"%s><span>%s</span>`, visibility, less)
 	for level := range 5 {
 		fmt.Fprintf(&panel, `<i data-level="%d"></i>`, level)
 	}

@@ -3,35 +3,3 @@
   min-width: 0;
   padding-block-start: clamp(2.5rem, 8vh, 5rem);
 }
-
-.home-page > h1 {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  font-size: var(--note-title-size);
-  font-style: italic;
-  font-weight: 650;
-  line-height: 1.15;
-  margin: 0;
-}
-
-.home-summary {
-  color: var(--color-muted);
-  font-family: var(--font-body);
-  margin: 1rem 0 0;
-}
-
-.home-markdown {
-  margin-top: 1.75rem;
-}
-
-.home-meta {
-  color: var(--color-muted);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 0.85rem;
-  gap: 1rem;
-  justify-content: end;
-  margin-top: 2rem;
-}

@@ -48,3 +48,15 @@ func TestContributionDirectiveKeepsProfileLinkOnFailure(t *testing.T) {
 		t.Fatalf("unexpected fallback: %s", html)
 	}
 }
+
+func TestLiveContributionDirectiveAllowsRefreshAfterBuildFailure(t *testing.T) {
+	html, err := ToHTML(`::github-contributions{user="Example" live="true"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`data-calendar-user="Example"`, `class="github-calendar"`, `tabindex="0" hidden`} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("missing %q in %s", want, html)
+		}
+	}
+}

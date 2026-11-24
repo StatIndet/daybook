@@ -59,6 +59,7 @@ cat << 'HOME' > "$VAULT_DIR/vault/pages/home.md"
 ---
 title: "Smoke Test Home"
 summary: "A homepage written in Markdown."
+date: "2026-11-24"
 ---
 
 Read the **smoke fixture** at [[notes/smoke-test]].
@@ -142,9 +143,11 @@ import { readFileSync, existsSync } from 'node:fs';
 const manifest = JSON.parse(readFileSync('public/assets-manifest.json', 'utf8'));
 const home = readFileSync('public/index.html', 'utf8');
 const homeEnglish = readFileSync('public/en_US/index.html', 'utf8');
+const homeArticle = home.match(/<article class="home-page">([\s\S]*?)<\/article>/)?.[1] || '';
 if (!home.includes('<title>Smoke Test Home</title>') ||
     !home.includes('name="description" content="A homepage written in Markdown."') ||
-    !home.includes('<strong>smoke fixture</strong>') || !home.includes('href="/notes/smoke-test/"') ||
+    !homeArticle.includes('<strong>smoke fixture</strong>') || !homeArticle.includes('href="/notes/smoke-test/"') ||
+    /Smoke Test Home|A homepage written in Markdown|bilingual-toggle|<time/.test(homeArticle) ||
     !homeEnglish.includes('<title>English Smoke Test Home</title>') ||
     !homeEnglish.includes('An English homepage.') || existsSync('public/github-profile.json')) {
   throw new Error('The generated homepages must come from the vault Markdown files');

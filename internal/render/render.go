@@ -177,23 +177,18 @@ type GoldenSpiral struct {
 }
 
 type IndexData struct {
-	Site           SiteData
-	Config         config.Config
-	PageTitle      string
-	PageKind       string
-	BodyClass      string
-	Lang           string
-	AlternateURL   string
-	Assets         Assets
-	HasMath        bool
-	HasTranslation bool
-	Title          string
-	Summary        string
-	Date           string
-	Updated        string
-	HTML           template.HTML
-	Tags           []TagLink
-	SEO            seo.SEOData
+	Site         SiteData
+	Config       config.Config
+	PageTitle    string
+	PageKind     string
+	BodyClass    string
+	Lang         string
+	AlternateURL string
+	Assets       Assets
+	HasMath      bool
+	HTML         template.HTML
+	Tags         []TagLink
+	SEO          seo.SEOData
 }
 
 type TagLink struct {
