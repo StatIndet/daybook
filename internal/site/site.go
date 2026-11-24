@@ -610,6 +610,7 @@ func Build(options Options) (BuildResult, error) {
 			AlternateURL: joinURL("/", altLangPrefix),
 			Assets:       assets,
 			HasMath:      strings.Contains(homeDocument.HTML, `class="math-`),
+			Summary:      homePage.Summary,
 			HTML:         template.HTML(homeDocument.HTML),
 			Tags:         tagLinks,
 			SEO:          seo.BuildForHome(homeSEOArgs),

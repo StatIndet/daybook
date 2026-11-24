@@ -3,3 +3,8 @@
   min-width: 0;
   padding-block-start: clamp(2.5rem, 8vh, 5rem);
 }
+
+.home-markdown {
+  clear: both;
+  margin-top: 2.2rem;
+}

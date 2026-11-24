@@ -146,8 +146,10 @@ const homeEnglish = readFileSync('public/en_US/index.html', 'utf8');
 const homeArticle = home.match(/<article class="home-page">([\s\S]*?)<\/article>/)?.[1] || '';
 if (!home.includes('<title>Smoke Test Home</title>') ||
     !home.includes('name="description" content="A homepage written in Markdown."') ||
+    !homeArticle.includes('<h1>Smoke Test Home</h1>') ||
+    !homeArticle.includes('<p class="home-summary">A homepage written in Markdown.</p>') ||
     !homeArticle.includes('<strong>smoke fixture</strong>') || !homeArticle.includes('href="/notes/smoke-test/"') ||
-    /Smoke Test Home|A homepage written in Markdown|bilingual-toggle|<time/.test(homeArticle) ||
+    /bilingual-toggle|<time/.test(homeArticle) ||
     !homeEnglish.includes('<title>English Smoke Test Home</title>') ||
     !homeEnglish.includes('An English homepage.') || existsSync('public/github-profile.json')) {
   throw new Error('The generated homepages must come from the vault Markdown files');

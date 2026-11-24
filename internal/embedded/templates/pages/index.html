@@ -1,5 +1,7 @@
 {{define "content"}}
 <article class="home-page">
+  <h1>{{.PageTitle}}</h1>
+  {{with .Summary}}<p class="home-summary">{{.}}</p>{{end}}
   {{with .HTML}}
   <div class="markdown home-markdown post-content">
     {{.}}

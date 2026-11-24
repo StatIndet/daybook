@@ -56,6 +56,15 @@ async function run() {
       throw new Error('Homepage CSS bundle is missing.');
     }
 
+    console.log('Checking homepage title and summary typography...');
+    assert.equal(await page.locator('.home-page h1').evaluate(title => getComputedStyle(title).fontStyle), 'italic');
+    assert.ok(await page.locator('.home-summary').evaluate(summary => {
+      const paragraph = getComputedStyle(summary);
+      const initial = getComputedStyle(summary, '::first-letter');
+      return initial.fontStyle === 'italic' && Number(initial.fontWeight) >= 700 &&
+        parseFloat(initial.fontSize) > parseFloat(paragraph.fontSize) && initial.color !== paragraph.color;
+    }), 'The summary initial must be larger, italic, bold and highlighted');
+
     console.log('Checking the top navigation at the desktop breakpoint...');
     const narrow = await context.newPage();
     await narrow.setViewportSize({ width: 961, height: 800 });
@@ -79,6 +88,10 @@ async function run() {
       navBottom: document.querySelector('.site-header').getBoundingClientRect().bottom,
     }), fragment);
     assert.ok(headingPosition.headingTop >= headingPosition.navBottom, 'The sticky navigation must leave the heading visible');
+    await narrow.goto(`${serverUrl}/about/`);
+    const mobileAbout = await narrow.locator('.about-content h1').boundingBox();
+    assert.equal(mobileAbout.x, 20, 'About keeps its original mobile inset');
+    assert.equal(mobileAbout.y, 164, 'About keeps its original mobile top offset');
     await narrow.close();
 
     console.log('Opening settings lazily...');
@@ -192,6 +205,9 @@ async function run() {
     await page.evaluate(() => window.daybookNavigateTo('/about/'));
     await page.waitForSelector('.golden-spiral');
     await settled(page);
+    const desktopAbout = await page.locator('.about-content h1').boundingBox();
+    assert.equal(desktopAbout.x, 304, 'About keeps its original desktop inset');
+    assert.equal(desktopAbout.y, 200, 'About keeps its original desktop top offset');
     await page.locator('.persistent-logo').click();
     await page.locator('#setting-reduced-motion').check();
     await page.keyboard.press('Escape');

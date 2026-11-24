@@ -192,7 +192,7 @@ This project is open-sourced under the [MIT License](LICENSE).
 
 ## Markdown homepage
 
-Add `vault/pages/home.md` to your external vault. Its YAML frontmatter and body use the same format as `vault/pages/about.md`. The homepage article displays the Markdown body. Its frontmatter provides the page title and optional summary for metadata.
+Add `vault/pages/home.md` to your external vault. Its YAML frontmatter and body use the same format as `vault/pages/about.md`. The homepage displays the frontmatter title and optional summary above the Markdown body.
 
 ```markdown
 ---
@@ -205,7 +205,7 @@ Welcome to my [notes](/notes/).
 ::github-contributions{user="StatIndet"}
 ```
 
-Add `vault/pages/home-en.md` for an English homepage at `/en_US/`. Without it, the English route uses the primary Markdown file. Without a published home file, the article is empty and Daybook uses the configured homepage metadata.
+Add `vault/pages/home-en.md` for an English homepage at `/en_US/`. Without it, the English route uses the primary Markdown file. Without a published home file, Daybook displays the configured homepage title and summary, with the site name as the default title.
 
 ### GitHub contribution calendar
 

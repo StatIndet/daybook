@@ -1521,6 +1521,39 @@
   }
 }
 
+.about-content h1,
+.home-page > h1 {
+  font-family: var(--font-serif);
+  font-size: var(--note-title-size);
+  font-style: italic;
+  font-weight: 650;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.about-summary,
+.home-summary {
+  color: var(--color-muted);
+  font-family: var(--font-body);
+  font-size: 0.94rem;
+  line-height: 1.75;
+  margin: 1.2rem 0 0;
+  max-width: 42rem;
+}
+
+.about-summary::first-letter,
+.home-summary::first-letter {
+  color: var(--color-accent);
+  float: left;
+  font-family: var(--font-ui);
+  font-size: 3.4em;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 0.92;
+  margin-top: 4px;
+  padding: 4px 10px 0 0;
+}
+
 .markdown .github-contributions {
   background: var(--color-paper);
   border: 1px solid var(--color-line);

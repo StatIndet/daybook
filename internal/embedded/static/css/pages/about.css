@@ -3,16 +3,28 @@
   z-index: 1;
 }
 
+.about-body .page-shell {
+  margin-block-start: calc(-1 * var(--site-nav-height));
+  min-height: 100vh;
+}
+
+@media (min-width: 961px) {
+  .about-body .page-main {
+    --about-page-gutter: clamp(32px, 6vw, 84px);
+    padding: clamp(56px, 7vw, 88px) var(--about-page-gutter);
+    padding-inline-start: calc(220px + var(--about-page-gutter));
+  }
+}
+
 .about-page {
   max-width: min(44rem, 100%);
-  margin-inline: auto;
   min-height: calc(100vh - 160px);
   position: relative;
 }
 
 .about-content {
   max-width: var(--note-body-width);
-  padding-top: clamp(1.25rem, 5vh, 4rem);
+  padding-top: clamp(3rem, 9vh, 7rem);
   position: relative;
   width: 100%;
   z-index: 2;
@@ -22,33 +34,6 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-family: var(--font-serif);
-  font-size: var(--note-title-size);
-  font-style: italic;
-  font-weight: 650;
-  line-height: 1.15;
-  margin: 0;
-}
-
-.about-summary {
-  color: var(--color-muted);
-  font-family: var(--font-body);
-  font-size: 0.94rem;
-  line-height: 1.75;
-  margin: 1.2rem 0 0;
-  max-width: 42rem;
-}
-
-.about-summary::first-letter {
-  color: var(--color-accent);
-  float: left;
-  font-family: var(--font-ui);
-  font-size: 3.4em;
-  font-style: italic;
-  font-weight: 700;
-  line-height: 0.92;
-  margin-top: 4px;
-  padding: 4px 10px 0 0;
 }
 
 .about-markdown {
@@ -176,7 +161,7 @@
 
 @media (max-width: 960px) {
   .about-content {
-    padding-top: clamp(1rem, 4vh, 3rem);
+    padding-top: clamp(2rem, 8vh, 4rem);
   }
 }
 
