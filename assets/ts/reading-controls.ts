@@ -104,8 +104,7 @@ function updateReadingControls() {
         if (headings.length > 0) {
           const lastHeading = headings[headings.length - 1];
           if (lastHeading) {
-            const y = lastHeading.getBoundingClientRect().top + window.scrollY - 100;
-            window.scrollTo({ top: y, behavior: 'smooth' });
+            lastHeading.scrollIntoView({ block: 'start', behavior: 'smooth' });
             return;
           }
         }
@@ -148,7 +147,7 @@ function updateReadingControls() {
   const progressStr = `${progress}%`;
   document.body.style.setProperty('--reading-progress', progressStr);
 
-  // 2. Auto-hide mobile top bar logic
+  // Collapse mobile reading controls while scrolling down.
   const isReaderMode = document.body.dataset.readerMode === 'immersive';
   const isMobile = window.innerWidth <= 960;
   

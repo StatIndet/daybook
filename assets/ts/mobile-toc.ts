@@ -86,8 +86,7 @@ class MobileTocController {
           requestAnimationFrame(() => {
             const reduced = document.documentElement.dataset.reducedMotion === "true"
               || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            const offset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mobile-topbar-height")) || 64;
-            window.scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset - 16), behavior: reduced ? "instant" : "smooth" });
+            target.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
             const url = new URL(location.href);
             url.hash = encodeURIComponent(id || "");
             if (window.daybookReplaceURL) window.daybookReplaceURL(url.href);
@@ -223,20 +222,21 @@ class MobileTocController {
   }
   
   private updateActiveHeading(): void {
-    if (this.headings.length === 0) return;
+    const firstHeading = this.headings[0];
+    if (!firstHeading) return;
     
-    const viewportTop = window.scrollY;
-    const viewportBottom = viewportTop + window.innerHeight;
+    const scrollMargin = Number.parseFloat(getComputedStyle(firstHeading.element).scrollMarginBlockStart) || 0;
+    const viewportTop = window.scrollY + scrollMargin;
+    const viewportBottom = window.scrollY + window.innerHeight;
     
     let activeIndex = -1;
-    const scrollYWithOffset = window.scrollY + 120; // Offset for fixed headers
     
     // Find the last heading that is above the current scroll position for the base active index
     for (let i = 0; i < this.headings.length; i++) {
       const heading = this.headings[i];
       if (!heading) continue;
       const offsetTop = heading.element.getBoundingClientRect().top + window.scrollY;
-      if (offsetTop <= scrollYWithOffset) {
+      if (offsetTop <= viewportTop + 1) {
         activeIndex = i;
       } else {
         break;

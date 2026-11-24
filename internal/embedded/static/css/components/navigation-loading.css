@@ -22,11 +22,6 @@
     display: inline-block;
     white-space: nowrap;
   }
-  html[data-navigation-loading="true"] body .persistent-logo-container {
-    transform: translateY(0);
-    pointer-events: auto;
-    transition-delay: 0s;
-  }
   html[data-navigation-loading="true"] body[data-reader-mode="immersive"] .persistent-logo-container {
     display: block !important;
     position: fixed;

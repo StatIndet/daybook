@@ -60,7 +60,7 @@
       } catch (e) {}
     })();
   </script>
-  {{if or (eq .PageKind "note") (eq .PageKind "memo") (eq .PageKind "memos") (eq .PageKind "about")}}
+  {{if or (eq .PageKind "note") (eq .PageKind "memo") (eq .PageKind "memos") (eq .PageKind "about") (and (eq .PageKind "home") .HTML)}}
   <script src="{{.Assets.Path "/js/code-copy.js"}}" data-daybook-page-script defer></script>
   <script src="{{.Assets.Path "/js/toc.js"}}" data-daybook-page-script defer></script>
   <script src="{{.Assets.Path "/js/mobile-toc.js"}}" data-daybook-page-script defer></script>

@@ -1,9 +1,8 @@
 .graph-body .page-main {
-  grid-column: 2;
-  padding: 88px clamp(24px, 4vw, 40px) 0;
+  padding: 16px clamp(24px, 4vw, 40px) 0;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 84px);
+  height: calc(100dvh - var(--site-header-height) - 12px);
 }
 .graph-body .page-main #main-content-wrapper,
 .graph-page {
@@ -487,7 +486,7 @@ html.has-custom-cursor .graph-panel:modal :is(button, input[type="range"]) {
   }
   .graph-body .page-main {
     padding: 8px 12px max(8px, env(safe-area-inset-bottom));
-    height: calc(100dvh - var(--mobile-topbar-height, 64px));
+    height: calc(100dvh - var(--site-header-height));
     min-height: 0;
   }
   .graph-body .home-footer:not(:has(.footer-copyright)) {

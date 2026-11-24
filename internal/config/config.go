@@ -3,7 +3,6 @@ package config
 import (
 	"fmt"
 	"os"
-	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -108,13 +107,6 @@ type GraphConfig struct {
 	SearchProperties []string `yaml:"searchProperties"`
 }
 
-// GitHubConfig selects the public profile used by the homepage. Credentials are
-// read from the environment at build time and are never included in output.
-type GitHubConfig struct {
-	Username string `yaml:"username"`
-	TokenEnv string `yaml:"tokenEnv"`
-}
-
 type SiteConfig struct {
 	URL       string `yaml:"url"`
 	StartedAt string `yaml:"startedAt"`
@@ -129,7 +121,6 @@ type Config struct {
 	Comment CommentConfig `yaml:"comment"`
 	Stats   StatsConfig   `yaml:"stats"`
 	Share   ShareConfig   `yaml:"share"`
-	GitHub  GitHubConfig  `yaml:"github"`
 	Graph   GraphConfig   `yaml:"graph"`
 }
 
@@ -237,14 +228,6 @@ func LoadWithWarnings(warn func(string)) (Config, error) {
 
 	if cfg.Site.URL != "" && !strings.HasPrefix(cfg.Site.URL, "http://") && !strings.HasPrefix(cfg.Site.URL, "https://") {
 		return Config{}, fmt.Errorf("config error: site.url must be a valid http/https URL")
-	}
-
-	cfg.GitHub.Username = strings.TrimSpace(cfg.GitHub.Username)
-	if cfg.GitHub.Username != "" && !regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$`).MatchString(cfg.GitHub.Username) {
-		return Config{}, fmt.Errorf("config error: github.username must be a GitHub username")
-	}
-	if cfg.GitHub.TokenEnv == "" {
-		cfg.GitHub.TokenEnv = "GITHUB_TOKEN"
 	}
 
 	return cfg, nil

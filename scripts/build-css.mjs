@@ -10,12 +10,12 @@ await buildGiscusThemes(root);
 const global = await readFile(path.join(cssRoot, 'global.css'), 'utf8');
 const imports = [...global.matchAll(/@import\s+url\("([^"]+)"\);/g)].map(match => match[1]);
 const pageImports = imports.filter(file => file.startsWith('pages/') && file !== 'pages/home.css');
-const sharedMarkdown = ['markdown.css', 'components/embed-skeleton.css'];
-const deferred = new Set(['pages/home.css', ...pageImports, ...sharedMarkdown, 'components/bilingual-toggle.css', 'transitions.css']);
+const sharedMarkdown = ['markdown.css', 'components/embed-skeleton.css', 'components/bilingual-toggle.css'];
+const deferred = new Set(['pages/home.css', ...pageImports, ...sharedMarkdown, 'transitions.css']);
 const bundles = {
   common: [...imports.filter(file => !deferred.has(file)), 'decorative-fonts.css'],
   home: ['pages/home.css', ...sharedMarkdown, 'transitions.css'],
-  pages: [...pageImports, 'components/bilingual-toggle.css', ...sharedMarkdown, 'transitions.css'],
+  pages: [...pageImports, ...sharedMarkdown, 'transitions.css'],
 };
 await mkdir(path.join(cssRoot, 'bundles'), { recursive: true });
 for (const [name, files] of Object.entries(bundles)) {

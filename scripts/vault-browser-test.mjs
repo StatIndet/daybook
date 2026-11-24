@@ -37,8 +37,8 @@ async function createPage(viewport, mobile = false) {
   });
   await page.addInitScript(() => {
     window.__daybookTransitions = [];
-    const avatar = () => {
-      const element = document.querySelector('[data-site-avatar]');
+    const navigation = () => {
+      const element = document.querySelector('.site-nav');
       if (!element) return null;
       const rect = element.getBoundingClientRect();
       return { name: getComputedStyle(element).viewTransitionName, x: rect.x, y: rect.y, width: rect.width, height: rect.height };
@@ -46,12 +46,12 @@ async function createPage(viewport, mobile = false) {
     if (document.startViewTransition) {
       const original = document.startViewTransition.bind(document);
       document.startViewTransition = update => {
-        const record = { oldURL: location.href, oldAvatar: avatar() };
+        const record = { oldURL: location.href, oldNavigation: navigation() };
         window.__daybookTransitions.push(record);
         return original(async () => {
           await update();
           record.newURL = location.href;
-          record.newAvatar = avatar();
+          record.newNavigation = navigation();
         });
       };
     }
@@ -234,120 +234,56 @@ if (fixtures) {
     } finally { await context.close(); }
   });
 
-  await run('home mobile 390: bounded page and avatar', async () => {
+  await run('home mobile 390: bounded layout and scrollable contribution calendar', async () => {
     const { page, context, errors } = await createPage({ width: 390, height: 844 }, true);
     try {
       await page.goto(`${baseURL}/`, { waitUntil: 'networkidle' });
       await settled(page, 'home');
       await saveHomeScreenshots(page, true);
       const dimensions = await page.evaluate(() => {
-        const image = document.querySelector('.hero-avatar');
-        const nav = document.querySelector('.site-nav').getBoundingClientRect();
-        return { documentWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth, navHeight: nav.height, avatarLoaded: image.complete && image.naturalWidth > 0, avatarPriority: image.fetchPriority };
+        const links = [...document.querySelectorAll('.site-nav a')].map(link => link.getBoundingClientRect());
+        const calendar = document.querySelector('.github-calendar-scroll');
+        return {
+          documentWidth: document.documentElement.scrollWidth,
+          viewportWidth: innerWidth,
+          allLinksVisible: links.length === 6 && links.every(link => link.left >= 0 && link.right <= innerWidth),
+          calendarScrolls: calendar.scrollWidth > calendar.clientWidth,
+        };
       });
-      assert.ok(dimensions.documentWidth <= dimensions.viewportWidth + 1, `Mobile homepage overflows horizontally: ${JSON.stringify(dimensions)}`);
-      assert.ok(dimensions.avatarLoaded, 'GitHub avatar did not load');
-      assert.equal(dimensions.avatarPriority, 'high');
+      assert.ok(dimensions.documentWidth <= dimensions.viewportWidth + 1, `Mobile homepage overflows: ${JSON.stringify(dimensions)}`);
+      assert.ok(dimensions.allLinksVisible, 'All six links fit in the top navigation');
+      assert.ok(dimensions.calendarScrolls, 'The calendar scrolls within its panel');
       assert.deepEqual(errors, []);
       return dimensions;
     } finally { await context.close(); }
   });
 
-  await run('home: shared link motion and unclipped tooltips across SPA navigation', async () => {
+  await run('home: contribution tooltips across SPA navigation', async () => {
     const { page, context, errors } = await createPage({ width: 1440, height: 1000 });
     try {
       await page.goto(`${baseURL}/`, { waitUntil: 'networkidle' });
-      assert.equal(await page.locator('.github-repositories h2').count(), 0);
-      assert.equal(await page.locator('.github-badge').filter({ hasText: /^Public$/ }).count(), 0);
-      const navigation = page.locator('.site-nav .nav-link').first();
-      await navigation.hover();
-      await page.waitForFunction(() => getComputedStyle(document.querySelector('.site-nav .nav-link'), '::after').clipPath === 'inset(0px)');
-      const highlight = await navigation.evaluate(element => getComputedStyle(element).color);
-      for (const selector of ['.github-repository-heading a', '.github-followers a']) {
-        const link = page.locator(selector).first();
-        await link.hover();
-        await page.waitForFunction(selector => {
-          const element = document.querySelector(selector);
-          return getComputedStyle(element, '::before').clipPath === 'inset(0px)' &&
-            getComputedStyle(element.querySelector('.material-symbol')).fontVariationSettings.includes('"FILL" 1');
-        }, selector);
-        assert.equal(await link.evaluate(element => getComputedStyle(element).color), highlight);
-      }
-      for (const selector of ['.github-profile-details a']) {
-        const link = page.locator(selector).first();
-        await link.hover();
-        await page.waitForFunction(({ selector, highlight }) => getComputedStyle(document.querySelector(selector)).color === highlight, { selector, highlight });
-        assert.equal(await link.evaluate(element => getComputedStyle(element, '::before').content), 'none');
-        assert.equal(await link.evaluate(element => getComputedStyle(element).color), highlight);
-      }
-      for (const icon of ['star', 'fork_right', 'open_in_new']) {
-        const link = page.locator('.github-repository-meta a').filter({ has: page.locator('.material-symbol', { hasText: new RegExp(`^${icon}$`) }) }).first();
-        assert.equal(await link.count(), 1, `missing repository ${icon} action`);
-        await link.hover();
-        await page.waitForFunction(icon => {
-          const symbol = [...document.querySelectorAll('.github-repository-meta a .material-symbol')].find(element => element.textContent.trim() === icon);
-          return getComputedStyle(symbol).fontVariationSettings.includes('"FILL" 1');
-        }, icon);
-        assert.equal(await link.evaluate(element => getComputedStyle(element, '::before').content), 'none');
-        assert.equal(await link.evaluate(element => getComputedStyle(element).color), highlight);
-      }
-      const stars = page.locator('.github-repository-meta a').first();
-      await stars.focus();
-      await page.waitForFunction(() => document.querySelector('#home-tooltip')?.classList.contains('is-visible'));
-      assert.equal(await page.locator('#home-tooltip').textContent(), 'Stars');
-      assert.equal(await stars.getAttribute('aria-describedby'), 'home-tooltip');
-      await page.keyboard.press('Escape');
-      assert.equal(await stars.getAttribute('aria-describedby'), null);
-
-      // Native upstream titles use the same tooltip; values remain plain text.
-      await page.evaluate(() => {
-        const link = document.createElement('a');
-        link.href = '#readme';
-        link.textContent = 'README link';
-        link.title = '<img src=x onerror=alert(1)> & tooltip';
-        document.querySelector('.github-readme-content').append(link);
-        document.dispatchEvent(new Event('daybook:page-load'));
-      });
-      const upstream = page.locator('.github-readme-content a').last();
-      await upstream.hover();
-      await page.waitForFunction(expected => getComputedStyle(document.querySelector('.github-readme-content a')).color === expected, highlight);
-      assert.equal(await upstream.evaluate(element => getComputedStyle(element, '::before').content), 'none');
-      assert.equal(await upstream.evaluate(element => getComputedStyle(element).textDecorationLine), 'underline');
-      assert.equal(await upstream.evaluate(element => getComputedStyle(element).color), highlight);
-      assert.equal(await upstream.getAttribute('title'), null);
-      assert.equal(await page.locator('#home-tooltip').textContent(), '<img src=x onerror=alert(1)> & tooltip');
-      assert.equal(await page.locator('#home-tooltip img').count(), 0);
-
       const day = page.locator('.github-calendar-day').last();
       await day.hover();
-      // Scroll events queued by hover's scrollIntoView must not dismiss the hint.
-      await page.evaluate(() => document.querySelector('.github-calendar-scroll').dispatchEvent(new Event('scroll')));
-      await page.waitForFunction(() => getComputedStyle(document.querySelector('#home-tooltip')).opacity === '1');
-      assert.equal(await day.getAttribute('title'), null);
-      assert.equal(await page.locator('#home-tooltip').textContent(), await day.getAttribute('data-tooltip'));
-      const tooltip = await page.locator('#home-tooltip').boundingBox();
-      const calendar = await page.locator('.github-calendar-scroll').boundingBox();
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('#contribution-tooltip')).opacity === '1');
+      const hint = page.locator('#contribution-tooltip');
+      assert.equal(await hint.textContent(), await day.getAttribute('data-tooltip'));
+      const tooltip = await hint.boundingBox();
       assert.ok(tooltip.x >= 8 && tooltip.x + tooltip.width <= 1440 - 8);
       assert.ok(tooltip.y >= 8 && tooltip.y + tooltip.height <= 1000 - 8);
-      assert.ok(tooltip.y >= calendar.y + calendar.height || tooltip.y + tooltip.height <= calendar.y + calendar.height, 'tooltip must escape the scrolling calendar');
       await page.screenshot({ path: path.join(outputDir, 'home-tooltip.png') });
-      assert.equal(await page.locator('#home-tooltip.is-visible').count(), 1);
       await navigate(page, '/notes/', 'notes');
-      assert.equal(await page.locator('#home-tooltip.is-visible').count(), 0);
-      await page.locator('.notes-item-title a').first().hover();
-      assert.equal(await page.locator('.notes-item-title a').first().evaluate(element => getComputedStyle(element, '::before').content), 'none');
-      assert.equal(await page.locator('.notes-footer-links, .drawer-footer-row').count(), 0);
+      assert.equal(await page.locator('#contribution-tooltip.is-visible').count(), 0);
       await page.goBack();
       await settled(page, 'home');
       await page.locator('.github-calendar-day').first().hover();
-      assert.equal(await page.locator('#home-tooltip.is-visible').count(), 1);
-      assert.equal(await page.locator('#home-tooltip').count(), 1);
+      assert.equal(await page.locator('#contribution-tooltip.is-visible').count(), 1);
+      assert.equal(await hint.count(), 1);
       assert.deepEqual(errors, []);
-      return { tooltip, sharedHoverColor: highlight };
+      return { tooltip };
     } finally { await context.close(); }
   });
 
-  await run('desktop UI language, counterpart and avatar snapshot transitions', async () => {
+  await run('desktop UI language, counterpart and stable navigation', async () => {
     const { page, context, errors } = await createPage({ width: 1440, height: 1000 });
     try {
       await page.goto(`${baseURL}/`, { waitUntil: 'networkidle' });
@@ -389,12 +325,11 @@ if (fixtures) {
       const transitions = await page.evaluate(() => window.__daybookTransitions);
       assert.ok(transitions.length >= 4, 'SPA transitions were not invoked');
       const homeToNotes = transitions.find(transition => new URL(transition.oldURL).pathname === '/en_US/' && new URL(transition.newURL).pathname === '/en_US/notes/');
-      assert.ok(homeToNotes?.oldAvatar && homeToNotes?.newAvatar, 'Avatar snapshot source or target missing');
-      assert.equal(homeToNotes.oldAvatar.name, 'site-avatar');
-      assert.equal(homeToNotes.newAvatar.name, 'site-avatar');
-      assert.ok(Math.abs(homeToNotes.oldAvatar.width - homeToNotes.newAvatar.width) > 20, 'Avatar size transition was lost');
+      assert.ok(homeToNotes?.oldNavigation && homeToNotes?.newNavigation, 'Navigation must appear in both snapshots');
+      assert.equal(homeToNotes.oldNavigation.name, 'site-navigation');
+      assert.deepEqual(homeToNotes.oldNavigation, homeToNotes.newNavigation);
       assert.deepEqual(errors, []);
-      return { transitions: transitions.length, avatar: homeToNotes };
+      return { transitions: transitions.length, navigation: homeToNotes };
     } finally { await context.close(); }
   });
 

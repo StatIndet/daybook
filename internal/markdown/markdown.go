@@ -6,6 +6,7 @@ import (
 	stdhtml "html"
 	"strings"
 
+	"github.com/StatIndet/daybook/internal/github"
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/microcosm-cc/bluemonday"
 	"github.com/yuin/goldmark"
@@ -41,7 +42,16 @@ func ToHTML(text string) (string, error) {
 }
 
 func ToHTMLWithHeadings(input string) (Document, error) {
-	renderer := newRenderer()
+	return ToHTMLWithOptions(input, Options{})
+}
+
+type Options struct {
+	Lang          string
+	Contributions func(string) *github.Calendar
+}
+
+func ToHTMLWithOptions(input string, options Options) (Document, error) {
+	renderer := newRenderer(options)
 	return renderer.render(input, true, 0)
 }
 
@@ -97,7 +107,7 @@ func (e *sanitizerExtension) Extend(m goldmark.Markdown) {
 	))
 }
 
-func newRenderer() markdownRenderer {
+func newRenderer(options Options) markdownRenderer {
 	p := bluemonday.UGCPolicy()
 	p.AllowElements("details", "summary", "kbd", "figure", "figcaption", "picture", "source", "mark")
 	p.AllowAttrs("class", "id", "width", "height", "align", "colspan", "rowspan", "loading", "style").Globally()
@@ -115,6 +125,7 @@ func newRenderer() markdownRenderer {
 				extension.TaskList,
 				extension.Footnote,
 				ObsidianExtension,
+				contributionsExtension{options: options},
 				highlighting.NewHighlighting(
 					highlighting.WithStyle("github"),
 					highlighting.WithFormatOptions(

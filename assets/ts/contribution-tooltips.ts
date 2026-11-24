@@ -1,8 +1,7 @@
-// Use the site's tooltip skin outside the home's scrolling cards so hints are
-// never clipped by the README or contribution calendar.
-export function initHomeTooltips(): void {
+// Keep day counts visible outside the calendar's scroll viewport.
+export function initContributionTooltips(): void {
   const tooltip = document.createElement("span");
-  tooltip.id = "home-tooltip";
+  tooltip.id = "contribution-tooltip";
   tooltip.className = "floating-tooltip";
   tooltip.setAttribute("role", "tooltip");
   tooltip.setAttribute("aria-hidden", "true");
@@ -22,8 +21,7 @@ export function initHomeTooltips(): void {
 
   function normalize(): void {
     hide();
-    // Upstream Markdown can contain native title attributes too.
-    document.querySelectorAll<HTMLElement>("[data-github-home] [title]").forEach(element => {
+    document.querySelectorAll<HTMLElement>(".github-calendar-day[title]").forEach(element => {
       element.dataset.tooltip = element.getAttribute("title") || "";
       element.removeAttribute("title");
     });
@@ -59,7 +57,7 @@ export function initHomeTooltips(): void {
   }
 
   const source = (target: EventTarget | null) => target instanceof Element
-    ? target.closest<HTMLElement>("[data-github-home] [data-tooltip]") : null;
+    ? target.closest<HTMLElement>(".github-calendar-day[data-tooltip]") : null;
   document.addEventListener("pointerover", event => {
     if (event.pointerType === "touch") return;
     const element = source(event.target);

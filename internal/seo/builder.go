@@ -8,12 +8,10 @@ import (
 	"strings"
 
 	"github.com/StatIndet/daybook/internal/config"
-	"github.com/StatIndet/daybook/internal/github"
 	"github.com/StatIndet/daybook/internal/i18n"
 )
 
 type BuilderArgs struct {
-	GitHub      *github.Profile
 	Config      config.Config
 	Lang        string
 	Title       string
@@ -109,18 +107,10 @@ func BuildForHome(args BuilderArgs) SEOData {
 	url := absURL(args.Config, args.PageURL)
 	desc := CleanDescription(args.Description)
 	person := Person{Type: "Person", ID: absURL(args.Config, "/#person"), Name: args.Config.Profile.Author.Name, AlternateName: args.Config.Profile.Author.NameEn, URL: absURL(args.Config, "/")}
-	image := args.Image
-	if args.GitHub != nil {
-		person.URL = args.GitHub.HTMLURL
-		person.Description = desc
-		person.Image = args.GitHub.AvatarSize(520)
-		person.SameAs = []string{args.GitHub.HTMLURL}
-		for _, account := range args.GitHub.SocialAccounts {
-			if account.URL != "" {
-				person.SameAs = append(person.SameAs, account.URL)
-			}
+	for _, link := range args.Config.Profile.ParsedSocial {
+		if link.URL != "" && link.Type != "email" {
+			person.SameAs = append(person.SameAs, link.URL)
 		}
-		image = person.Image
 	}
 
 	graph := []any{
@@ -151,7 +141,7 @@ func BuildForHome(args BuilderArgs) SEOData {
 		SiteName:     siteName,
 		Lang:         args.Lang,
 		Type:         "website",
-		Image:        image,
+		Image:        imageURL(args.Config, args.Image),
 		AuthorName:   person.Name,
 		AuthorURL:    person.URL,
 		Alternates:   args.Alternates,

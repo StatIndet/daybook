@@ -22,7 +22,7 @@
   --mm-collapsed-visible: 48px; /* 缩回隐藏时，肉眼看到的把手总宽度 (包含上面那个间距) */
   
   left: var(--mm-expanded-left); 
-  z-index: 890; /* lower than side-nav if needed */
+  z-index: 890; /* Below the site navigation. */
   pointer-events: none;
   background-color: var(--m3-surface-container-highest, var(--color-surface-container-high));
   border-radius: 1.5rem;

@@ -49,12 +49,37 @@ async function run() {
     console.log('Checking homepage lazy resources...');
     await page.goto(`${serverUrl}/`, { waitUntil: 'networkidle' });
     const homeRequests = [...requests];
-    if (homeRequests.some(url => /settings-paper|maple-mono|\/(?:toc|mobile-toc|embeds|katex-loader|mermaid-loader|lightbox|code-copy)\.[a-f0-9]+\.js/.test(url))) {
-      throw new Error('Homepage eagerly loaded paper, code fonts, or article scripts.');
+    if (homeRequests.some(url => /settings-paper|maple-mono|\/api\/github/.test(url))) {
+      throw new Error('Homepage loaded an unused texture, code font or legacy API.');
     }
     if (await page.locator('link[rel="stylesheet"][href*="/css/bundles/home."]').count() !== 1) {
       throw new Error('Homepage CSS bundle is missing.');
     }
+
+    console.log('Checking the top navigation at the desktop breakpoint...');
+    const narrow = await context.newPage();
+    await narrow.setViewportSize({ width: 961, height: 800 });
+    await narrow.goto(`${serverUrl}/en_US/`);
+    await narrow.evaluate(() => document.fonts.ready);
+    const navEnd = await narrow.locator('.site-nav .nav-link').last().boundingBox();
+    const toolsStart = await narrow.locator('.site-tools .notes-action-button').first().boundingBox();
+    assert.ok(navEnd.x + navEnd.width < toolsStart.x, 'English navigation must fit beside the site tools');
+
+    console.log('Checking mobile outline jumps below the sticky navigation...');
+    await narrow.setViewportSize({ width: 390, height: 844 });
+    await narrow.emulateMedia({ reducedMotion: 'reduce' });
+    await narrow.goto(`${serverUrl}/notes/smoke-test/`);
+    await narrow.locator('[data-mobile-toc-fab]').click();
+    const outlineLink = narrow.locator('.mobile-toc-nav a').nth(1);
+    const fragment = await outlineLink.getAttribute('href');
+    await outlineLink.click();
+    await narrow.waitForFunction(hash => location.hash === hash, fragment);
+    const headingPosition = await narrow.evaluate(hash => ({
+      headingTop: document.getElementById(decodeURIComponent(hash.slice(1))).getBoundingClientRect().top,
+      navBottom: document.querySelector('.site-header').getBoundingClientRect().bottom,
+    }), fragment);
+    assert.ok(headingPosition.headingTop >= headingPosition.navBottom, 'The sticky navigation must leave the heading visible');
+    await narrow.close();
 
     console.log('Opening settings lazily...');
     await page.locator('.persistent-logo').click();
@@ -86,19 +111,9 @@ async function run() {
 
     console.log('Navigating home → notes...');
     await page.evaluate(() => {
-      // Capture the actual entry animation, including every rendered nav item.
-      const observer = new MutationObserver(() => {
-        if (!document.body.classList.contains('page-entering')) return;
-        const links = [...document.querySelectorAll('.side-nav:not(.transition-stable) .nav-link')];
-        if (!links.length) return;
-        window.__sideNavEntry = links.map(link => {
-          const style = getComputedStyle(link);
-          return { label: link.textContent.trim(), name: style.animationName, delay: parseFloat(style.animationDelay) };
-        });
-      });
-      observer.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
-      window.__sideNavEntryObserver = observer;
+      window.__header = document.querySelector('.site-header');
     });
+    const before = await page.locator('.site-nav').boundingBox();
     await page.locator('.site-nav a[href="/notes/"]').click();
     await page.waitForSelector('.notes-list', { state: 'attached', timeout: 5000 });
     if (await page.locator('link[rel="stylesheet"][href*="/css/bundles/pages."]').count() !== 1) {
@@ -108,14 +123,9 @@ async function run() {
     if (errors.length > 0) throw new Error(errors.join('\n'));
 
     await settled(page);
-    const navEntry = await page.evaluate(() => {
-      window.__sideNavEntryObserver.disconnect();
-      return window.__sideNavEntry;
-    });
-    if (!navEntry?.length || navEntry.some((item, index) =>
-      item.name !== 'side-nav-enter' || (index > 0 && item.delay <= navEntry[index - 1].delay))) {
-      throw new Error(`Side navigation must enter in top-to-bottom order: ${JSON.stringify(navEntry)}`);
-    }
+    assert.ok(await page.locator('.site-header').evaluate(header => header === window.__header), 'Navigation must survive the SPA swap');
+    assert.deepEqual(await page.locator('.site-nav').boundingBox(), before, 'Navigation must stay in the same position');
+    assert.equal(await page.locator('.site-nav [aria-current="page"]').getAttribute('href'), '/notes/');
     console.log('Navigating to article...');
     const articleLink = page.locator('h1.notes-item-title a').first();
     await articleLink.click();
@@ -168,13 +178,13 @@ async function run() {
 
     await settled(page);
     console.log('Testing graph navigation...');
-    await page.locator('.side-nav a[href="/graph/"]').click();
+    await page.locator('.site-nav a[href="/graph/"]').click();
     await page.waitForSelector('#graph-container svg', { state: 'attached', timeout: 10000 });
 
     await settled(page);
     console.log('Testing homepage return...');
     await page.evaluate(() => window.daybookNavigateTo('/'));
-    await page.waitForSelector('[data-github-home]', { state: 'attached', timeout: 5000 });
+    await page.waitForSelector('.home-page', { state: 'attached', timeout: 5000 });
     if (errors.length > 0) throw new Error(errors.join('\n'));
     
     console.log('Checking reduced-motion About decoration across navigation and reload...');

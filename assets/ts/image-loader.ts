@@ -11,7 +11,6 @@ export function setupImages() {
     // Ignore specific images we don't want to skeleton-load
     if (img.classList.contains("music-cover")) return;
     if (img.closest('.persistent-logo')) return;
-    if (img.closest('.side-nav-avatar')) return;
 
     if (img.dataset.embedStatus === "loading" || img.dataset.embedStatus === "ready" || img.dataset.embedStatus === "error") {
       return;

@@ -5,13 +5,14 @@
 
 .about-page {
   max-width: min(44rem, 100%);
+  margin-inline: auto;
   min-height: calc(100vh - 160px);
   position: relative;
 }
 
 .about-content {
   max-width: var(--note-body-width);
-  padding-top: clamp(3rem, 9vh, 7rem);
+  padding-top: clamp(1.25rem, 5vh, 4rem);
   position: relative;
   width: 100%;
   z-index: 2;
@@ -175,7 +176,7 @@
 
 @media (max-width: 960px) {
   .about-content {
-    padding-top: clamp(2rem, 8vh, 4rem);
+    padding-top: clamp(1rem, 4vh, 3rem);
   }
 }
 

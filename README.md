@@ -11,9 +11,9 @@ If you enjoy Daybook, consider supporting its development.
 
 ## Desktop
 
-|                           Homepage                           |                            Notes                             |                         Reading Mode                         |                          Footnotes                           |
+|                        Homepage                            |                            Notes                             |                         Reading Mode                         |                          Footnotes                           |
 | :----------------------------------------------------------: | :----------------------------------------------------------: | :----------------------------------------------------------: | :----------------------------------------------------------: |
-| ![Daybook homepage](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E9%A6%96%E9%A1%B5.png) | ![Daybook notes page](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E7%AC%94%E8%AE%B0.png) | ![Daybook reading mode](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E9%98%85%E8%AF%BB%E6%A8%A1%E5%BC%8F.png) | ![Daybook footnotes](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E6%B3%A8%E9%87%8A.png) |
+| [Markdown homepage](#markdown-homepage) | ![Daybook notes page](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E7%AC%94%E8%AE%B0.png) | ![Daybook reading mode](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E9%98%85%E8%AF%BB%E6%A8%A1%E5%BC%8F.png) | ![Daybook footnotes](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E6%B3%A8%E9%87%8A.png) |
 |                         Attachments                          |                       Knowledge Graph                        |                     Archive & Statistics                     |                            About                             |
 | ![Daybook attachments](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E9%99%84%E4%BB%B6.png) | ![Daybook knowledge graph](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E5%85%B3%E7%B3%BB%E5%9B%BE%E8%B0%B1.png) | ![Daybook archive and statistics](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/%E5%BD%92%E6%A1%A3%E7%95%8C%E9%9D%A2%E4%B8%8E%E7%BB%9F%E8%AE%A1.png) | ![Daybook about page](https://raw.githubusercontent.com/StatIndet/picture/main/daybook/about%E7%95%8C%E9%9D%A2.png) |
 
@@ -190,24 +190,26 @@ Use Node.js 24 or newer. Run `setup-og --user-deps` on every fresh Cloudflare bu
 
 This project is open-sourced under the [MIT License](LICENSE).
 
-## GitHub homepage
+## Markdown homepage
 
-The homepage is a public GitHub profile rendered with Daybook's existing themes. Configure the upstream account in the **external vault's** `daybook.yaml`:
+Add `vault/pages/home.md` to your external vault. Its YAML frontmatter and body use the same format as `vault/pages/about.md`. Edit the title, optional summary and body directly.
 
-```yaml
-github:
-  username: StatIndet
-  tokenEnv: GITHUB_TOKEN
-profile:
-  author:
-    logoText: Daybook
+```markdown
+---
+title: My Daybook
+summary: A place for notes and ideas.
+---
+
+Welcome to my [notes](/notes/).
+
+::github-contributions{user="StatIndet"}
 ```
 
-Each `daybook build` requests fresh official GitHub data: name, login, avatar, Bio, contacts, followers, public repositories and stars, profile README, organizations and public activity. `GITHUB_TOKEN` is optional; a token enables GraphQL pronouns, pinned repositories, status and contribution calendar, and REST public profile email (GitHub omits email for anonymous requests). Use a token with access to public information only. It is read from the environment and is never written to HTML, JSON or the cache. GitHub local time/timezone visibility and achievements are omitted because the official APIs do not expose them.
+Add `vault/pages/home-en.md` for an English homepage at `/en_US/`. Without it, the English route uses the primary Markdown file. Without a published home file, Daybook uses the configured homepage title and description, with the site name as the default title.
 
-The GitHub Bio supplies homepage description, Open Graph, Twitter and JSON-LD metadata. Manual author names, avatars, slogans and home SEO values are no longer used for a configured GitHub homepage. The persistent logo and footer preferences remain configurable. `profile.author.logoText` also supplies the site name used by SEO and RSS; `site.name` and `profile.author.aboutUrl` are no longer used. Omit `profile.social` when GitHub supplies the social links. A last-successful snapshot in `.daybook-cache/github/` supports offline rebuilds. A first build without accessible upstream data fails with a clear error. Generated `public/github-profile.json` contains only public profile data.
+### GitHub contribution calendar
 
-For scheduled updates, use the external vault's Worker with a KV binding and a Cron Trigger. It serves a build snapshot until KV is refreshed, rewrites the homepage HTML and SEO together, and retains the last success during upstream failures. Deployment configuration belongs to the vault, not this CLI source repository.
+Place `::github-contributions{user="YOUR_GITHUB_LOGIN"}` on its own line in a homepage, About page, note or memo. Daybook reads the account’s public contribution calendar once per build and writes the heatmap into the HTML. It displays a profile link if GitHub is unavailable. The calendar uses public data and requires no token. The `github` section from older vault configurations can be removed.
 
 ### Articles and interface language
 

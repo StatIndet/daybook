@@ -876,8 +876,10 @@
 .markdown h1,
 .markdown h2,
 .markdown h3,
-.markdown h4 {
-  scroll-margin-block-start: 90px;
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  scroll-margin-block-start: calc(var(--site-header-height) + 18px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1517,6 +1519,73 @@
     width: 48px;
     height: 48px;
   }
+}
+
+.markdown .github-contributions {
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  font-family: var(--font-ui);
+  margin: 1.5rem 0;
+  min-width: 0;
+  padding: clamp(12px, 3vw, 20px);
+}
+
+.markdown .github-contributions figcaption {
+  align-items: baseline;
+  color: var(--color-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  font-style: normal;
+  gap: 4px 16px;
+  justify-content: space-between;
+  margin: 0;
+  text-align: start;
+}
+
+.github-calendar-scroll {
+  margin-top: 12px;
+  overflow-x: auto;
+  padding-block-end: 4px;
+}
+
+.github-calendar-scroll:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.github-calendar {
+  display: grid;
+  gap: 2px;
+  grid-auto-columns: 10px;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 10px);
+  width: max-content;
+}
+
+.github-calendar-day,
+.github-calendar-key > i {
+  background: var(--color-accent-soft);
+  border-radius: 2px;
+  display: block;
+  height: 10px;
+  width: 10px;
+}
+
+.github-contributions [data-level="1"] { background: color-mix(in srgb, var(--color-accent) 35%, var(--color-page)); }
+.github-contributions [data-level="2"] { background: color-mix(in srgb, var(--color-accent) 55%, var(--color-page)); }
+.github-contributions [data-level="3"] { background: color-mix(in srgb, var(--color-accent) 78%, var(--color-page)); }
+.github-contributions [data-level="4"] { background: var(--color-accent); }
+
+.github-calendar-key {
+  align-items: center;
+  color: var(--color-muted);
+  display: flex;
+  font-size: 0.75rem;
+  gap: 4px;
+  justify-content: end;
+  margin-top: 6px;
 }
 
 .markdown figure:has(.spotify-embed),

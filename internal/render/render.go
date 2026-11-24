@@ -10,7 +10,6 @@ import (
 
 	"github.com/StatIndet/daybook/internal/config"
 	"github.com/StatIndet/daybook/internal/embedded"
-	"github.com/StatIndet/daybook/internal/github"
 	"github.com/StatIndet/daybook/internal/i18n"
 	"github.com/StatIndet/daybook/internal/morphable"
 	"github.com/StatIndet/daybook/internal/seo"
@@ -178,20 +177,23 @@ type GoldenSpiral struct {
 }
 
 type IndexData struct {
-	GitHub       *github.Profile
-	Site         SiteData
-	Config       config.Config
-	PageTitle    string
-	PageKind     string
-	BodyClass    string
-	Lang         string
-	AlternateURL string
-	Assets       Assets
-	HasMath      bool
-	Notes        []NoteLink
-	Tags         []TagLink
-	SEO          seo.SEOData
-	Pagination   PaginationData
+	Site           SiteData
+	Config         config.Config
+	PageTitle      string
+	PageKind       string
+	BodyClass      string
+	Lang           string
+	AlternateURL   string
+	Assets         Assets
+	HasMath        bool
+	HasTranslation bool
+	Title          string
+	Summary        string
+	Date           string
+	Updated        string
+	HTML           template.HTML
+	Tags           []TagLink
+	SEO            seo.SEOData
 }
 
 type TagLink struct {

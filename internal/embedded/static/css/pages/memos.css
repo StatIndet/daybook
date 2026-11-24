@@ -1,8 +1,4 @@
 /* Memos inherit Daybook's fonts and all four theme palettes. */
-.memos-body .page-main {
-  padding-left: calc(var(--side-rail-width) + 24px);
-  padding-right: 40px;
-}
 .memos-page {
   --memo-gutter: 24px;
   --memo-header-height: 72px;
@@ -125,7 +121,6 @@ html[data-reduced-motion="true"] .memos-page .has-more-photos img { transform: n
 .memo-search-highlight { background: var(--color-marker); color: inherit; }
 .memo-detail-back { display: flex; align-items: center; color: var(--color-muted); text-decoration: none; }
 @media (max-width: 1100px) and (min-width: 961px) {
-  .memos-body .page-main { padding-left: 210px; padding-right: 24px; }
   .memos-page { grid-template-columns: minmax(0, 1fr) 13rem; --memo-gutter: 20px; }
 }
 @media (max-width: 960px) {
@@ -189,7 +184,6 @@ html[data-reduced-motion="true"] .memos-page .has-more-photos img { transform: n
 .memo-detail-toolbar .bilingual-toggle-btn { margin-left: auto; }
 .memo-detail-post .post-content { margin-top: 4px; }
 .memo-detail-page .post-comments { margin: 0; padding: 24px var(--memo-gutter); border-top: 1px solid var(--color-line); scroll-margin-top: 80px; }
-.memo-body .page-main { padding-left: calc(var(--side-rail-width) + 24px); padding-right: 40px; }
 @media (max-width: 960px) {
   .memo-body .page-main { padding: 24px 20px 56px; }
 }
@@ -202,7 +196,6 @@ html[data-reduced-motion="true"] .memos-page .has-more-photos img { transform: n
 
 .memos-filters [data-memo-tag], .memos-filters [data-memos-date], .memo-labels button { touch-action: manipulation; user-select: none; -webkit-touch-callout: none; }
 @media (max-width: 1100px) and (min-width: 961px) {
-  .memo-body .page-main { padding-left: 210px; padding-right: 24px; }
   .memo-detail-layout { grid-template-columns: minmax(0, 1fr) 13rem; }
   .memo-detail-page { --memo-gutter: 20px; }
 }

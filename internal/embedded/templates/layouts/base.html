@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="{{if eq .Lang "en_US"}}en-US{{else}}zh-CN{{end}}">
 {{template "head" .}}
-<body class="{{.BodyClass}}" data-page-kind="{{.PageKind}}" data-search-index-url="/search.json" data-stats-enabled="{{if .Config.Stats.Enabled}}true{{else}}false{{end}}" data-github-enabled="{{if .Config.GitHub.Username}}true{{else}}false{{end}}">
+<body class="{{.BodyClass}}" data-page-kind="{{.PageKind}}" data-search-index-url="/search.json" data-stats-enabled="{{if .Config.Stats.Enabled}}true{{else}}false{{end}}">
   <script type="application/json" id="daybook-ui-translations">{{uiTranslations}}</script>
   <div class="reader-progress-bar" aria-hidden="true"></div>
   {{template "persistent_logo" .}}
@@ -10,22 +10,18 @@
   {{template "privacy_overlay" .}}
   {{template "share_overlay" .}}
   {{template "rss_dialog" .}}
-
+  {{template "header_nav" .}}
 
   <div class="page-frame" id="daybook-page" data-daybook-page>
   {{template "site_tools" .}}
   {{if eq .PageKind "home"}}
-  {{template "header_nav" .}}
-
-  <main class="site-main{{if eq .PageKind "home"}} home-main{{end}}">
+  <main class="site-main home-main">
     <div id="main-content-wrapper">
       {{template "content" .}}
     </div>
   </main>
   {{else}}
   <div class="page-shell">
-    {{template "side_nav" .}}
-
     <main class="site-main page-main">
       <div id="main-content-wrapper">
         {{template "content" .}}

@@ -27,7 +27,7 @@ func TestWriteRSS(t *testing.T) {
 		Site: config.SiteConfig{
 			URL: "https://example.com",
 		},
-	}, notes)
+	}, "站点简介", notes)
 	if err != nil {
 		t.Fatalf("Write returned error: %v", err)
 	}
@@ -41,6 +41,7 @@ func TestWriteRSS(t *testing.T) {
 	wantParts := []string{
 		"<rss version=\"2.0\">",
 		"<title>Daybook</title>",
+		"<description>站点简介</description>",
 		"<link>https://example.com/notes/example/</link>",
 		"<description>摘要</description>",
 		"<pubDate>Sun, 14 Jun 2026 00:00:00 +0000</pubDate>",

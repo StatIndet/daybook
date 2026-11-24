@@ -1,7 +1,6 @@
 package site
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -62,24 +61,8 @@ func joinURL(parts ...string) string {
 func Build(options Options) (BuildResult, error) {
 	r := options.Reporter
 	if r == nil {
-		r = progress.NewReporter(BuildStages(options.Config))
+		r = progress.NewReporter(BuildStages())
 		defer r.Close()
-	}
-	if options.Config.GitHub.Username != "" {
-		r.SetStage(stageGitHub, 0)
-		r.Detail(options.Config.GitHub.Username + " · waiting for response")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
-	defer cancel()
-	githubProfile, warnings, err := github.Sync(ctx, options.Config.GitHub, filepath.Join(filepath.Dir(options.PublicDir), ".daybook-cache", "github"))
-	if err != nil {
-		return BuildResult{}, fmt.Errorf("sync GitHub profile: %w", err)
-	}
-	for _, warning := range warnings {
-		r.Warnf("%s", warning)
-	}
-	if githubProfile != nil {
-		applyGitHubProfile(&options.Config, githubProfile)
 	}
 	r.SetStage(stageScan, 0)
 	foundNotes, foundMemos := 0, 0
@@ -102,6 +85,22 @@ func Build(options Options) (BuildResult, error) {
 	skipped = append(skipped, memoSkipped...)
 	for _, item := range skipped {
 		r.Warnf("Skipped invalid content: %s", item)
+	}
+
+	pagesDir := filepath.Join(filepath.Dir(options.NotesDir), "pages")
+	homePages, err := loadStandalonePages(pagesDir, "home", true)
+	if err != nil {
+		return BuildResult{}, err
+	}
+	aboutPages, err := loadStandalonePages(pagesDir, "about", false)
+	if err != nil {
+		return BuildResult{}, err
+	}
+	if homePages.primary.Draft {
+		homePages.primary = content.Page{}
+	}
+	if homePages.english.Draft {
+		homePages.english = content.Page{}
 	}
 
 	var allNotes []content.Note
@@ -134,15 +133,6 @@ func Build(options Options) (BuildResult, error) {
 	if err != nil {
 		return BuildResult{}, err
 	}
-	if githubProfile != nil {
-		data, err := json.Marshal(githubProfile)
-		if err != nil {
-			return BuildResult{}, fmt.Errorf("encode GitHub profile: %w", err)
-		}
-		if err := os.WriteFile(filepath.Join(options.PublicDir, "github-profile.json"), data, 0644); err != nil {
-			return BuildResult{}, fmt.Errorf("write GitHub profile: %w", err)
-		}
-	}
 	r.Task("Copying attachments", "local media")
 	if err := copyAttachments(options.ContentDir, options.PublicDir, r.Detail); err != nil {
 		return BuildResult{}, err
@@ -167,6 +157,11 @@ func Build(options Options) (BuildResult, error) {
 	}
 
 	musicUrls := make(map[string]bool)
+	for _, page := range []content.Page{homePages.primary, homePages.english, aboutPages.primary, aboutPages.english} {
+		for _, u := range markdown.CollectMusicDirectives(page.Body) {
+			musicUrls[u] = true
+		}
+	}
 	for _, group := range groups {
 		for _, note := range group.Versions {
 			urls := markdown.CollectMusicDirectives(note.Body)
@@ -242,6 +237,18 @@ func Build(options Options) (BuildResult, error) {
 	ogSources := make(map[string]string)
 
 	seenDiagnostics := make(map[string]bool)
+	contributions := github.NewCalendarLookup(r.Warnf)
+	renderMarkdown := func(processed obsidian.Result, lang string) (markdown.Document, error) {
+		reportDiagnostics(r, options.ContentDir, processed.Diagnostics, seenDiagnostics)
+		document, err := markdown.ToHTMLWithOptions(processed.Text, markdown.Options{
+			Lang: lang, Contributions: contributions,
+		})
+		if err != nil {
+			return markdown.Document{}, err
+		}
+		document.HTML = obsidian.RestoreHTML(document.HTML, processed.HTML)
+		return document, nil
+	}
 
 	langs := []string{"zh_CN", "en_US"}
 	processedItems := 0
@@ -278,12 +285,10 @@ func Build(options Options) (BuildResult, error) {
 				r.Task("Rendering pages", relativeSource(options.ContentDir, note.SourcePath)+" · "+lang)
 
 				processed := obsidian.Process(note.Body, obsidianIndex, note.SourcePath, note.BodyStartLine)
-				reportDiagnostics(r, options.ContentDir, processed.Diagnostics, seenDiagnostics)
-				document, err := markdown.ToHTMLWithHeadings(processed.Text)
+				document, err := renderMarkdown(processed, note.Lang)
 				if err != nil {
 					return BuildResult{}, fmt.Errorf("处理笔记 %s: %w", note.SourcePath, err)
 				}
-				document.HTML = obsidian.RestoreHTML(document.HTML, processed.HTML)
 				graphDocuments = append(graphDocuments, graph.NewSearchDocument(*note, document.HTML, options.Config.Graph.SearchProperties))
 				readingTime := ""
 				if note.Section != "memos" {
@@ -569,30 +574,50 @@ func Build(options Options) (BuildResult, error) {
 		})
 
 		indexPath := filepath.Join(langPublicDir, "index.html")
+		homePage := homePages.forLanguage(lang)
+		var homeDocument markdown.Document
+		if homePage.SourcePath != "" {
+			r.Task("Rendering pages", relativeSource(options.ContentDir, homePage.SourcePath)+" · "+lang)
+			processed := obsidian.Process(homePage.Body, obsidianIndex, homePage.SourcePath, homePage.BodyStartLine)
+			homeDocument, err = renderMarkdown(processed, lang)
+			if err != nil {
+				return BuildResult{}, fmt.Errorf("处理首页: %w", err)
+			}
+		} else {
+			homePage.Title = options.Config.GetHomeTitle(lang)
+			if homePage.Title == "" {
+				homePage.Title = options.Config.GetSiteName(lang)
+			}
+			homePage.Summary = options.Config.GetHomeDescription(lang)
+		}
 		homeAlternates := []seo.Alternate{{Lang: "zh_CN", URL: "/"}, {Lang: "en_US", URL: "/en_US/"}}
 		homeSEOArgs := seo.BuilderArgs{
-			GitHub:      githubProfile,
 			Config:      options.Config,
 			Lang:        lang,
-			Title:       options.Config.GetHomeTitle(lang),
-			Description: options.Config.GetHomeDescription(lang),
+			Title:       homePage.Title,
+			Description: homePage.Summary,
 			PageURL:     joinURL("/", langPrefix),
 			Alternates:  homeAlternates,
 		}
 
 		indexData := render.IndexData{
-			GitHub:       githubProfile,
-			Site:         siteData,
-			Config:       options.Config,
-			PageTitle:    i18n.T(lang, "nav.home"),
-			PageKind:     "home",
-			BodyClass:    "home-body",
-			Lang:         lang,
-			AlternateURL: joinURL("/", altLangPrefix),
-			Assets:       assets,
-			Notes:        noteLinks,
-			Tags:         tagLinks,
-			SEO:          seo.BuildForHome(homeSEOArgs),
+			Site:           siteData,
+			Config:         options.Config,
+			PageTitle:      homePage.Title,
+			PageKind:       "home",
+			BodyClass:      "home-body",
+			Lang:           lang,
+			AlternateURL:   joinURL("/", altLangPrefix),
+			Assets:         assets,
+			HasMath:        strings.Contains(homeDocument.HTML, `class="math-`),
+			HasTranslation: homePages.hasTranslation(),
+			Title:          homePage.Title,
+			Summary:        homePage.Summary,
+			Date:           homePage.Date,
+			Updated:        homePage.Updated,
+			HTML:           template.HTML(homeDocument.HTML),
+			Tags:           tagLinks,
+			SEO:            seo.BuildForHome(homeSEOArgs),
 		}
 		startPage(indexPath)
 		if err := renderer.RenderIndex(indexPath, indexData); err != nil {
@@ -828,35 +853,14 @@ func Build(options Options) (BuildResult, error) {
 			return BuildResult{}, err
 		}
 
-		aboutFile := "about.md"
-		if lang == "en_US" {
-			enPath := filepath.Join(filepath.Dir(options.NotesDir), "pages", "about-en.md")
-			if _, err := os.Stat(enPath); err == nil {
-				aboutFile = "about-en.md"
-			}
-		}
-
-		r.Task("Rendering pages", "pages/"+aboutFile+" · "+lang)
-		aboutPage, err := content.ParsePageFile(filepath.Join(filepath.Dir(options.NotesDir), "pages", aboutFile))
-		if err != nil {
-			return BuildResult{}, fmt.Errorf("读取关于页: %w", err)
-		}
-		aboutProcessed := obsidian.Process(aboutPage.Body, obsidianIndex, aboutPage.SourcePath, aboutPage.BodyStartLine)
-		reportDiagnostics(r, options.ContentDir, aboutProcessed.Diagnostics, seenDiagnostics)
-		aboutDocument, err := markdown.ToHTMLWithHeadings(aboutProcessed.Text)
+		aboutPage := aboutPages.forLanguage(lang)
+		r.Task("Rendering pages", relativeSource(options.ContentDir, aboutPage.SourcePath)+" · "+lang)
+		processed := obsidian.Process(aboutPage.Body, obsidianIndex, aboutPage.SourcePath, aboutPage.BodyStartLine)
+		aboutDocument, err := renderMarkdown(processed, lang)
 		if err != nil {
 			return BuildResult{}, fmt.Errorf("处理关于页: %w", err)
 		}
-		aboutDocument.HTML = obsidian.RestoreHTML(aboutDocument.HTML, aboutProcessed.HTML)
-
-		aboutEnPath := filepath.Join(filepath.Dir(options.NotesDir), "pages", "about-en.md")
-		aboutZhPath := filepath.Join(filepath.Dir(options.NotesDir), "pages", "about.md")
-		aboutHasTranslation := false
-		if _, err1 := os.Stat(aboutEnPath); err1 == nil {
-			if _, err2 := os.Stat(aboutZhPath); err2 == nil {
-				aboutHasTranslation = true
-			}
-		}
+		aboutHasTranslation := aboutPages.hasTranslation()
 
 		aboutPath := filepath.Join(langPublicDir, "about", "index.html")
 
@@ -886,6 +890,7 @@ func Build(options Options) (BuildResult, error) {
 			Lang:           lang,
 			AlternateURL:   joinURL("/", altLangPrefix, "about"),
 			Assets:         assets,
+			HasMath:        strings.Contains(aboutDocument.HTML, `class="math-`),
 			Spiral:         render.NewGoldenSpiral(),
 			HasTranslation: aboutHasTranslation,
 			Title:          aboutPage.Title,
@@ -943,7 +948,7 @@ func Build(options Options) (BuildResult, error) {
 		finishPage()
 
 		r.Task("Writing feed", lang+"/rss.xml")
-		if err := feed.Write(filepath.Join(langPublicDir, "rss.xml"), lang, options.Config, noteLinks); err != nil {
+		if err := feed.Write(filepath.Join(langPublicDir, "rss.xml"), lang, options.Config, homePage.Summary, noteLinks); err != nil {
 			return BuildResult{}, err
 		}
 
@@ -1062,14 +1067,10 @@ func Build(options Options) (BuildResult, error) {
 			}
 		}
 
-		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: joinURL("/", langPrefix)})
+		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: joinURL("/", langPrefix), LastMod: pageLastModified(homePage)})
 
 		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: joinURL("/", langPrefix, "archive")})
-		aboutLastMod := aboutPage.Updated
-		if aboutLastMod == "" {
-			aboutLastMod = aboutPage.Date
-		}
-		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: joinURL("/", langPrefix, "about"), LastMod: aboutLastMod})
+		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: joinURL("/", langPrefix, "about"), LastMod: pageLastModified(aboutPage)})
 
 		for _, link := range noteLinks {
 			if strings.HasPrefix(link.URL, "/en_US/") != (lang == "en_US") {

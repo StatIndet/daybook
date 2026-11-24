@@ -132,7 +132,7 @@ func run() error {
 
 	var reporter *progress.Reporter
 	if command == "build" {
-		reporter = progress.NewReporter(site.BuildStages(cfg), progress.Options{Verbose: verbose})
+		reporter = progress.NewReporter(site.BuildStages(), progress.Options{Verbose: verbose})
 		defer reporter.Close()
 		for _, warning := range configWarnings {
 			reporter.Warnf("%s", warning)

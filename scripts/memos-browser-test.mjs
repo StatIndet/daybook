@@ -163,7 +163,7 @@ A portrait between paragraphs.
   await page.waitForFunction(() => document.querySelector('.note-header [data-comment-count]')?.textContent === '7');
   await page.goto(`${base}/notes/`, { waitUntil: 'networkidle' });
   await page.evaluate(() => { window.__memosDocument = document; });
-  await page.locator('.side-nav a[href="/memos/"]').click();
+  await page.locator('.site-nav a[href="/memos/"]').click();
   await settled(page, 'memos');
   await page.waitForSelector('.memos-aside [data-memos-calendar] button');
   await visibleCards(page, [beta, alpha, gamma]);

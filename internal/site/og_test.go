@@ -86,7 +86,7 @@ func TestBuildStaticOpenGraph(t *testing.T) {
 		}},
 	}
 	var log bytes.Buffer
-	reporter := progress.NewReporter(BuildStages(cfg), progress.Options{Writer: &log})
+	reporter := progress.NewReporter(BuildStages(), progress.Options{Writer: &log})
 	defer reporter.Close()
 	result, err := Build(Options{Config: cfg, ContentDir: vault, NotesDir: filepath.Join(vault, "notes"), PublicDir: publicDir, Reporter: reporter})
 	if err != nil {

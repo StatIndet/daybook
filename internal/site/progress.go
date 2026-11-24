@@ -4,15 +4,13 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/StatIndet/daybook/internal/config"
 	"github.com/StatIndet/daybook/internal/content"
 	"github.com/StatIndet/daybook/internal/obsidian"
 	"github.com/StatIndet/daybook/internal/progress"
 )
 
 const (
-	stageGitHub = iota
-	stageScan
+	stageScan = iota
 	stageAssets
 	stageMusic
 	stageLinks
@@ -28,13 +26,8 @@ const (
 // Local external-vault samples with 5/24 cards spent 0.63/2.68s rendering cards,
 // 0.32/0.33s preparing Chromium, 0.20/0.16s on assets and 0.07/0.16s on pages.
 // Indexing was below 0.01s. Network work keeps a separate, approximate allowance.
-func BuildStages(cfg config.Config) []progress.Stage {
-	githubWeight := 10.0
-	if cfg.GitHub.Username == "" {
-		githubWeight = 0
-	}
+func BuildStages() []progress.Stage {
 	return []progress.Stage{
-		{Name: "Syncing GitHub profile", Weight: githubWeight},
 		{Name: "Scanning content", Weight: 1},
 		{Name: "Preparing static assets", Weight: 10},
 		{Name: "Fetching music metadata", Weight: 5},

@@ -1,0 +1,102 @@
+package markdown
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/StatIndet/daybook/internal/github"
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/renderer"
+	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
+)
+
+var kindContributions = ast.NewNodeKind("GitHubContributions")
+
+type contributionsBlock struct {
+	ast.BaseBlock
+	login string
+}
+
+func (b *contributionsBlock) Kind() ast.NodeKind { return kindContributions }
+func (b *contributionsBlock) Dump(source []byte, level int) {
+	ast.DumpHelper(b, source, level, map[string]string{"User": b.login}, nil)
+}
+
+type contributionsParser struct{}
+
+func (contributionsParser) Trigger() []byte { return []byte{':'} }
+func (contributionsParser) Open(_ ast.Node, reader text.Reader, _ parser.Context) (ast.Node, parser.State) {
+	line, _ := reader.PeekLine()
+	name, attrs, ok := parseLeafDirective(string(line))
+	if !ok || name != "github-contributions" || !github.ValidLogin(attrs["user"]) {
+		return nil, parser.NoChildren
+	}
+	reader.AdvanceToEOL()
+	return &contributionsBlock{login: attrs["user"]}, parser.NoChildren
+}
+func (contributionsParser) Continue(ast.Node, text.Reader, parser.Context) parser.State {
+	return parser.Close
+}
+func (contributionsParser) Close(ast.Node, text.Reader, parser.Context) {}
+func (contributionsParser) CanInterruptParagraph() bool                 { return true }
+func (contributionsParser) CanAcceptIndentedLine() bool                 { return false }
+
+type contributionsExtension struct {
+	options Options
+}
+
+func (e contributionsExtension) Extend(md goldmark.Markdown) {
+	md.Parser().AddOptions(parser.WithBlockParsers(util.Prioritized(contributionsParser{}, 500)))
+	md.Renderer().AddOptions(renderer.WithNodeRenderers(util.Prioritized(e, 500)))
+}
+
+func (e contributionsExtension) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	reg.Register(kindContributions, func(w util.BufWriter, _ []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+		if entering {
+			w.WriteString(renderGitHubContributions(node.(*contributionsBlock).login, e.options))
+			w.WriteByte('\n')
+		}
+		return ast.WalkContinue, nil
+	})
+}
+
+func renderGitHubContributions(login string, options Options) string {
+	var calendar *github.Calendar
+	if options.Contributions != nil {
+		calendar = options.Contributions(login)
+	}
+
+	label, less, more := "GitHub 贡献日历", "少", "多"
+	total := "%d 次贡献（过去一年）"
+	unavailable := "贡献数据暂不可用"
+	if options.Lang == "en_US" {
+		label, less, more = "GitHub contribution calendar", "Less", "More"
+		total = "%d contributions in the last year"
+		unavailable = "Contribution data is temporarily unavailable"
+	}
+	var panel strings.Builder
+	fmt.Fprintf(&panel, `<figure class="github-contributions"><figcaption><a href="https://github.com/%s">GitHub @%s</a>`, login, login)
+	if calendar == nil || len(calendar.Days) == 0 {
+		fmt.Fprintf(&panel, "<span>%s</span></figcaption></figure>", unavailable)
+		return panel.String()
+	}
+	summary := fmt.Sprintf(total, calendar.Total)
+	fmt.Fprintf(&panel, "<span>%s</span></figcaption>", summary)
+	fmt.Fprintf(&panel, `<div class="github-calendar-scroll" role="region" aria-label="%s" tabindex="0"><div class="github-calendar" role="img" aria-label="%s">`, label, summary)
+	for range int(calendar.Days[0].Date.Weekday()) {
+		panel.WriteString(`<span aria-hidden="true"></span>`)
+	}
+	for _, day := range calendar.Days {
+		fmt.Fprintf(&panel, `<span class="github-calendar-day" data-level="%d" title="%s: %d"></span>`, day.Level, day.Date.Format(time.DateOnly), day.Count)
+	}
+	fmt.Fprintf(&panel, `</div></div><div class="github-calendar-key" aria-hidden="true"><span>%s</span>`, less)
+	for level := range 5 {
+		fmt.Fprintf(&panel, `<i data-level="%d"></i>`, level)
+	}
+	fmt.Fprintf(&panel, "<span>%s</span></div></figure>", more)
+	return panel.String()
+}

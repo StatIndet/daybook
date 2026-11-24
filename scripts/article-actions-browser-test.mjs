@@ -200,7 +200,7 @@ try {
   assert.equal(await like.getAttribute('aria-label'), '取消喜欢');
   assert.equal(await page.locator('.like-status').count(), 0, 'Feedback never inserts inline status text');
 
-  await page.locator('.side-nav a[href="/memos/"]').click();
+  await page.locator('.site-nav a[href="/memos/"]').click();
   await settled(page, 'memos');
   await ready(like, false, 0);
   await like.click();
@@ -361,7 +361,7 @@ try {
     assert(await actions.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Article actions fit without horizontal overflow');
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.locator('.side-nav a[href="/about/"]').click();
+  await page.locator('.site-nav a[href="/about/"]').click();
   await settled(page, 'about');
   const aboutLike = page.locator('.about-meta [data-like-path]');
   await ready(aboutLike, false, 0);
@@ -425,7 +425,7 @@ try {
   await offline.waitForFunction(() => document.querySelector('.privacy-status').textContent.length > 0);
   assert.equal(unsafeRequests, 0, 'Old or unavailable backends cannot create identities');
   await offline.keyboard.press('Escape');
-  await offline.locator('.side-nav a[href="/memos/"]').click();
+  await offline.locator('.site-nav a[href="/memos/"]').click();
   await settled(offline, 'memos');
   assert.equal(unsafeRequests, 0, 'Browsing remains usable with runtime APIs paused');
   await unavailable.close();
@@ -441,7 +441,7 @@ try {
   await temporary.waitForFunction(() => document.querySelector('#privacy-overlay').open);
   await temporary.locator('[data-privacy-save]').click();
   await temporary.waitForFunction(() => !document.querySelector('#privacy-overlay').open && !document.querySelector('#settings-overlay').classList.contains('is-open'));
-  await temporary.locator('.side-nav a[href="/memos/"]').click();
+  await temporary.locator('.site-nav a[href="/memos/"]').click();
   await settled(temporary, 'memos');
   assert.equal(await temporary.locator('#privacy-overlay').evaluate(el => el.open), false, 'In-memory choice survives SPA navigation with storage blocked');
   await noStorage.close();

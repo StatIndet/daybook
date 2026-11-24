@@ -55,6 +55,23 @@ title: "About"
 ---
 ABOUT
 
+cat << 'HOME' > "$VAULT_DIR/vault/pages/home.md"
+---
+title: "Smoke Test Home"
+summary: "A homepage written in Markdown."
+---
+
+Read the **smoke fixture** at [[notes/smoke-test]].
+HOME
+
+cat << 'HOME' > "$VAULT_DIR/vault/pages/home-en.md"
+---
+title: "English Smoke Test Home"
+---
+
+An English homepage.
+HOME
+
 cat << 'MD' > "$VAULT_DIR/vault/notes/smoke-test.md"
 ---
 date: "2026-08-24"
@@ -123,6 +140,15 @@ fi
 node --input-type=module <<'JS'
 import { readFileSync, existsSync } from 'node:fs';
 const manifest = JSON.parse(readFileSync('public/assets-manifest.json', 'utf8'));
+const home = readFileSync('public/index.html', 'utf8');
+const homeEnglish = readFileSync('public/en_US/index.html', 'utf8');
+if (!home.includes('<title>Smoke Test Home</title>') ||
+    !home.includes('name="description" content="A homepage written in Markdown."') ||
+    !home.includes('<strong>smoke fixture</strong>') || !home.includes('href="/notes/smoke-test/"') ||
+    !homeEnglish.includes('<title>English Smoke Test Home</title>') ||
+    !homeEnglish.includes('An English homepage.') || existsSync('public/github-profile.json')) {
+  throw new Error('The generated homepages must come from the vault Markdown files');
+}
 for (const asset of [
   '/js/giscus-loader.js',
   ...['default', 'warm'].flatMap(palette => ['light', 'dark'].map(theme => `/css/components/giscus-${palette}-${theme}.css`)),
