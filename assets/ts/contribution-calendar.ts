@@ -70,8 +70,28 @@ function updateCalendar(panel: HTMLElement, calendar: Calendar): void {
   key.hidden = false;
 }
 
+function scrollCalendarWithWheel(event: WheelEvent): void {
+  const { deltaMode, deltaX, deltaY } = event;
+  if (!event.cancelable || event.ctrlKey || event.shiftKey || Math.abs(deltaX) >= Math.abs(deltaY)) return;
+
+  const scroll = event.currentTarget as HTMLElement;
+  const maxScroll = scroll.scrollWidth - scroll.clientWidth;
+  const position = scroll.scrollLeft;
+  // Let the page take over once the calendar reaches either edge.
+  if (maxScroll <= 0 || (deltaY > 0 ? position >= maxScroll - 1 : position <= 1)) return;
+
+  const unit = deltaMode === WheelEvent.DOM_DELTA_PAGE ? scroll.clientWidth
+    : deltaMode === WheelEvent.DOM_DELTA_LINE ? 20 : 1;
+  event.preventDefault();
+  scroll.scrollLeft += deltaY * unit;
+}
+
 export function initContributionCalendars(): void {
   document.addEventListener("daybook:page-load", () => {
+    for (const scroll of document.querySelectorAll<HTMLElement>(".github-calendar-scroll")) {
+      scroll.addEventListener("wheel", scrollCalendarWithWheel, { passive: false });
+    }
+
     const requests = new Map<string, Promise<Calendar | null>>();
     for (const panel of document.querySelectorAll<HTMLElement>("[data-calendar-user]")) {
       const user = panel.dataset.calendarUser?.toLowerCase();

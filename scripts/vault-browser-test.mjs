@@ -253,6 +253,34 @@ if (fixtures) {
       assert.ok(dimensions.documentWidth <= dimensions.viewportWidth + 1, `Mobile homepage overflows: ${JSON.stringify(dimensions)}`);
       assert.ok(dimensions.allLinksVisible, 'All six links fit in the top navigation');
       assert.ok(dimensions.calendarScrolls, 'The calendar scrolls within its panel');
+      const scrolling = await page.locator('.github-calendar-scroll').evaluate(calendar => {
+        const style = getComputedStyle(calendar);
+        const wheel = () => new WheelEvent('wheel', { deltaY: 80, cancelable: true });
+        const mid = wheel();
+        calendar.dispatchEvent(mid);
+        const moved = calendar.scrollLeft > 0;
+        calendar.scrollLeft = calendar.scrollWidth;
+        const end = wheel();
+        calendar.dispatchEvent(end);
+        return {
+          moved,
+          horizontal: style.overflowX,
+          vertical: style.overflowY,
+          verticalOverflow: calendar.scrollHeight - calendar.clientHeight,
+          scrollbar: style.scrollbarWidth,
+          interceptsWheel: mid.defaultPrevented,
+          releasesWheel: !end.defaultPrevented,
+        };
+      });
+      assert.deepEqual(scrolling, {
+        moved: true,
+        horizontal: 'auto',
+        vertical: 'hidden',
+        verticalOverflow: 0,
+        scrollbar: 'none',
+        interceptsWheel: true,
+        releasesWheel: true,
+      });
       assert.deepEqual(errors, []);
       return dimensions;
     } finally { await context.close(); }

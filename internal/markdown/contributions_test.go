@@ -32,7 +32,12 @@ func TestContributionDirectiveRendersOnlyMarkdownBlocks(t *testing.T) {
 	if len(requests) != 1 || requests[0] != "Example" {
 		t.Fatalf("unexpected calendar requests: %v", requests)
 	}
-	for _, want := range []string{`<p>Before</p>`, `<p>After</p>`, `<figure class="github-contributions"><figcaption data-calendar-summary>5 contributions in the last year</figcaption>`, `<div class="github-calendar-footer"><a href="https://github.com/Example">@Example</a>`, `data-level="2" title="2026-10-01: 5"`} {
+	for _, want := range []string{
+		`<p>Before</p>`,
+		`<p>After</p>`,
+		`<figcaption><span data-calendar-summary>5 contributions in the last year</span><a href="https://github.com/Example">@Example</a></figcaption>`,
+		`data-level="2" title="2026-10-01: 5"`,
+	} {
 		if !strings.Contains(doc.HTML, want) {
 			t.Errorf("expected %q in %s", want, doc.HTML)
 		}

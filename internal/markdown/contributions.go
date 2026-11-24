@@ -94,7 +94,7 @@ func renderGitHubContributions(block *contributionsBlock, options Options) strin
 	if hasDays {
 		summary = fmt.Sprintf(total, calendar.Total)
 	}
-	fmt.Fprintf(&panel, `><figcaption data-calendar-summary>%s</figcaption>`, summary)
+	fmt.Fprintf(&panel, `><figcaption><span data-calendar-summary>%s</span><a href="https://github.com/%s">@%s</a></figcaption>`, summary, block.login, block.login)
 	visibility := ""
 	if !hasDays {
 		visibility = " hidden"
@@ -108,11 +108,10 @@ func renderGitHubContributions(block *contributionsBlock, options Options) strin
 			fmt.Fprintf(&panel, `<span class="github-calendar-day" data-level="%d" title="%s: %d"></span>`, day.Level, day.Date.Format(time.DateOnly), day.Count)
 		}
 	}
-	fmt.Fprintf(&panel, `</div></div><div class="github-calendar-footer"><a href="https://github.com/%s">@%s</a>`, block.login, block.login)
-	fmt.Fprintf(&panel, `<div class="github-calendar-key" aria-hidden="true"%s><span>%s</span>`, visibility, less)
+	fmt.Fprintf(&panel, `</div></div><div class="github-calendar-key" aria-hidden="true"%s><span>%s</span>`, visibility, less)
 	for level := range 5 {
 		fmt.Fprintf(&panel, `<i data-level="%d"></i>`, level)
 	}
-	fmt.Fprintf(&panel, "<span>%s</span></div></div></figure>", more)
+	fmt.Fprintf(&panel, "<span>%s</span></div></figure>", more)
 	return panel.String()
 }

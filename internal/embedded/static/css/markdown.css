@@ -1557,8 +1557,8 @@
 .markdown .github-contributions {
   background: var(--color-paper);
   border-radius: 20px;
-  box-shadow: 0 2px 4px color-mix(in srgb, var(--color-text) 7%, transparent),
-    0 8px 20px color-mix(in srgb, var(--color-text) 4%, transparent);
+  box-shadow: 0 2px 10px -4px color-mix(in srgb, var(--color-text) 8%, transparent),
+    0 12px 32px -12px color-mix(in srgb, var(--color-text) 10%, transparent);
   font-family: var(--font-serif);
   margin: 1.5rem 0;
   min-width: 0;
@@ -1566,7 +1566,7 @@
 }
 
 :root[data-theme="dark"] .markdown .github-contributions {
-  box-shadow: 0 2px 4px rgb(0 0 0 / 0.16), 0 8px 20px rgb(0 0 0 / 0.14);
+  box-shadow: 0 2px 10px -4px rgb(0 0 0 / 0.18), 0 12px 32px -12px rgb(0 0 0 / 0.24);
 }
 
 @media (max-width: 640px) {
@@ -1576,17 +1576,31 @@
 }
 
 .markdown .github-contributions figcaption {
+  align-items: baseline;
   color: var(--color-text);
+  display: flex;
+  flex-wrap: wrap;
   font-size: 1rem;
   font-style: normal;
   font-weight: 500;
+  gap: 4px 12px;
   margin: 0 0 14px;
   text-align: start;
 }
 
+.github-contributions figcaption a {
+  font-size: 0.7rem;
+  margin-inline-start: auto;
+}
+
 .github-calendar-scroll {
   overflow-x: auto;
-  padding-block-end: 4px;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.github-calendar-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .github-calendar-scroll:focus-visible {
@@ -1612,26 +1626,23 @@
   width: 10px;
 }
 
+.github-calendar-day[data-tooltip]::after {
+  content: none;
+}
+
 .github-contributions [data-level="1"] { background: color-mix(in srgb, var(--color-accent) 35%, var(--color-page)); }
 .github-contributions [data-level="2"] { background: color-mix(in srgb, var(--color-accent) 55%, var(--color-page)); }
 .github-contributions [data-level="3"] { background: color-mix(in srgb, var(--color-accent) 78%, var(--color-page)); }
 .github-contributions [data-level="4"] { background: var(--color-accent); }
 
-.github-calendar-footer {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 0.7rem;
-  gap: 4px 12px;
-  margin-top: 10px;
-}
-
 .github-calendar-key:not([hidden]) {
   align-items: center;
   color: var(--color-muted);
   display: flex;
+  font-size: 0.7rem;
   gap: 4px;
-  margin-inline-start: auto;
+  justify-content: end;
+  margin-top: 10px;
 }
 
 .markdown figure:has(.spotify-embed),
