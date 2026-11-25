@@ -40,6 +40,88 @@ let session = acceptSession();
 let current: GiscusController | null = null;
 let swapping = false;
 
+type Account = { id: number; login: string };
+let account: Account | null = null;
+let profileRequest: AbortController | null = null;
+
+function renderAccount(): void {
+  const english = document.documentElement.lang.startsWith('en');
+  const label = session ? (english ? 'Sign out' : '退出登录') : (english ? 'Sign in with GitHub' : '使用 GitHub 登录');
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-github-account]')) {
+    button.dataset.uiAria = session ? 'account.logout' : 'account.login';
+    button.setAttribute('aria-label', label);
+    button.title = account ? account.login + ' · ' + label : label;
+    button.querySelector('[data-account-mark]')!.toggleAttribute('hidden', !!account);
+    button.querySelector('[data-account-label]')!.toggleAttribute('hidden', !!session);
+    button.querySelector('[data-account-logout]')!.toggleAttribute('hidden', !session);
+    const avatar = button.querySelector<HTMLImageElement>('[data-account-avatar]')!;
+    avatar.hidden = !account;
+    if (account) avatar.src = 'https://avatars.githubusercontent.com/u/' + account.id + '?s=64';
+    else avatar.removeAttribute('src');
+  }
+}
+
+async function loadProfile(): Promise<void> {
+  if (!session || account || profileRequest || !document.querySelector('[data-github-account]')) return;
+  const credential = session;
+  const controller = new AbortController();
+  profileRequest = controller;
+  try {
+    const response = await fetch('/api/account', {
+      headers: { Authorization: 'Bearer ' + credential }, cache: 'no-store', credentials: 'omit', redirect: 'error',
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+    });
+    if (controller.signal.aborted) return;
+    if (response.status === 401) { signOut(); return; }
+    if (!response.ok) return;
+    const profile = await response.json();
+    if (controller.signal.aborted || !Number.isSafeInteger(profile.id) || profile.id <= 0 || typeof profile.login !== 'string') return;
+    account = profile;
+    renderAccount();
+  } catch { /* Keep the session during an outage. Retry on focus or navigation. */ }
+  finally { if (profileRequest === controller) profileRequest = null; }
+}
+
+function changeSession(value: string): void {
+  if (session === value) return;
+  session = value;
+  profileRequest?.abort();
+  profileRequest = null;
+  account = null;
+  current?.reloadSession();
+  renderAccount();
+  void loadProfile();
+  document.dispatchEvent(new Event('daybook:account-change'));
+}
+
+function signOut(): void {
+  clearSavedSession();
+  changeSession('');
+}
+
+function login(): void {
+  const url = new URL('/api/oauth/authorize', GISCUS_ORIGIN);
+  url.searchParams.set('redirect_uri', location.href);
+  location.assign(url.href);
+}
+
+window.daybookAccount = {
+  get session() { return session; },
+  login,
+  expire(value) { if (value === session) signOut(); },
+};
+document.addEventListener('click', event => {
+  if ((event.target as Element).closest('[data-github-account]')) {
+    if (session) signOut();
+    else login();
+  }
+});
+window.addEventListener('storage', event => {
+  if (event.key === SESSION_KEY || event.key === null) changeSession(acceptSession());
+});
+window.addEventListener('focus', () => void loadProfile());
+document.addEventListener('daybook:lang-change', renderAccount);
+
 function commentsDisabled(): boolean {
   return document.documentElement.dataset.commentsDisabled === 'true';
 }
@@ -153,10 +235,8 @@ class GiscusController {
     this.sentAppearance = key;
   }
 
-  private signOut(): void {
-    if (!session || !this.frame) return;
-    session = '';
-    clearSavedSession();
+  reloadSession(): void {
+    if (!this.frame) return;
     this.loaded = false;
     this.acknowledged = false;
     this.sentAppearance = '';
@@ -193,12 +273,12 @@ class GiscusController {
       }
     }
     if (message.signOut === true) {
-      this.signOut();
+      signOut();
       return;
     }
     if (typeof message.error !== 'string') return;
     if (/Bad credentials|Invalid state value|State has expired/.test(message.error) && session) {
-      this.signOut();
+      signOut();
       console.warn('[giscus] Session has expired and was cleared.');
     } else if (message.error.includes('Discussion not found')) {
       console.info('[giscus] A discussion will be created when the first comment is submitted.');
@@ -240,9 +320,14 @@ document.addEventListener('daybook:before-swap', () => {
 });
 document.addEventListener('daybook:page-load', () => {
   swapping = false;
-  if (new URL(location.href).searchParams.has('giscus')) session = acceptSession();
+  if (new URL(location.href).searchParams.has('giscus')) changeSession(acceptSession());
+  renderAccount();
+  void loadProfile();
   setupGiscus();
 });
 document.addEventListener('daybook:settings-change', setupGiscus);
 document.addEventListener('daybook:lang-change', () => current?.syncAppearance());
 setupGiscus();
+renderAccount();
+void loadProfile();
+if (session) document.dispatchEvent(new Event('daybook:account-change'));

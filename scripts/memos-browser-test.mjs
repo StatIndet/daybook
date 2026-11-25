@@ -131,7 +131,7 @@ A portrait between paragraphs.
   });
   await context.route('**/api/likes?*', async route => {
     const paths = new URL(route.request().url()).searchParams.getAll('path');
-    await route.fulfill({ json: { items: paths.map(path => ({ path, count: 7, liked: false })) } });
+    await route.fulfill({ json: { identity: 'github', items: paths.map(path => ({ path, count: 7, liked: false })) } });
   });
   await context.route('https://giscus.app/**', async route => {
     const url = new URL(route.request().url());

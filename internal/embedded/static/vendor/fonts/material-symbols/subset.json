@@ -63,6 +63,7 @@
     "link",
     "link_2",
     "location_on",
+    "logout",
     "menu",
     "menu_open",
     "mouse",
@@ -122,5 +123,5 @@
     }
   },
   "originalBytes": 5397756,
-  "subsetBytes": 13812
+  "subsetBytes": 13876
 }

@@ -14,6 +14,11 @@ const { outputFiles } = await build({
 const stylesheet = await readFile(path.join(root, 'internal/embedded/static/css/pages/note.css'), 'utf8');
 const widget = term => `<div id="giscus" data-repo="StatIndet/giscus" data-repo-id="R_kgDOU4xqeQ" data-category="Announcements" data-category-id="DIC_kwDOU4xqec4DG4Zb" data-path="${term}" data-theme-default-light="/css/components/giscus-default-light.123456.css" data-theme-default-dark="/css/components/giscus-default-dark.123456.css" data-theme-warm-light="/css/components/giscus-warm-light.123456.css" data-theme-warm-dark="/css/components/giscus-warm-dark.123456.css"></div>`;
 const server = createServer((request, response) => {
+  if (request.url === '/api/account') {
+    response.setHeader('Content-Type', 'application/json');
+    response.end(JSON.stringify({ id: 42, login: 'reader' }));
+    return;
+  }
   if (request.url === '/loader.js') {
     response.setHeader('Content-Type', 'text/javascript');
     response.end(outputFiles[0].text);
@@ -23,7 +28,7 @@ const server = createServer((request, response) => {
   const term = url.pathname.replace(/^\/en_US(?=\/)/, '');
   const lang = url.searchParams.get('ui') === 'en_US' || url.pathname.startsWith('/en_US/') ? 'en-US' : 'zh-CN';
   response.setHeader('Content-Type', 'text/html');
-  response.end(`<!doctype html><html lang="${lang}" data-theme="light" data-palette="default"><head><meta name="description" content="Test article"><style>body{margin:0}main{width:640px;margin:auto}#spacer{height:3000px}${stylesheet}</style><script>history.replaceState({testState:42},'',location.href);try{if(JSON.parse(localStorage.getItem('daybook:user-settings')||'{}').disableComments)document.documentElement.dataset.commentsDisabled='true'}catch{}</script></head><body><main><div id="spacer"></div>${widget(term)}</main><script type="module" src="/loader.js"></script></body></html>`);
+  response.end(`<!doctype html><html lang="${lang}" data-theme="light" data-palette="default"><head><meta name="description" content="Test article"><style>body{margin:0}main{width:640px;margin:auto}#spacer{height:3000px}${stylesheet}</style><script>history.replaceState({testState:42},'',location.href);try{if(JSON.parse(localStorage.getItem('daybook:user-settings')||'{}').disableComments)document.documentElement.dataset.commentsDisabled='true'}catch{}</script></head><body><button data-github-account><span data-account-mark></span><span data-account-label></span><img data-account-avatar hidden><span data-account-logout hidden></span></button><main><div id="spacer"></div>${widget(term)}</main><script type="module" src="/loader.js"></script></body></html>`);
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -131,6 +136,7 @@ try {
   assert.equal(params.get('emitMetadata'), '0');
   assert.equal(params.get('inputPosition'), 'top');
   assert.equal(params.get('session'), 'oauth-token');
+  assert.equal(await page.locator('[data-github-account]').getAttribute('title'), 'reader · Sign out');
   assert.equal(params.get('origin'), `${base}/notes/first/?ui=en_US#giscus`);
   assert.equal(params.get('theme'), `${base}/css/components/giscus-default-light.123456.css`);
   assert.equal(new URL(requests[0]).pathname, '/en/widget');
@@ -168,6 +174,7 @@ try {
   await mounted();
   assert.equal(await page.evaluate(() => localStorage.getItem('giscus-session')), null);
   assert.equal(new URL(requests.at(-1)).searchParams.get('session'), '');
+  assert.equal(await page.locator('[data-account-logout]').isHidden(), true);
   assert(await page.evaluate(() => window.initialFrame === document.querySelector('#giscus iframe')), 'Logout reloads the current iframe');
 
   await switchPage('/notes/pending/');

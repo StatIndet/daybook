@@ -32,6 +32,7 @@
     <div class="mobile-drawer-divider"></div>
 
     <div class="mobile-drawer-funcs" data-mobile-overlay-tools>
+      {{template "github_account" .}}
       <button class="drawer-nav-link" type="button" aria-expanded="false" data-mobile-overlay-target="search" id="drawer-search-btn">
         <span class="material-symbol" aria-hidden="true">search</span>
         <span class="drawer-nav-label" data-ui-text="action.search">{{T .Lang "action.search"}}</span>

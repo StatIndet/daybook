@@ -142,7 +142,7 @@ html.is-transitioning .site-nav {
   position: fixed;
   top: 20px;
   right: 32px;
-  width: 232px;
+  width: max-content;
   z-index: 950;
 }
 body[data-reader-mode="immersive"] .site-tools { display: none; }
@@ -166,6 +166,26 @@ body[data-reader-mode="immersive"] .site-tools { display: none; }
 .home-footer p { margin: 0; }
 @media (max-width: 1199px) and (min-width: 961px) {
   .site-header .site-nav { gap: 12px; }
+}
+/* Reserve space for the account control only where it shares the header. */
+@media (min-width: 961px) {
+  body:has(.site-tools .github-account) .site-header {
+    grid-template-columns: minmax(148px, 1fr) auto minmax(456px, 1fr);
+  }
+}
+@media (min-width: 961px) and (max-width: 1199px) {
+  body:has(.site-tools .github-account) .site-header {
+    grid-template-columns: minmax(138px, 1fr) auto minmax(326px, 1fr);
+  }
+  .site-tools:has(.github-account) { right: 12px; }
+  .site-tools .notes-footer-actions:has(.github-account) { gap: 3px; }
+  .site-tools .github-account ~ .notes-action-button { width: 28px; }
+  .site-tools .github-account { padding-inline: 8px; }
+  .site-tools .github-account [data-account-label] {
+    max-width: 76px;
+    white-space: normal;
+    line-height: 1.15;
+  }
 }
 @media (max-width: 960px) {
   .site-tools { display: none; }

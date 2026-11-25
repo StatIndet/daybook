@@ -15,6 +15,8 @@ var dictionary = map[string]map[string]string{
 		"memos.comments_disabled": "评论已关闭",
 		"memos.views":             "浏览量",
 
+		"account.login":     "使用 GitHub 登录",
+		"account.logout":    "退出登录",
 		"likes.like":        "喜欢",
 		"likes.unlike":      "取消喜欢",
 		"likes.unavailable": "喜欢暂时不可用，点击重试",
@@ -111,6 +113,8 @@ var dictionary = map[string]map[string]string{
 		"memos.comments_disabled": "Comments are disabled",
 		"memos.views":             "Views",
 
+		"account.login":     "Sign in with GitHub",
+		"account.logout":    "Sign out",
 		"likes.like":        "Like",
 		"likes.unlike":      "Unlike",
 		"likes.unavailable": "Likes unavailable. Click to retry.",

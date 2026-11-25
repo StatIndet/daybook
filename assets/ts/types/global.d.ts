@@ -5,6 +5,11 @@ declare global {
     DaybookTransitionEngine: any;
     DaybookRouter: any;
     DaybookGraph: any;
+    daybookAccount?: {
+      readonly session: string;
+      login(): void;
+      expire(session: string): void;
+    };
     d3: any;
     ThemeSettings: any;
     daybookSyncThemeButtons: () => void;

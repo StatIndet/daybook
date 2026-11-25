@@ -47,7 +47,7 @@ try {
   server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname.startsWith('/api/')) {
-      let token = /daybook_engagement=([^;]+)/.exec(req.headers.cookie || '')?.[1];
+      const token = req.headers.authorization === 'Bearer test-session' ? 'account-42' : null;
       res.setHeader('Content-Type', 'application/json');
       if (url.pathname === '/api/privacy') {
         let body = '';
@@ -69,6 +69,10 @@ try {
         res.end(JSON.stringify({ path: input.path, pageViews: 1, totalViews: 1, visitors: visitorCount }));
         return;
       }
+      if (url.pathname === '/api/account') {
+        res.writeHead(token ? 200 : 401).end(JSON.stringify(token ? { id: 42, login: 'reader' } : {}));
+        return;
+      }
       if (url.pathname !== '/api/likes') { res.writeHead(404).end('{}'); return; }
       let paths = url.searchParams.getAll('path');
       if (req.method === 'PUT') {
@@ -78,15 +82,12 @@ try {
         for await (const chunk of req) body += chunk;
         const input = JSON.parse(body);
         paths = [input.path];
-        if (!token && input.liked) {
-          token = crypto.randomUUID();
-          res.setHeader('Set-Cookie', `daybook_engagement=${token}; Path=/; HttpOnly; SameSite=Lax`);
-        }
+        if (!token) { res.writeHead(401).end('{}'); return; }
         const records = likes.get(input.path) || new Set();
         if (input.liked) records.add(token); else records.delete(token);
         likes.set(input.path, records);
       }
-      res.end(JSON.stringify({ items: paths.map(path => ({ path, count: likes.get(path)?.size || 0, liked: Boolean(likes.get(path)?.has(token)) })) }));
+      res.end(JSON.stringify({ identity: 'github', items: paths.map(path => ({ path, count: likes.get(path)?.size || 0, liked: Boolean(likes.get(path)?.has(token)) })) }));
       return;
     }
     try {
@@ -154,6 +155,16 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const like = page.locator('[data-like-path]');
   await ready(like, false, 0);
+  await context.route('https://giscus.app/api/oauth/authorize?**', route => {
+    const callback = new URL(new URL(route.request().url()).searchParams.get('redirect_uri'));
+    callback.searchParams.set('giscus', 'test-session');
+    return route.fulfill({ status: 302, headers: { Location: callback.href } });
+  });
+  const account = page.locator('.site-tools [data-github-account]');
+  await account.click();
+  await page.waitForFunction(() => document.querySelector('[data-account-avatar]')?.getAttribute('src')?.includes('/u/42'));
+  assert.equal(await account.getAttribute('aria-label'), '退出登录');
+  await ready(like, false, 0);
   await like.click();
   await ready(like, true, 1);
   const secondTab = await context.newPage();
@@ -168,9 +179,13 @@ try {
   await secondTab.waitForFunction(() => JSON.parse(localStorage.getItem('daybook:privacy:v1')).analytics === false);
   await page.waitForTimeout(100);
   assert(!(await context.cookies()).some(cookie => cookie.name === 'daybook_analytics'));
-  assert((await context.cookies()).some(cookie => cookie.name === 'daybook_engagement'));
+  assert(!(await context.cookies()).some(cookie => cookie.name === 'daybook_engagement'));
   assert.equal(hits.at(-1).analytics, false);
   assert.equal(hits.at(-1).cookie, '', 'Aggregate hits do not transmit the engagement Cookie');
+  await secondTab.locator('.site-tools [data-github-account]').click();
+  await ready(like, false, 1);
+  await like.click(); // Signed-out like starts the same authorization flow.
+  await ready(like, true, 1);
   await secondTab.close();
   await page.reload();
   await ready(like, true, 1);
@@ -412,6 +427,13 @@ try {
   assert(await phone.evaluate(() => document.querySelector('#settings-overlay').contains(document.activeElement)), 'Keyboard focus remains in the modal');
   await phone.keyboard.press('Escape');
   assert(await phone.locator('.persistent-logo').evaluate(el => document.activeElement === el), 'Closing restores focus to Settings');
+  await phone.locator('#mobile-menu-toggle').click();
+  const mobileAccount = phone.locator('#mobile-drawer [data-github-account]');
+  await mobileAccount.waitFor({ state: 'visible' });
+  const accountBox = await mobileAccount.boundingBox();
+  const searchBox = await phone.locator('#drawer-search-btn').boundingBox();
+  assert(accountBox.y + accountBox.height <= searchBox.y + 1, 'Login sits above drawer search');
+  assert(await phone.locator('.site-tools [data-github-account]').isHidden());
   await mobile.close();
 
   const unavailable = await browser.newContext();

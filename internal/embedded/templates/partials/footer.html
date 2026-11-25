@@ -27,6 +27,7 @@
 
 {{define "notes_footer_actions"}}
 <div class="notes-footer-actions" aria-label="页面操作">
+  {{template "github_account" .}}
   <button class="notes-action-button" type="button" aria-label="{{T .Lang "action.search"}}" data-ui-aria="action.search" aria-expanded="false" aria-controls="notes-search-panel" data-tooltip="{{T .Lang "tooltip.search"}}" data-ui-tooltip="tooltip.search" data-notes-tool="search">
     <span class="material-symbol" aria-hidden="true">search</span>
   </button>

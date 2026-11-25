@@ -54,19 +54,24 @@ function feedback(path: string, result: 'success' | 'error'): void {
 }
 
 async function requestLikes(paths: string[], desired?: boolean): Promise<LikeState[]> {
-  if (!await privacyReady()) throw new Error('Privacy API unavailable');
+  const session = window.daybookAccount?.session || '';
+  if (!await privacyReady() || session !== (window.daybookAccount?.session || '')) throw new Error('Privacy API unavailable');
   const query = new URLSearchParams();
   for (const path of paths) query.append('path', path);
+  const headers = new Headers();
+  if (session) headers.set('Authorization', 'Bearer ' + session);
+  if (desired !== undefined) headers.set('Content-Type', 'application/json');
   const response = await fetch(desired === undefined ? `/api/likes?${query}` : '/api/likes', {
     method: desired === undefined ? 'GET' : 'PUT',
-    credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(12000),
+    headers, redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(12000),
     ...(desired === undefined ? {} : {
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ path: paths[0], liked: desired }),
     }),
   });
+  if (response.status === 401 && session) window.daybookAccount?.expire(session);
   if (!response.ok) throw new Error('Likes unavailable');
   const data = await response.json();
+  if (session !== (window.daybookAccount?.session || '') || data.identity !== 'github') throw new Error('Account changed or incompatible likes API');
   if (!Array.isArray(data.items) || data.items.length !== paths.length || data.items.some((item: LikeState) =>
     !paths.includes(item.path) || typeof item.liked !== 'boolean' || !Number.isSafeInteger(item.count) || item.count < 0)) {
     throw new Error('Invalid likes response');
@@ -74,8 +79,7 @@ async function requestLikes(paths: string[], desired?: boolean): Promise<LikeSta
   return data.items;
 }
 
-// Serialize mutations so the first like establishes its functional Cookie.
-// Reading counts never creates an identity.
+// Serialize reads and mutations so older responses cannot replace newer counts.
 let queue: Promise<unknown> = Promise.resolve();
 function enqueue(work: () => Promise<void>): void {
   queue = queue.then(work).catch(() => {});
@@ -97,7 +101,7 @@ export function initLikes(visitorReady: Promise<unknown> | null): void {
   if (!buttons.length || document.body.dataset.statsEnabled !== 'true') return;
   const paths = [...new Set(buttons.map(button => button.dataset.likePath!))];
   enqueue(async () => {
-    // Wait for initial privacy synchronization and legacy cookie migration.
+    // Wait for initial privacy synchronization.
     await visitorReady?.catch(() => {});
     if (!buttons.some(button => button.isConnected)) return;
     for (let i = 0; i < paths.length; i += 10) {
@@ -118,12 +122,16 @@ document.addEventListener('click', event => {
   const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-like-path]');
   if (!button || button.disabled) return;
   const path = button.dataset.likePath!;
+  const account = window.daybookAccount;
+  if (!account?.session) { account?.login(); return; }
+  const credential = account.session;
   if (pending.has(path)) return;
   pending.add(path);
   likeButtons(path).forEach(clearFeedback);
   busy(path, true);
   enqueue(async () => {
     try {
+      if (account.session !== credential) return;
       let liked = button.getAttribute('aria-pressed') === 'true';
       if (button.dataset.likeReady !== 'true') {
         const [state] = await requestLikes([path]);
@@ -141,6 +149,15 @@ document.addEventListener('click', event => {
       busy(path, false);
     }
   });
+});
+
+document.addEventListener('daybook:account-change', () => {
+  for (const button of likeButtons()) {
+    delete button.dataset.likeReady;
+    button.setAttribute('aria-pressed', 'false');
+    button.disabled = true;
+  }
+  initLikes(null);
 });
 
 function setupRSS(): void {

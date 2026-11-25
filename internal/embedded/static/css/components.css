@@ -1720,3 +1720,24 @@ html[data-reduced-motion="true"] .rss-dialog :is(.settings-backdrop, .settings-p
 }
 html[data-reduced-motion="true"] .number-flip.is-number-flipping::before { display: none; }
 html[data-reduced-motion="true"] .number-flip.is-number-flipping > .number-flip-current { animation: none; }
+
+.github-account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  min-height: 2rem;
+  padding: .5em 1em;
+  border: 0;
+  border-radius: .5em;
+  background: var(--color-text);
+  color: var(--color-page);
+  font: 400 .75rem/1.5 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.github-account:hover { background: var(--color-accent); }
+.github-account [hidden] { display: none; }
+.github-account img { border-radius: 50%; }
+.github-account .material-symbol { font-size: 1rem; }
+.mobile-drawer-funcs .github-account { align-self: flex-start; width: max-content; }
