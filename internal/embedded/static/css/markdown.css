@@ -97,7 +97,7 @@
 
 /* Inline markers follow the link's own font, including footnotes and wrapped
    wiki links. Center them on the text box to avoid inheriting paragraph leading. */
-:is(body[data-page-kind="note"] .post-content, .memo-content) a[href]:not(
+:is(body[data-page-kind="note"] .post-content, .memo-content, .home-markdown, .about-markdown) a[href]:not(
   .heading-anchor, .obsidian-embed-link, .embed-card, .gc-container,
   :has(> :is(img, svg, .material-symbol):only-child)
 ),
