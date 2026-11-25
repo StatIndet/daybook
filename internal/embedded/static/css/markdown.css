@@ -71,15 +71,57 @@
 }
 
 .markdown a {
+  color: var(--color-text);
   overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-text) 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    color 200ms ease,
+    text-decoration-color 200ms ease;
   word-break: break-word;
-  text-decoration: none;
+}
+
+.markdown a:hover,
+.markdown a:focus-visible {
+  color: var(--color-hover-text);
+  text-decoration-color: var(--color-hover-text);
 }
 
 .markdown a:focus-visible {
   border-radius: 3px;
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+/* Inline markers follow the link's own font, including footnotes and wrapped
+   wiki links. Center them on the text box to avoid inheriting paragraph leading. */
+:is(body[data-page-kind="note"] .post-content, .memo-content) a[href]:not(
+  .heading-anchor, .obsidian-embed-link, .embed-card, .gc-container,
+  :has(> :is(img, svg, .material-symbol):only-child)
+),
+.github-contributions figcaption a[href] {
+  color: var(--color-accent);
+  text-decoration: none;
+  background-image: linear-gradient(var(--color-marker), var(--color-marker));
+  background-repeat: no-repeat;
+  background-position: left calc(50% + .34em);
+  background-size: 0% .32em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 350ms cubic-bezier(.4, 0, .6, 1);
+
+  &:is(:hover, :focus-visible) {
+    background-size: 100% .32em;
+    transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+    transition-duration: 400ms;
+  }
+  & :is(strong, code) { color: inherit; }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+  html[data-reduced-motion="true"] & { transition: none; }
 }
 
 .markdown strong {
