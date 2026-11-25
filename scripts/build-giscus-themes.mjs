@@ -6,12 +6,14 @@ import path from 'node:path';
 // appearances from the same tokens and font faces used by the parent document.
 export async function buildGiscusThemes(root) {
   const cssRoot = path.join(root, 'internal', 'embedded', 'static', 'css');
-  const [tokens, fonts, shared] = await Promise.all([
+  const [tokens, fonts, widget, links] = await Promise.all([
     readFile(path.join(cssRoot, 'tokens.css'), 'utf8'),
     readFile(path.join(cssRoot, 'fonts.css'), 'utf8'),
     readFile(path.join(cssRoot, 'components', 'giscus-theme.css'), 'utf8'),
+    readFile(path.join(cssRoot, 'components', 'text-links.css'), 'utf8'),
   ]);
 
+  const shared = widget + '\n' + links;
   const tokenRules = new Map([...tokens.matchAll(/(:root[^{}]*)\{([^{}]*)\}/g)].map(match => [
     match[1].trim(),
     new Map([...match[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(declaration => [declaration[1], declaration[2].trim()])),

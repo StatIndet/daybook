@@ -21,6 +21,7 @@
 @import url("pages/about.css");
 @import url("pages/graph.css");
 @import url("markdown.css");
+@import url("components/text-links.css");
 @import url("transitions.css");
 
 html[data-theme="dark"] {
