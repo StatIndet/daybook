@@ -3,8 +3,12 @@ package markdown
 import (
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 func TestToHTMLWithHeadings(t *testing.T) {
@@ -174,6 +178,53 @@ func TestToHTMLWithLeafEmbeds(t *testing.T) {
 		if !strings.Contains(document.HTML, part) {
 			t.Fatalf("HTML does not contain %q: %s", part, document.HTML)
 		}
+	}
+}
+
+func TestToHTMLWithAdjacentGitHubEmbeds(t *testing.T) {
+	source := `Before the cards
+::github{repo="StatIndet/daybook"}
+::github{repo="StatIndet/quickshell"}
+After the cards`
+	rendered, err := ToHTML(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	context := &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div}
+	nodes, err := html.ParseFragment(strings.NewReader(rendered), context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var elements, repos []string
+	for _, node := range nodes {
+		if node.Type != html.ElementNode {
+			continue
+		}
+		elements = append(elements, node.Data)
+		for _, attr := range node.Attr {
+			if attr.Key == "data-repo" {
+				repos = append(repos, attr.Val)
+			}
+		}
+	}
+	if !slices.Equal(elements, []string{"p", "a", "a", "p"}) {
+		t.Fatalf("top-level elements = %v, want paragraphs around two intact cards", elements)
+	}
+	if !slices.Equal(repos, []string{"StatIndet/daybook", "StatIndet/quickshell"}) {
+		t.Fatalf("top-level cards = %v, want daybook and quickshell in source order", repos)
+	}
+}
+
+func TestToHTMLWithGitHubEmbedInsideMultilineComment(t *testing.T) {
+	source := `Visible %%hidden
+::github{repo="StatIndet/daybook"}
+still hidden%% text.`
+	rendered, err := ToHTML(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rendered != "<p>Visible  text.</p>\n" {
+		t.Fatalf("rendered as %q, want the commented embed hidden", rendered)
 	}
 }
 

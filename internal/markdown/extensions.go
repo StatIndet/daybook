@@ -11,8 +11,9 @@ import (
 const maxExtensionDepth = 8
 
 type htmlReplacement struct {
-	Token string
-	HTML  string
+	Token     string
+	HTML      string
+	LeafEmbed bool
 }
 
 type extensionContext struct {
@@ -115,7 +116,7 @@ func (renderer markdownRenderer) processExtensions(input string, depth int) (str
 			if !result.OK {
 				fmt.Fprintf(os.Stderr, "KaTeX 渲染错误 (%s): %s\n", result.ID, result.Error)
 			}
-			finalToken := context.addHTML(result.HTML)
+			finalToken := context.addHTML(result.HTML, false)
 			input = strings.ReplaceAll(input, result.ID, finalToken)
 		}
 	}
@@ -137,7 +138,7 @@ func (renderer markdownRenderer) processExtensions(input string, depth int) (str
 				}
 
 				source := strings.Join(lines[i+1:end], "\n")
-				output = append(output, context.addHTML(renderMermaidBlock(source)))
+				output = append(output, context.addHTML(renderMermaidBlock(source), false))
 				context.hasMermaid = true
 				i = end
 				continue
@@ -178,7 +179,7 @@ func (renderer markdownRenderer) processExtensions(input string, depth int) (str
 			if err != nil {
 				return "", nil, false, err
 			}
-			output = append(output, context.addHTML(html))
+			output = append(output, context.addHTML(html, false))
 			i = next - 1
 			continue
 		}
@@ -201,14 +202,14 @@ func (renderer markdownRenderer) processExtensions(input string, depth int) (str
 				continue
 			}
 
-			output = append(output, context.addHTML(html))
+			output = append(output, context.addHTML(html, false))
 			i = end
 			continue
 		}
 
 		if name, attrs, ok := parseLeafDirective(line); ok {
 			if html, ok := renderLeafEmbed(name, attrs); ok {
-				output = append(output, context.addHTML(html))
+				output = append(output, context.addHTML(html, true))
 				continue
 			}
 		}
@@ -219,11 +220,16 @@ func (renderer markdownRenderer) processExtensions(input string, depth int) (str
 	return strings.Join(output, "\n"), context.replacements, context.hasMermaid, nil
 }
 
-func (context *extensionContext) addHTML(html string) string {
+func (context *extensionContext) addHTML(html string, leafEmbed bool) string {
 	token := fmt.Sprintf("DAYBOOK_MARKDOWN_HTML_%d_%d_END", context.depth, len(context.replacements))
+	if leafEmbed {
+		// Keep the placeholder in one inline text node.
+		token = fmt.Sprintf("DAYBOOKLEAFEMBED%dX%dEND", context.depth, len(context.replacements))
+	}
 	context.replacements = append(context.replacements, htmlReplacement{
-		Token: token,
-		HTML:  html,
+		Token:     token,
+		HTML:      html,
+		LeafEmbed: leafEmbed,
 	})
 	return token
 }

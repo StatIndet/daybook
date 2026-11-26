@@ -150,6 +150,7 @@ func (renderer markdownRenderer) render(input string, includeHeadings bool, dept
 
 	source := []byte(processed)
 	root := renderer.markdown.Parser().Parse(gmtext.NewReader(source))
+	isolateLeafEmbedParagraphs(root, source, replacements)
 
 	processedHeadings := processHeadings(root, source)
 	var headings []Heading
@@ -170,6 +171,49 @@ func (renderer markdownRenderer) render(input string, includeHeadings bool, dept
 		Headings:   headings,
 		HasMermaid: hasMermaid,
 	}, nil
+}
+
+// Isolate placeholders after inline parsing so comments can span embed lines.
+func isolateLeafEmbedParagraphs(root ast.Node, source []byte, replacements []htmlReplacement) {
+	tokens := make(map[string]bool)
+	for _, replacement := range replacements {
+		if replacement.LeafEmbed {
+			tokens[replacement.Token] = true
+		}
+	}
+	if len(tokens) == 0 {
+		return
+	}
+
+	_ = ast.Walk(root, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
+		paragraph, ok := node.(*ast.Paragraph)
+		if !entering || !ok {
+			return ast.WalkContinue, nil
+		}
+
+		parent := paragraph.Parent()
+		for child := paragraph.FirstChild(); child != nil; {
+			next := child.NextSibling()
+			text, ok := child.(*ast.Text)
+			if ok && tokens[string(text.Segment.Value(source))] {
+				if paragraph.FirstChild() != child {
+					before := ast.NewParagraph()
+					for paragraph.FirstChild() != child {
+						before.AppendChild(before, paragraph.FirstChild())
+					}
+					parent.InsertBefore(parent, paragraph, before)
+				}
+				text.SetSoftLineBreak(false)
+				if next != nil {
+					embed := ast.NewParagraph()
+					embed.AppendChild(embed, child)
+					parent.InsertBefore(parent, paragraph, embed)
+				}
+			}
+			child = next
+		}
+		return ast.WalkSkipChildren, nil
+	})
 }
 
 func (renderer markdownRenderer) renderFragment(input string, depth int) (string, error) {
