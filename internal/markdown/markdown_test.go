@@ -286,6 +286,22 @@ func TestToHTMLWithPlainCodeFallback(t *testing.T) {
 	}
 }
 
+func TestToHTMLWithASCIIArt(t *testing.T) {
+	art := "  /\\  \n\n <&>\n"
+	document, err := ToHTMLWithHeadings("```ascii\n" + art + "```\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{
+		`<div class="highlight is-plain ascii-art"><button class="code-copy-button"`,
+		`<pre tabindex="0"><code class="language-ascii" data-lang="ascii">` + "  /\\  \n\n &lt;&amp;&gt;\n" + `</code></pre>`,
+	} {
+		if !strings.Contains(document.HTML, part) {
+			t.Fatalf("HTML does not contain %q: %s", part, document.HTML)
+		}
+	}
+}
+
 func TestToHTMLWithMermaidCodeBlock(t *testing.T) {
 	document, err := ToHTMLWithHeadings("```mermaid\ngraph TD\nA --> B\n```\n")
 	if err != nil {

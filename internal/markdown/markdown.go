@@ -337,10 +337,15 @@ func renderCodeBlockWrapper(w util.BufWriter, context highlighting.CodeBlockCont
 			return
 		}
 
-		_, _ = w.WriteString(`<div class="highlight is-plain">`)
+		language, hasLanguage := context.Language()
+		if bytes.EqualFold(language, []byte("ascii")) {
+			_, _ = w.WriteString(`<div class="highlight is-plain ascii-art">`)
+		} else {
+			_, _ = w.WriteString(`<div class="highlight is-plain">`)
+		}
 		writeCopyButton(w)
 		_, _ = w.WriteString(`<pre tabindex="0"><code`)
-		if language, ok := context.Language(); ok && len(language) > 0 {
+		if hasLanguage && len(language) > 0 {
 			escapedLanguage := stdhtml.EscapeString(string(language))
 			_, _ = w.WriteString(` class="language-`)
 			_, _ = w.WriteString(escapedLanguage)

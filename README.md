@@ -207,6 +207,18 @@ Welcome to my [notes](/notes/).
 
 Add `vault/pages/home-en.md` for an English homepage at `/en_US/`. Without it, the English route uses the primary Markdown file. Without a published home file, Daybook displays the configured homepage title and summary, with the site name as the default title.
 
+### ASCII art
+
+Use an `ascii` fenced block for character drawings. Daybook preserves spacing and line breaks, uses compact monospace styling, and lets readers scroll wide drawings horizontally.
+
+````markdown
+```ascii
+ /\_/\
+( o.o )
+ > ^ <
+```
+````
+
 ### GitHub contribution calendar
 
 Place `::github-contributions{user="YOUR_GITHUB_LOGIN"}` on its own line in a homepage, About page, note or memo. Daybook reads the account’s public contribution calendar once per build and writes the heatmap into the HTML. It displays a profile link if GitHub is unavailable. The calendar uses public data and requires no token. The `github` section from older vault configurations can be removed.

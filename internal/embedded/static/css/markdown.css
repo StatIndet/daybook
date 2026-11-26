@@ -849,6 +849,20 @@
   color: var(--syntax-text);
 }
 
+.markdown .highlight.ascii-art {
+  container-type: inline-size;
+}
+
+.markdown .highlight.ascii-art pre {
+  font-size: 10px;
+  font-size: clamp(10px, 1.38cqi, 12px);
+  line-height: 1.4;
+  font-variant-ligatures: none;
+  font-feature-settings: normal;
+  padding-inline: 16px;
+  white-space: pre;
+}
+
 .code-copy-button {
   align-items: center;
   background: transparent;
