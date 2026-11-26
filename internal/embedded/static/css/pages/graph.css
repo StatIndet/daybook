@@ -489,9 +489,6 @@ html.has-custom-cursor .graph-panel:modal :is(button, input[type="range"]) {
     height: calc(100dvh - var(--site-header-height));
     min-height: 0;
   }
-  .graph-body .home-footer:not(:has(.footer-copyright)) {
-    display: none;
-  }
   .graph-shell {
     flex-direction: column;
     border-radius: 0;

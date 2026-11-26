@@ -1,10 +1,8 @@
 import { updateNumber } from "./number-flip";
-import { analyticsAllowed, privacyReady } from "./privacy-store";
 interface StatsResponse {
   path: string;
   pageViews: number;
   totalViews: number;
-  visitors: number;
 }
 
 function normalizePath(p: string): string {
@@ -26,17 +24,15 @@ function normalizePath(p: string): string {
 let hitPromise: Promise<StatsResponse | null> | null = null;
 let lastHitPath = "";
 
-async function hitPath(path: string, countView: boolean): Promise<StatsResponse | null> {
+function hitPath(path: string): Promise<StatsResponse | null> | null {
   const normalized = normalizePath(path);
 
   const statsEnabled = document.body.dataset.statsEnabled === "true";
   if (!statsEnabled) {
     return null;
   }
-  const apiBase = "/api";
-
   // Prevent multiple simultaneous hits for the same navigation (e.g. strict mode or duplicate events)
-  if (countView && hitPromise && lastHitPath === normalized) {
+  if (hitPromise && lastHitPath === normalized) {
     return hitPromise;
   }
   lastHitPath = normalized;
@@ -44,16 +40,14 @@ async function hitPath(path: string, countView: boolean): Promise<StatsResponse 
   const previousHit = hitPromise;
   hitPromise = (async () => {
     await previousHit;
-    if (!await privacyReady()) return null;
     try {
-      const res = await fetch(`${apiBase}/hit`, {
+      const res = await fetch("/api/hit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
-        // Omit cookies entirely for aggregate-only visits.
-        credentials: analyticsAllowed() ? 'same-origin' : 'omit',
-        body: JSON.stringify({ path: normalized, analytics: analyticsAllowed(), countView }),
+        credentials: "omit",
+        body: JSON.stringify({ path: normalized }),
         signal: AbortSignal.timeout(12000),
       });
       if (res.ok) {
@@ -68,18 +62,12 @@ async function hitPath(path: string, countView: boolean): Promise<StatsResponse 
   return hitPromise;
 }
 
-export function initSiteStats(root: Document | HTMLElement = document, countView = true): Promise<StatsResponse | null> | null {
-  const promise = hitPath(window.location.pathname, countView);
-  if (!promise) return null;
+export function initSiteStats(root: Document | HTMLElement = document): void {
+  const promise = hitPath(window.location.pathname);
+  if (!promise) return;
 
   promise.then(stats => {
     if (!stats) return;
-
-    // Update DOM
-    const visitorsEls = root.querySelectorAll("[data-site-visitors]");
-    visitorsEls.forEach(el => {
-      updateNumber(el, stats.visitors.toLocaleString());
-    });
 
     const viewsEls = root.querySelectorAll("[data-site-views]");
     viewsEls.forEach(el => {
@@ -103,15 +91,6 @@ export function initSiteStats(root: Document | HTMLElement = document, countView
     });
     
     // For archive page stats animation
-    const uvAnimEls = root.querySelectorAll("[data-site-visitors-anim]");
-    uvAnimEls.forEach(el => {
-      el.setAttribute("data-target", stats.visitors.toString());
-    });
-    const uvLabelEls = root.querySelectorAll("[data-site-visitors-label]");
-    uvLabelEls.forEach(el => {
-      el.textContent = stats.visitors === 1 ? "visitor" : "visitors";
-    });
-
     const pvAnimEls = root.querySelectorAll("[data-site-views-anim]");
     pvAnimEls.forEach(el => {
       el.setAttribute("data-target", stats.totalViews.toString());
@@ -123,12 +102,7 @@ export function initSiteStats(root: Document | HTMLElement = document, countView
     
     document.dispatchEvent(new CustomEvent("daybook:stats-loaded"));
   });
-
-  return promise;
 }
-
-// Apply consent to this page without counting a second view.
-document.addEventListener('daybook:privacy-change', () => { void initSiteStats(document, false); });
 
 export function initSiteUptime(root: Document | HTMLElement = document) {
   const uptimeEls = root.querySelectorAll("[data-site-uptime]");

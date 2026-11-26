@@ -1,5 +1,4 @@
 import { updateNumber } from "./number-flip";
-import { privacyReady } from "./privacy-store";
 import { animateTextChange } from "./text-roll";
 type LikeState = { path: string; count: number; liked: boolean };
 
@@ -55,7 +54,6 @@ function feedback(path: string, result: 'success' | 'error'): void {
 
 async function requestLikes(paths: string[], desired?: boolean): Promise<LikeState[]> {
   const session = window.daybookAccount?.session || '';
-  if (!await privacyReady() || session !== (window.daybookAccount?.session || '')) throw new Error('Privacy API unavailable');
   const query = new URLSearchParams();
   for (const path of paths) query.append('path', path);
   const headers = new Headers();
@@ -93,7 +91,7 @@ function busy(path: string, value: boolean): void {
   }
 }
 
-export function initLikes(visitorReady: Promise<unknown> | null): void {
+export function initLikes(): void {
   const buttons = likeButtons();
   for (const button of buttons) {
     try { button.dataset.likePath = decodeURI(new URL(button.dataset.likePath!, location.origin).pathname).replace(/\/+$/, '') + '/'; } catch {}
@@ -101,8 +99,6 @@ export function initLikes(visitorReady: Promise<unknown> | null): void {
   if (!buttons.length || document.body.dataset.statsEnabled !== 'true') return;
   const paths = [...new Set(buttons.map(button => button.dataset.likePath!))];
   enqueue(async () => {
-    // Wait for initial privacy synchronization.
-    await visitorReady?.catch(() => {});
     if (!buttons.some(button => button.isConnected)) return;
     for (let i = 0; i < paths.length; i += 10) {
       const batch = paths.slice(i, i + 10);
@@ -157,7 +153,7 @@ document.addEventListener('daybook:account-change', () => {
     button.setAttribute('aria-pressed', 'false');
     button.disabled = true;
   }
-  initLikes(null);
+  initLikes();
 });
 
 function setupRSS(): void {

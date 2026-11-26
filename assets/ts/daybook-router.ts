@@ -55,6 +55,7 @@ interface DaybookTransitionFinishedDetail {
   function initRouter() {
     initContributionTooltips();
     initContributionCalendars();
+    initPrivacyOverlay();
     if (!isRouterState(history.state)) {
       history.replaceState({
         __daybook: true,
@@ -75,16 +76,11 @@ interface DaybookTransitionFinishedDetail {
 
     const triggerInitialLoad = () => {
       setTimeout(() => {
-        initPrivacyOverlay();
         emitPageLoad("initial", location.href, location.href);
-        const hitPromise = initSiteStats();
-        initLikes(hitPromise);
+        initSiteStats();
+        initLikes();
         initMemoEngagement();
-        if (hitPromise) {
-          hitPromise.finally(() => initSitePresence());
-        } else {
-          initSitePresence();
-        }
+        initSitePresence();
         initSiteUptime();
       }, 0);
     };
@@ -326,14 +322,10 @@ interface DaybookTransitionFinishedDetail {
 
         currentRouterUrl = targetUrl.href;
         emitPageLoad(isTraverse ? "traverse" : "push", oldUrl, targetUrl.href);
-        const hitPromise = initSiteStats();
-        initLikes(hitPromise);
+        initSiteStats();
+        initLikes();
         initMemoEngagement();
-        if (hitPromise) {
-          hitPromise.finally(() => initSitePresence());
-        } else {
-          initSitePresence();
-        }
+        initSitePresence();
         initSiteUptime();
       };
 

@@ -1,5 +1,4 @@
 import { updateNumber } from "./number-flip";
-import { privacyReady } from "./privacy-store";
 function normalizePath(p: string): string {
   try {
     const url = new URL(p, window.location.origin);
@@ -17,8 +16,7 @@ function normalizePath(p: string): string {
 }
 
 let ws: WebSocket | null = null;
-let isConnecting = false;
-let reconnectTimer: any = null;
+let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 let reconnectAttempts = 0;
 const MAX_RECONNECT_ATTEMPTS = 10;
 let currentPresencePath = "";
@@ -57,23 +55,24 @@ function connectWebSocket() {
     return;
   }
 
-  isConnecting = true;
-  currentPresencePath = normalizePath(window.location.pathname);
+  const initialPath = normalizePath(window.location.pathname);
+  currentPresencePath = initialPath;
 
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const wsUrl = `${protocol}//${window.location.host}/api/presence?path=${encodeURIComponent(currentPresencePath)}`;
+  const wsUrl = `${protocol}//${window.location.host}/api/presence?path=${encodeURIComponent(initialPath)}`;
   
   try {
     ws = new WebSocket(wsUrl);
   } catch (e) {
-    isConnecting = false;
     scheduleReconnect();
     return;
   }
 
   ws.onopen = () => {
-    isConnecting = false;
     reconnectAttempts = 0;
+    if (currentPresencePath !== initialPath) {
+      ws?.send(JSON.stringify({ type: "navigate", path: currentPresencePath }));
+    }
   };
 
   ws.onmessage = (event) => {
@@ -87,7 +86,6 @@ function connectWebSocket() {
 
   ws.onclose = () => {
     ws = null;
-    isConnecting = false;
     scheduleReconnect();
   };
 }
@@ -103,9 +101,8 @@ function scheduleReconnect() {
   }, delay);
 }
 
-export async function initSitePresence() {
-  const statsEnabledAttr = document.body.dataset.statsEnabled;
-  isStatsEnabled = statsEnabledAttr === "true" && await privacyReady();
+export function initSitePresence() {
+  isStatsEnabled = document.body.dataset.statsEnabled === "true";
 
   if (!isStatsEnabled) {
     clearTimeout(reconnectTimer);
@@ -131,5 +128,3 @@ export async function initSitePresence() {
     currentPresencePath = newPath;
   }
 }
-
-document.addEventListener('daybook:privacy-change', () => { void initSitePresence(); });

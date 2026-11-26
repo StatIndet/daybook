@@ -21,14 +21,12 @@ const failures = [];
 
 async function createPage(viewport, mobile = false) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
-  await context.addInitScript(() => localStorage.setItem('daybook:privacy:v1', JSON.stringify({ analytics: false })));
-  await context.route('**/api/privacy', route => route.fulfill({ json: { version: 1, analytics: false } }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/hit', route => {
     const data = route.request().postDataJSON();
-    return route.fulfill({ json: { path: data.path, pageViews: 1, totalViews: 1, visitors: 1 } });
+    return route.fulfill({ json: { path: data.path, pageViews: 1, totalViews: 1 } });
   });
   await page.routeWebSocket('**/api/presence*', socket => {
     const sendPresence = pathname => socket.send(JSON.stringify({ type: 'presence', path: pathname, pageViewers: 1, siteViewers: 1 }));

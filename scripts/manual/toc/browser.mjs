@@ -6,8 +6,6 @@ import { chromium } from 'playwright';
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 2560, height: 1440 } });
-  await page.addInitScript(() => localStorage.setItem('daybook:privacy:v1', JSON.stringify({ analytics: false })));
-  await page.route('**/api/privacy', route => route.fulfill({ json: { version: 1, analytics: false } }));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(process.env.DAYBOOK_TOC_ARTICLE_URL, { waitUntil: 'networkidle' });

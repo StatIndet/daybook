@@ -1,92 +1,89 @@
-/* Share the existing paper texture, torn edge and animated checkbox. */
+.footer-privacy-link {
+  display: inline-block;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.footer-copyright + .footer-privacy-link {
+  margin-top: 0.4em;
+}
+
 .privacy-overlay {
+  box-sizing: border-box;
+  height: 100dvh;
   margin: 0;
   padding: 16px 0;
   border: 0;
   max-width: none;
   max-height: none;
-  height: 100dvh;
   background: transparent;
   color-scheme: light;
 }
-.privacy-overlay:not([open]) { display: none; }
-.privacy-overlay::backdrop { background: transparent; }
-.privacy-overlay .privacy-paper {
-  /* Width comes from .settings-paper, exactly as in Settings and Share. */
-  min-height: min(480px, calc(100dvh - 32px));
+
+.privacy-overlay:not([open]) {
+  display: none;
 }
+
+.privacy-overlay::backdrop {
+  background: transparent;
+}
+
+body:has(.privacy-overlay[open]) {
+  overflow: hidden;
+}
+
+.privacy-overlay .settings-paper {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: min(480px, calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
+}
+
+.privacy-overlay .settings-title {
+  margin: 0 30px 24px;
+}
+
+.privacy-overlay .settings-title:focus {
+  outline: none;
+}
+
 .privacy-content {
-  height: min(360px, calc(100dvh - 152px));
+  width: 100%;
+  max-width: 64ch;
+  align-self: center;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   font: 1.05rem/1.65 var(--font-body);
 }
-.privacy-page { min-height: 100%; display: flex; flex-direction: column; }
-.privacy-page[hidden] { display: none; }
-.privacy-overlay .settings-title { margin: 0 28px 32px; }
-.privacy-overlay .settings-title:focus { outline: none; }
-.privacy-content :is(p, button, label, .settings-checkbox-text) { font: inherit; color: #3e3832; }
-.privacy-content p { margin: 0 0 20px; }
-.privacy-text-btn {
-  width: fit-content;
-  border: 0;
-  padding: 6px 0;
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-.privacy-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: auto; padding-top: 32px; }
-.privacy-option { min-height: 44px; align-items: baseline; }
-.privacy-option .settings-checkbox-svg { align-self: flex-start; margin-top: 6px; }
-.privacy-save { align-self: flex-end; }
-.privacy-back { margin-top: auto; }
-.privacy-content .privacy-status { margin: 12px 0 0; }
-.privacy-status:empty { display: none; }
-.privacy-overlay button:disabled { opacity: 0.6; cursor: wait; }
-.privacy-overlay button:focus-visible,
-.privacy-option:has(input:focus-visible) { outline: 2px solid #3e3832; outline-offset: 3px; }
-.settings-privacy-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #3e3832;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-@media (max-width: 480px) {
-  .privacy-overlay .privacy-paper { padding: 50px 22px 70px; }
-  .privacy-content { height: auto; max-height: calc(100dvh - 152px); }
-  .privacy-page { min-height: min(360px, calc(100dvh - 152px)); }
-  .privacy-choices { gap: 12px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .privacy-overlay .settings-checkbox-svg line { transition: none; }
-  .privacy-overlay .settings-checkbox-label .settings-checkbox-input:checked + .settings-checkbox-svg polyline { animation: none; stroke-dashoffset: 0; }
-}
-html[data-reduced-motion="true"] .privacy-overlay,
-html[data-reduced-motion="true"] .privacy-overlay :is(.settings-backdrop, .settings-paper, .settings-checkbox-svg line) { transition: none; }
-html[data-reduced-motion="true"] .privacy-overlay .settings-checkbox-label .settings-checkbox-input:checked + .settings-checkbox-svg polyline { animation: none; stroke-dashoffset: 0; }
 
-/* The settings shell and backdrop stay mounted; only their content changes. */
-[data-settings-page][hidden], .privacy-settings-back[hidden] { display: none; }
-.has-privacy-page > .privacy-content {
-  position: absolute;
-  inset: 50px 50px 70px;
-  height: auto;
-  max-height: none;
+.privacy-content p {
+  margin: 0 0 1em;
 }
-.has-privacy-page .privacy-page { min-height: 100%; }
-.has-privacy-page .settings-title { margin: 0 28px 32px; }
-.has-privacy-page .settings-title:focus { outline: none; }
-.has-privacy-page .privacy-content button:focus-visible { outline: 2px solid #3e3832; outline-offset: 3px; }
-.privacy-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.privacy-footer .privacy-save { margin-left: auto; }
-@media (prefers-reduced-motion: reduce) {
-  .has-privacy-page .settings-checkbox-svg line { transition: none; }
-  .has-privacy-page .settings-checkbox-label .settings-checkbox-input:checked + .settings-checkbox-svg polyline { animation: none; stroke-dashoffset: 0; }
+
+.privacy-content p:last-child {
+  margin-bottom: 0;
 }
-html[data-reduced-motion="true"] .has-privacy-page .settings-checkbox-svg line { transition: none; }
-html[data-reduced-motion="true"] .has-privacy-page .settings-checkbox-label .settings-checkbox-input:checked + .settings-checkbox-svg polyline { animation: none; stroke-dashoffset: 0; }
+
+.privacy-overlay .settings-close-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .privacy-overlay .settings-paper {
+    padding: 46px 22px 56px;
+  }
+
+  .privacy-content {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
+html[data-reduced-motion="true"] .privacy-overlay,
+html[data-reduced-motion="true"] .privacy-overlay :is(.settings-backdrop, .settings-paper) {
+  transition: none;
+}

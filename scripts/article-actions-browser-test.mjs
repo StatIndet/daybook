@@ -16,8 +16,6 @@ let server, browser;
 const likes = new Map();
 let writes = 0, failNext = false;
 const hits = [];
-let privacyWrites = 0;
-let visitorCount = 0;
 async function write(file, contents) {
   const dest = path.join(fixture, file);
   await mkdir(path.dirname(dest), { recursive: true });
@@ -49,24 +47,12 @@ try {
     if (url.pathname.startsWith('/api/')) {
       const token = req.headers.authorization === 'Bearer test-session' ? 'account-42' : null;
       res.setHeader('Content-Type', 'application/json');
-      if (url.pathname === '/api/privacy') {
-        let body = '';
-        for await (const chunk of req) body += chunk;
-        const { analytics } = JSON.parse(body);
-        privacyWrites++;
-        res.setHeader('Set-Cookie', analytics
-          ? `daybook_analytics=${crypto.randomUUID()}; Path=/; HttpOnly; SameSite=Lax`
-          : 'daybook_analytics=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
-        res.end(JSON.stringify({ version: 1, analytics }));
-        return;
-      }
       if (url.pathname === '/api/hit') {
         let body = '';
         for await (const chunk of req) body += chunk;
         const input = JSON.parse(body);
-        hits.push({ ...input, cookie: req.headers.cookie || '' });
-        if (input.analytics) visitorCount = 1;
-        res.end(JSON.stringify({ path: input.path, pageViews: 1, totalViews: 1, visitors: visitorCount }));
+        hits.push({ input, cookie: req.headers.cookie });
+        res.end(JSON.stringify({ path: input.path, pageViews: 1, totalViews: 1 }));
         return;
       }
       if (url.pathname === '/api/account') {
@@ -107,52 +93,47 @@ try {
   let presenceSocket;
   await context.routeWebSocket(/\/api\/presence\?/, socket => { presenceSocket = socket; });
   page.on('pageerror', error => errors.push(error.message));
+  const initialHit = Promise.withResolvers();
+  await context.route('**/api/hit', async route => {
+    await initialHit.promise;
+    await route.continue();
+  }, { times: 1 });
   await page.goto(base + '/notes/example/');
-  const privacy = page.locator('.privacy-content');
-  await page.waitForFunction(() => document.querySelector('#privacy-overlay').open);
-  assert.equal(await page.locator('#privacy-analytics').isChecked(), false);
-  assert.equal(await page.locator('#privacy-necessary').isChecked(), true);
-  assert.equal(await page.locator('.privacy-paper').evaluate(el => getComputedStyle(el).width), await page.locator('#settings-overlay .settings-paper').evaluate(el => getComputedStyle(el).width));
+  const privacy = page.locator('#privacy-overlay');
+  const privacyLink = page.locator('footer').getByRole('link', { name: '隐私', exact: true });
   await page.waitForFunction(() => document.querySelector('[data-like-path]').dataset.likeReady === 'true');
-  assert.equal((await context.cookies()).length, 0, 'No identity before consent or first like');
-  assert.equal(hits[0].analytics, false);
-  assert.equal(hits[0].cookie, '');
-  await page.keyboard.press('Escape');
-  assert.equal(await page.evaluate(() => localStorage.getItem('daybook:privacy:v1')), null, 'Escape does not consent');
-  await page.reload();
-  await page.waitForFunction(() => document.querySelector('#privacy-overlay').open);
-  await privacy.locator('[data-privacy-necessary]').check();
-  await privacy.locator('[data-privacy-save]').click();
-  await page.waitForFunction(() => !document.querySelector('#privacy-overlay').open && !document.querySelector('#settings-overlay').classList.contains('is-open'));
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('daybook:privacy:v1'))), { analytics: false });
-  await page.reload();
-  await page.waitForFunction(() => document.querySelector('[data-like-path]').dataset.likeReady === 'true');
-  assert.equal(await page.locator('#privacy-overlay').evaluate(dialog => dialog.open), false, 'Saved choices suppress the first-visit prompt');
+  assert(presenceSocket, 'Presence starts independently of the view response');
+  assert.equal(hits.length, 0);
+  assert(await privacy.isHidden(), 'The policy does not open on first visit');
+  assert.equal((await context.cookies()).length, 0);
+  initialHit.resolve();
+  await page.waitForFunction(() => document.querySelector('[data-page-views]').textContent === '1');
+  assert.deepEqual(hits[0], { input: { path: '/notes/example/' }, cookie: undefined });
+
   await page.locator('.persistent-logo').click();
-  await page.locator('[data-privacy-open]').click();
-  assert.equal(await page.locator('#privacy-overlay').evaluate(el => el.open), false, 'Settings keeps its original overlay');
-  await page.locator('[data-privacy-details]').click();
-  await page.locator('[data-privacy-back]').click();
-  await page.locator('[data-privacy-settings-back]').click();
-  assert.equal(await page.locator('[data-settings-page]').isVisible(), true);
-  assert(await page.locator('[data-privacy-open]').evaluate(el => document.activeElement === el));
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.locator('[data-privacy-open]').click();
-  assert(await page.locator('.privacy-content').evaluate(el => el.getAnimations().length > 0), 'Content animates independently of the paper');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.locator('#privacy-analytics').check();
-  assert.equal(await page.locator('#privacy-necessary').isChecked(), false);
-  await page.locator('#privacy-analytics').uncheck();
-  assert.equal(await page.locator('#privacy-necessary').isChecked(), true, 'Unchecking statistics returns to necessary only');
-  await page.locator('#privacy-analytics').check();
-  assert.equal(await privacy.locator('#privacy-analytics + svg polyline').evaluate(el => getComputedStyle(el).animationName), 'dash');
-  await privacy.locator('[data-privacy-save]').click();
-  await page.waitForFunction(() => !document.querySelector('#privacy-overlay').open && !document.querySelector('#settings-overlay').classList.contains('is-open'));
-  assert((await context.cookies()).some(cookie => cookie.name === 'daybook_analytics'));
-  await page.waitForTimeout(80);
-  assert.equal(hits.at(-1).analytics, true);
-  assert.equal(hits.at(-1).countView, false, 'Granting consent does not add another page view');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert(await page.locator('#settings-overlay').isVisible());
+  assert.equal(await page.locator('#settings-overlay [data-privacy-open]').count(), 0);
+  await page.keyboard.press('Escape');
+  await privacyLink.focus();
+  await page.keyboard.press('Enter');
+  assert(await privacy.isVisible());
+  assert.equal(await privacy.getByRole('heading').innerText(), '隐私政策');
+  assert.match(await privacy.innerText(), /页面浏览量.*在线人数/);
+  assert.equal(await privacy.locator('input').count(), 0);
+  assert.equal(await privacy.locator('.settings-paper').evaluate(el => getComputedStyle(el).width),
+    await page.locator('#settings-overlay .settings-paper').evaluate(el => getComputedStyle(el).width));
+  assert(await privacy.getByRole('heading').evaluate(el => document.activeElement === el));
+  await page.keyboard.press('Tab');
+  assert(await privacy.getByRole('button', { name: '关闭' }).evaluate(el => document.activeElement === el));
+  await page.keyboard.press('Escape');
+  await privacy.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement.matches('footer [data-privacy-open]'));
+  assert.equal(page.url(), base + '/notes/example/');
+  await privacyLink.click();
+  await privacy.locator('.settings-backdrop').click({ position: { x: 10, y: 10 } });
+  await privacy.waitFor({ state: 'hidden' });
+  assert.equal(hits.length, 1, 'Opening the privacy policy does not record another view');
+
   const like = page.locator('[data-like-path]');
   await ready(like, false, 0);
   await context.route('https://giscus.app/api/oauth/authorize?**', route => {
@@ -170,18 +151,6 @@ try {
   const secondTab = await context.newPage();
   await secondTab.goto(base + '/notes/example/');
   await ready(secondTab.locator('[data-like-path]'), true, 1);
-  await page.locator('.persistent-logo').click();
-  await page.locator('[data-privacy-open]').click();
-  assert.equal(await page.locator('#privacy-analytics').isChecked(), true);
-  await privacy.locator('[data-privacy-necessary]').check();
-  await privacy.locator('[data-privacy-save]').click();
-  await page.waitForFunction(() => !document.querySelector('#privacy-overlay').open && !document.querySelector('#settings-overlay').classList.contains('is-open'));
-  await secondTab.waitForFunction(() => JSON.parse(localStorage.getItem('daybook:privacy:v1')).analytics === false);
-  await page.waitForTimeout(100);
-  assert(!(await context.cookies()).some(cookie => cookie.name === 'daybook_analytics'));
-  assert(!(await context.cookies()).some(cookie => cookie.name === 'daybook_engagement'));
-  assert.equal(hits.at(-1).analytics, false);
-  assert.equal(hits.at(-1).cookie, '', 'Aggregate hits do not transmit the engagement Cookie');
   await secondTab.locator('.site-tools [data-github-account]').click();
   await ready(like, false, 1);
   await like.click(); // Signed-out like starts the same authorization flow.
@@ -229,7 +198,6 @@ try {
   await settled(page, 'memos');
   await ready(like, false, 0);
   const otherContext = await browser.newContext();
-  await otherContext.addInitScript(() => localStorage.setItem('daybook:privacy:v1', JSON.stringify({ analytics: false })));
   const other = await otherContext.newPage();
   await other.goto(base + '/notes/example/');
   await ready(other.locator('[data-like-path]'), false, 1);
@@ -265,6 +233,9 @@ try {
   await page.waitForFunction(() => document.querySelector('.rss-status').textContent.includes('selected'));
   assert(await dialog.locator('[data-rss-address]').evaluate(input => input.selectionEnd === input.value.length && input.selectionStart === 0));
   await page.keyboard.press('Escape');
+  await page.locator('footer').getByRole('link', { name: 'Privacy', exact: true }).click();
+  assert.equal(await privacy.getByRole('heading').innerText(), 'Privacy policy');
+  await privacy.getByRole('button', { name: 'Close' }).click();
   const feed = await (await context.request.get(base + '/rss.xml')).text();
   assert.match(feed, /\/notes\/example\//);
   assert.match(feed, /\/memos\/随记\//);
@@ -314,21 +285,20 @@ try {
   await memoLike.click(); await ready(memoLike, true, 1);
   await assertFlipping('[data-like-count]');
   await page.goto(base + '/archive/');
-  await page.waitForFunction(() => document.querySelector('[data-site-visitors-anim]')?.textContent === '1');
+  await page.waitForFunction(() => document.querySelector('[data-site-views-anim]')?.textContent === '0.0');
+  assert.equal(await page.locator('.archive-stats-secondary .archive-stat-num').count(), 2);
   await page.evaluate(() => {
-    document.querySelectorAll('.archive-stat-num').forEach(el => el.classList.remove('anim-done'));
-    document.querySelector('[data-site-visitors-anim]').dataset.target = '1200';
-    document.querySelector('[data-site-views-anim]').dataset.target = '42000';
+    const views = document.querySelector('[data-site-views-anim]');
+    views.classList.remove('anim-done');
+    views.dataset.target = '42000';
     document.dispatchEvent(new Event('daybook:stats-loaded'));
   });
   await page.waitForFunction(() => {
-    const value = Number(document.querySelector('[data-site-visitors-anim]').textContent.replaceAll(',', ''));
-    return value > 0 && value < 1200;
+    const value = Number(document.querySelector('[data-site-views-anim]').textContent);
+    return value > 0 && value < 42;
   });
   assert.equal(await page.locator('.archive-stat-num.number-flip').count(), 0, 'Archive uses the original count-up, not a flip');
-  await page.waitForFunction(() => document.querySelector('[data-site-visitors-anim]').textContent === '1,200' && document.querySelector('[data-site-views-anim]').textContent === '42.0');
-  assert.equal(await page.locator('[data-site-visitors-anim]').textContent(), '1,200');
-  assert.equal(await page.locator('[data-site-views-anim]').textContent(), '42.0');
+  await page.waitForFunction(() => document.querySelector('[data-site-views-anim]').textContent === '42.0');
   presenceSocket.send(JSON.stringify({ type: 'presence', path: '/archive/', pageViewers: 1, siteViewers: 17 }));
   await page.waitForFunction(() => document.querySelector('[data-site-viewers]')?.textContent === '17');
   assert.equal(await page.locator('[data-site-viewers].number-flip').count(), 0);
@@ -336,11 +306,12 @@ try {
     await page.emulateMedia({ reducedMotion: preference === 'system' ? 'reduce' : 'no-preference' });
     await page.evaluate(preference => {
       if (preference === 'setting') document.documentElement.dataset.reducedMotion = 'true';
-      document.querySelector('[data-site-visitors-anim]').classList.remove('anim-done');
-      document.querySelector('[data-site-visitors-anim]').dataset.target = preference === 'system' ? '2' : '3';
+      const views = document.querySelector('[data-site-views-anim]');
+      views.classList.remove('anim-done');
+      views.dataset.target = preference === 'system' ? '2000' : '3000';
       document.dispatchEvent(new Event('daybook:stats-loaded'));
     }, preference);
-    assert.equal(await page.locator('[data-site-visitors-anim]').textContent(), preference === 'system' ? '2' : '3', 'Reduced motion updates archive counters immediately');
+    assert.equal(await page.locator('[data-site-views-anim]').textContent(), preference === 'system' ? '2.0' : '3.0', 'Reduced motion updates archive counters immediately');
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(base + '/notes/bilingual/');
@@ -401,32 +372,17 @@ try {
   await mobile.routeWebSocket(/\/api\/presence\?/, () => {});
   const phone = await mobile.newPage();
   await phone.goto(base + '/en_US/notes/example/');
-  await phone.waitForFunction(() => document.querySelector('#privacy-overlay').open);
-  assert.equal(await phone.locator('#privacy-title').innerText(), 'Privacy');
-  const saveBounds = await phone.locator('[data-privacy-save]').boundingBox();
-  const contentBounds = await phone.locator('.privacy-content').boundingBox();
-  assert(saveBounds.y >= contentBounds.y && saveBounds.y + saveBounds.height <= contentBounds.y + contentBounds.height + 1, 'Mobile first page exposes the choices and save action without scrolling');
-  await phone.locator('#privacy-analytics').check();
-  assert.equal(await phone.locator('#privacy-analytics + svg polyline').evaluate(el => getComputedStyle(el).animationName), 'none');
-  await phone.locator('[data-privacy-details]').click();
-  assert.equal(await phone.locator('[data-privacy-main]').isVisible(), false);
-  assert.equal(await phone.locator('[data-privacy-detail-page]').isVisible(), true);
+  const mobilePrivacy = phone.locator('#privacy-overlay');
+  const mobileLink = phone.locator('footer').getByRole('link', { name: 'Privacy', exact: true });
   await phone.setViewportSize({ width: 320, height: 568 });
-  await phone.locator('[data-privacy-back]').scrollIntoViewIfNeeded();
-  const paper = await phone.locator('.privacy-paper').boundingBox();
-  assert(paper.x >= 0 && paper.y >= 0 && paper.x + paper.width <= 320 && paper.y + paper.height <= 568, 'Expanded mobile paper fits the viewport');
-  await phone.locator('[data-privacy-back]').click();
-  assert.equal(await phone.locator('#privacy-analytics').isChecked(), true, 'Details preserves the draft');
-  await phone.locator('[data-privacy-close]').last().click();
-  assert.equal(await phone.evaluate(() => localStorage.getItem('daybook:privacy:v1')), null, 'Closing a checked draft never grants consent');
-  assert(!(await mobile.cookies()).some(cookie => cookie.name === 'daybook_analytics'));
-  await phone.locator('.persistent-logo').click();
-  await phone.locator('[data-privacy-open]').click();
-  assert.equal(await phone.locator('#privacy-analytics').isChecked(), false, 'Reopening discards an unsaved draft');
-  await phone.keyboard.press('Tab');
-  assert(await phone.evaluate(() => document.querySelector('#settings-overlay').contains(document.activeElement)), 'Keyboard focus remains in the modal');
-  await phone.keyboard.press('Escape');
-  assert(await phone.locator('.persistent-logo').evaluate(el => document.activeElement === el), 'Closing restores focus to Settings');
+  assert(await mobilePrivacy.isHidden());
+  await mobileLink.click();
+  assert.equal(await mobilePrivacy.getByRole('heading').innerText(), 'Privacy policy');
+  const paper = await mobilePrivacy.locator('.settings-paper').boundingBox();
+  assert(paper.x >= 0 && paper.y >= 0 && paper.x + paper.width <= 320 && paper.y + paper.height <= 568, 'Privacy paper fits a short mobile viewport');
+  await mobilePrivacy.getByRole('button', { name: 'Close' }).click();
+  await phone.waitForFunction(() => document.activeElement.matches('footer [data-privacy-open]'));
+  assert.equal((await mobile.cookies()).length, 0);
   await phone.locator('#mobile-menu-toggle').click();
   const mobileAccount = phone.locator('#mobile-drawer [data-github-account]');
   await mobileAccount.waitFor({ state: 'visible' });
@@ -436,22 +392,6 @@ try {
   assert(await phone.locator('.site-tools [data-github-account]').isHidden());
   await mobile.close();
 
-  const unavailable = await browser.newContext();
-  await unavailable.route('**/api/privacy', route => route.fulfill({ status: 404, body: '{}' }));
-  let unsafeRequests = 0;
-  unavailable.on('request', req => { if (/\/api\/(hit|likes|presence)/.test(req.url())) unsafeRequests++; });
-  const offline = await unavailable.newPage();
-  await offline.goto(base + '/notes/example/');
-  await offline.waitForFunction(() => document.querySelector('#privacy-overlay').open);
-  await offline.locator('[data-privacy-save]').click();
-  await offline.waitForFunction(() => document.querySelector('.privacy-status').textContent.length > 0);
-  assert.equal(unsafeRequests, 0, 'Old or unavailable backends cannot create identities');
-  await offline.keyboard.press('Escape');
-  await offline.locator('.site-nav a[href="/memos/"]').click();
-  await settled(offline, 'memos');
-  assert.equal(unsafeRequests, 0, 'Browsing remains usable with runtime APIs paused');
-  await unavailable.close();
-
   const noStorage = await browser.newContext();
   await noStorage.addInitScript(() => {
     Storage.prototype.getItem = () => { throw new Error('Storage disabled'); };
@@ -460,15 +400,15 @@ try {
   await noStorage.routeWebSocket(/\/api\/presence\?/, () => {});
   const temporary = await noStorage.newPage();
   await temporary.goto(base + '/notes/example/');
-  await temporary.waitForFunction(() => document.querySelector('#privacy-overlay').open);
-  await temporary.locator('[data-privacy-save]').click();
-  await temporary.waitForFunction(() => !document.querySelector('#privacy-overlay').open && !document.querySelector('#settings-overlay').classList.contains('is-open'));
+  await temporary.waitForFunction(() => document.querySelector('[data-page-views]').textContent === '1');
   await temporary.locator('.site-nav a[href="/memos/"]').click();
   await settled(temporary, 'memos');
-  assert.equal(await temporary.locator('#privacy-overlay').evaluate(el => el.open), false, 'In-memory choice survives SPA navigation with storage blocked');
+  const temporaryPrivacy = temporary.locator('#privacy-overlay');
+  assert(await temporaryPrivacy.isHidden());
+  await temporary.locator('footer [data-privacy-open]').click();
+  assert(await temporaryPrivacy.isVisible(), 'Privacy link works after SPA navigation with browser storage blocked');
   await noStorage.close();
-  assert(privacyWrites > 0);
-  console.log('Article actions and privacy passed: consent, withdrawal, cross-tab sync, storage failures, backend compatibility, likes, SPA, RSS, keyboard, language and mobile.');
+  console.log('Article actions and privacy passed: page views, live presence, likes, RSS and the footer policy on desktop and mobile.');
 } finally {
   await browser?.close();
   if (server) await new Promise(resolve => server.close(resolve));

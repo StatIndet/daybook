@@ -40,7 +40,9 @@ async function loadComments(link: HTMLElement, signal: AbortSignal): Promise<voi
 
 async function loadViews(element: HTMLElement, signal: AbortSignal): Promise<void> {
   const query = new URLSearchParams({ path: element.dataset.path || '' });
-  const response = await fetch(`/api/stats?${query}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]) });
+  const response = await fetch(`/api/stats?${query}`, {
+    credentials: 'omit', signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+  });
   if (!response.ok) return;
   const data = await response.json();
   if (!signal.aborted && element.isConnected && validCount(data.pageViews) && normalize(data.path) === normalize(element.dataset.path!)) {
