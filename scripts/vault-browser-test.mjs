@@ -240,18 +240,16 @@ if (fixtures) {
       await page.goto(`${baseURL}/`, { waitUntil: 'networkidle' });
       await settled(page, 'home');
       await saveHomeScreenshots(page, true);
+      assert.ok(await page.locator('.site-nav').isHidden(), 'The drawer provides the mobile navigation');
       const dimensions = await page.evaluate(() => {
-        const links = [...document.querySelectorAll('.site-nav a')].map(link => link.getBoundingClientRect());
         const calendar = document.querySelector('.github-calendar-scroll');
         return {
           documentWidth: document.documentElement.scrollWidth,
           viewportWidth: innerWidth,
-          allLinksVisible: links.length === 6 && links.every(link => link.left >= 0 && link.right <= innerWidth),
           calendarScrolls: calendar.scrollWidth > calendar.clientWidth,
         };
       });
       assert.ok(dimensions.documentWidth <= dimensions.viewportWidth + 1, `Mobile homepage overflows: ${JSON.stringify(dimensions)}`);
-      assert.ok(dimensions.allLinksVisible, 'All six links fit in the top navigation');
       assert.ok(dimensions.calendarScrolls, 'The calendar scrolls within its panel');
       const scrolling = await page.locator('.github-calendar-scroll').evaluate(calendar => {
         const style = getComputedStyle(calendar);

@@ -74,7 +74,17 @@ async function run() {
     const toolsStart = await narrow.locator('.site-tools .notes-action-button').first().boundingBox();
     assert.ok(navEnd.x + navEnd.width < toolsStart.x, 'English navigation must fit beside the site tools');
 
-    console.log('Checking mobile outline jumps below the sticky navigation...');
+    console.log('Checking mobile navigation in the drawer at the breakpoint...');
+    await narrow.setViewportSize({ width: 960, height: 800 });
+    assert.ok(await narrow.locator('.site-nav').isHidden());
+    await narrow.locator('#mobile-menu-toggle').click();
+    await narrow.locator('.mobile-drawer-nav').waitFor({ state: 'visible' });
+    assert.equal(await narrow.locator('.mobile-drawer-nav a:visible').count(), 6);
+    await narrow.locator('.mobile-drawer-nav a[href="/en_US/notes/"]').click();
+    await narrow.waitForURL('**/en_US/notes/');
+    await settled(narrow);
+
+    console.log('Checking mobile outline jumps below the sticky logo bar...');
     await narrow.setViewportSize({ width: 390, height: 844 });
     await narrow.emulateMedia({ reducedMotion: 'reduce' });
     await narrow.goto(`${serverUrl}/notes/smoke-test/`);
@@ -85,7 +95,7 @@ async function run() {
     await narrow.waitForFunction(hash => location.hash === hash, fragment);
     const headingPosition = await narrow.evaluate(hash => ({
       headingTop: document.getElementById(decodeURIComponent(hash.slice(1))).getBoundingClientRect().top,
-      navBottom: document.querySelector('.site-header').getBoundingClientRect().bottom,
+      navBottom: document.querySelector('#mobile-top-bar').getBoundingClientRect().bottom,
     }), fragment);
     assert.ok(headingPosition.headingTop >= headingPosition.navBottom, 'The sticky navigation must leave the heading visible');
     await narrow.goto(`${serverUrl}/about/`);

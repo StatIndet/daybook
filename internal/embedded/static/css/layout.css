@@ -31,13 +31,36 @@
 
 .site-header {
   align-items: center;
-  background: var(--color-page);
   display: grid;
   grid-template-columns: minmax(148px, 1fr) auto minmax(280px, 1fr);
   min-height: var(--site-nav-height);
   position: sticky;
-  top: var(--mobile-topbar-height, 0);
+  top: 0;
   z-index: 940;
+}
+
+.site-header::before,
+.persistent-logo-main::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-page) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  --header-mask: linear-gradient(to bottom,
+    black 42%,
+    rgb(0 0 0 / 0.94) 58%,
+    rgb(0 0 0 / 0.45) 76%,
+    rgb(0 0 0 / 0.08) 90%,
+    transparent);
+  -webkit-mask-image: var(--header-mask);
+  mask-image: var(--header-mask);
+}
+
+.site-header::before {
+  content: "";
+  bottom: -22px;
 }
 
 .site-header .site-nav {
@@ -78,15 +101,11 @@ html.is-transitioning .site-nav {
 
   :root {
     --mobile-topbar-height: 64px;
-    --site-nav-height: 54px;
+    --site-nav-height: 0px;
   }
 
   .site-header {
-    border-bottom: 1px solid var(--color-line);
-    display: flex;
-    justify-content: center;
-    padding-inline: 16px;
-    z-index: 1810;
+    display: none;
   }
 
   .persistent-logo-container {
@@ -97,8 +116,6 @@ html.is-transitioning .site-nav {
 
   .persistent-logo-main {
     align-items: center;
-    background: var(--color-page);
-    border-bottom: 1px solid var(--color-line);
     display: flex;
     height: var(--mobile-topbar-height);
     justify-content: space-between;
@@ -108,30 +125,16 @@ html.is-transitioning .site-nav {
     z-index: 2;
   }
 
+  .persistent-logo-main::before {
+    content: "";
+  }
+
   .persistent-logo {
     position: static !important;
   }
 }
 
 @media (max-width: 640px) {
-  .site-header {
-    padding-inline: 8px;
-  }
-
-  .site-header .site-nav {
-    display: grid;
-    flex: 1;
-    gap: 0;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .site-header .nav-link {
-    flex-direction: column;
-    font-size: 0.75rem;
-    justify-content: center;
-    min-height: 44px;
-  }
-
   .site-main {
     padding: 36px 20px 56px;
   }
