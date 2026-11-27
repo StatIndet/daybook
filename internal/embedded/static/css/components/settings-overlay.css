@@ -15,12 +15,6 @@
   pointer-events: auto;
 }
 
-/* Force default cursor inside the overlay (disable custom cursor) */
-html.has-custom-cursor .settings-overlay,
-html.has-custom-cursor .settings-overlay * {
-  cursor: auto !important;
-}
-
 .settings-overlay.is-open {
   visibility: visible;
   opacity: 1;
@@ -116,11 +110,6 @@ html.has-custom-cursor .settings-overlay * {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-}
-
-/* On non-touch devices, allow a custom hover cursor to work smoothly here */
-html.has-custom-cursor .settings-close-btn:hover {
-  cursor: pointer !important;
 }
 
 .settings-title {
@@ -228,11 +217,4 @@ html.has-custom-cursor .settings-close-btn:hover {
 
 .settings-checkbox-text {
   color: #3e3832;
-}
-
-@media (max-width: 960px) {
-  .setting-item-cursor,
-  .setting-item-clock-cursor {
-    display: none;
-  }
 }

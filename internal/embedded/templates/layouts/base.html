@@ -81,7 +81,6 @@
     }
     setupCodeFonts();
     document.addEventListener("daybook:page-load", setupCodeFonts);
-    document.addEventListener("daybook:code-font-needed", loadCodeFonts);
 
     import("{{.Assets.Path "/js/settings-overlay.js"}}").then(module => {
       module.initSettingsOverlay();

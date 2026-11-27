@@ -11,8 +11,8 @@
 .navigation-progress { display: none; }
 
 @media (min-width: 961px) and (hover: hover) and (pointer: fine) {
-  html[data-navigation-loading="true"]:not(.has-custom-cursor),
-  html[data-navigation-loading="true"]:not(.has-custom-cursor) * {
+  html[data-navigation-loading="true"],
+  html[data-navigation-loading="true"] * {
     cursor: progress !important;
   }
 }

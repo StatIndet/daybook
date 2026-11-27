@@ -2,7 +2,6 @@ import * as esbuild from 'esbuild';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import * as fs from 'fs';
-import './build-cursor-motion.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,7 +12,6 @@ const isWatch = process.argv.includes('--watch');
 const classicEntries = [
   'archive',
   'code-copy',
-  'custom-cursor',
   'daybook-router',
   'embeds',
   'gallery',

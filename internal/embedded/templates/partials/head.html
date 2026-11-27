@@ -47,13 +47,10 @@
   <script>
     (function() {
       var html = document.documentElement;
-      html.setAttribute('data-use-system-cursor', 'true');
       try {
         var raw = localStorage.getItem('daybook:user-settings');
         if (raw) {
           var settings = JSON.parse(raw);
-          var useCustomCursor = typeof settings.useCustomCursor === 'boolean' ? settings.useCustomCursor : settings.useSystemCursor === false;
-          if (useCustomCursor) html.removeAttribute('data-use-system-cursor');
           if (settings.disableComments) html.setAttribute('data-comments-disabled', 'true');
           if (settings.reducedMotion || settings.disableTitleTransition) html.setAttribute('data-reduced-motion', 'true');
         }
@@ -82,7 +79,6 @@
   <script src="{{.Assets.Path "/js/mobile-drawer.js"}}" defer></script>
   <script src="{{.Assets.Path "/js/search-overlay.js"}}" defer></script>
   <script src="{{.Assets.Path "/js/daybook-router.js"}}" defer></script>
-  <script src="{{.Assets.Path "/js/custom-cursor.js"}}" defer></script>
   <script src="{{.Assets.Path "/js/ui-language.js"}}" defer></script>
   <link rel="stylesheet" data-daybook-style="fonts" href="{{.Assets.Path "/vendor/fonts/lxgw-wenkai-screen/regular/result.css"}}">
   <link rel="stylesheet" href="{{.Assets.Path "/vendor/fonts/noto-serif-sc/wght.css"}}">

@@ -471,14 +471,6 @@
 body.graph-modal-open {
   overflow: hidden;
 }
-/* Native modal dialogs sit above the site's custom cursor layer. */
-html.has-custom-cursor .graph-panel:modal,
-html.has-custom-cursor .graph-panel:modal * {
-  cursor: auto !important;
-}
-html.has-custom-cursor .graph-panel:modal :is(button, input[type="range"]) {
-  cursor: pointer !important;
-}
 @media (max-width: 960px) {
   .graph-body .page-shell {
     flex: 0 0 auto;

@@ -109,26 +109,23 @@ async function run() {
     await page.waitForSelector('#settings-overlay.is-open');
     await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('settings-paper')));
     assert.equal(await page.locator('.settings-checkbox-input:checked').count(), 0, 'All preferences start unchecked');
-    assert.equal(await page.locator('html.has-custom-cursor').count(), 0, 'System cursor is the default');
-    assert.equal(await page.locator('#setting-clock-cursor').isDisabled(), true);
-    await page.locator('#setting-custom-cursor').check();
-    assert.equal(await page.locator('html.has-custom-cursor').count(), 1, 'Checking enables the custom cursor');
-    assert.equal(await page.locator('#setting-clock-cursor').isDisabled(), false);
-    assert.equal(await page.locator('#setting-clock-cursor').isChecked(), false);
+    assert.equal(await page.locator('.settings-checkbox-input').count(), 2);
+    await page.evaluate(() => {
+      localStorage.setItem('daybook:user-settings', JSON.stringify({
+        useSystemCursor: false, useCustomCursor: true, enableClockCursor: true, disableComments: true,
+      }));
+    });
     await page.reload({ waitUntil: 'networkidle' });
-    assert.equal(await page.locator('html.has-custom-cursor').count(), 1, 'Custom cursor choice survives reload');
+    assert.equal(await page.locator('.daybook-cursor').count(), 0);
+    assert.equal(await page.locator('a[href]').first().evaluate(el => getComputedStyle(el).cursor), 'pointer');
     await page.locator('.persistent-logo').click();
     await page.waitForSelector('#settings-overlay.is-open');
-    assert.equal(await page.locator('#setting-custom-cursor').isChecked(), true);
-    await page.locator('#setting-custom-cursor').uncheck();
-    assert.equal(await page.locator('html.has-custom-cursor').count(), 0, 'Unchecking restores the system cursor');
-    assert.equal(await page.locator('#setting-clock-cursor').isDisabled(), true);
-    await page.reload({ waitUntil: 'networkidle' });
-    assert.equal(await page.locator('html.has-custom-cursor').count(), 0, 'Opting out survives reload');
-    await page.locator('.persistent-logo').click();
-    await page.waitForSelector('#settings-overlay.is-open');
-    assert.equal(await page.locator('#setting-custom-cursor').isChecked(), false);
-    await page.locator('#setting-custom-cursor').check();
+    assert.equal(await page.locator('.settings-checkbox-input').count(), 2, 'Legacy storage adds no cursor controls');
+    assert.equal(await page.locator('#setting-disable-comments').isChecked(), true, 'Other settings survive');
+    await page.locator('#setting-disable-comments').uncheck();
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('daybook:user-settings'))), {
+      disableComments: false, reducedMotion: false,
+    });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#settings-overlay.is-open', { state: 'hidden' });
 
@@ -176,17 +173,6 @@ async function run() {
     await page.keyboard.press('Escape');
     await page.waitForSelector('#share-overlay.is-open', { state: 'hidden' });
     
-    console.log('Testing custom cursor regression...');
-    await page.evaluate(() => {
-      const enterEvent = new MouseEvent('mouseenter', { bubbles: true });
-      document.dispatchEvent(enterEvent);
-      
-      const leaveEvent = new MouseEvent('mouseleave', { bubbles: true });
-      document.dispatchEvent(leaveEvent);
-    });
-    
-    if (errors.length > 0) throw new Error(errors.join('\n'));
-    
     console.log('Testing browser back...');
     await page.goBack();
     await page.waitForSelector('.notes-list', { state: 'attached', timeout: 5000 });
@@ -232,7 +218,6 @@ async function run() {
     assert.equal(await page.locator('.golden-spiral').isVisible(), false);
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('.golden-spiral').isVisible(), false, 'Reduced motion persists through reload');
-    assert.equal(await page.locator('html.has-custom-cursor').count(), 0);
     await page.locator('.persistent-logo').click();
     assert.equal(await page.locator('#setting-reduced-motion').isChecked(), true);
     await page.locator('#setting-reduced-motion').uncheck();

@@ -23,7 +23,6 @@ export class NavigationLoading {
   start(id: number) {
     this.id = id;
     clearTimeout(this.timer);
-    document.documentElement.dataset.navigationPending = 'true';
     if (this.visible) return;
     this.timer = window.setTimeout(() => {
       if (id !== this.id) return;
@@ -32,14 +31,12 @@ export class NavigationLoading {
       document.querySelector('[data-daybook-page]')?.setAttribute('aria-busy', 'true');
       if (this.status) this.status.textContent = document.documentElement.lang.startsWith('en') ? 'Loading page…' : '正在载入页面…';
       this.syncLogo();
-      document.dispatchEvent(new CustomEvent('daybook:navigation-loading'));
     }, 400);
   }
 
   finish(id: number, immediate = false) {
     if (id !== this.id) return;
     clearTimeout(this.timer);
-    delete document.documentElement.dataset.navigationPending;
     if (!this.visible) {
       if (immediate) this.syncLogo(true);
       return;
@@ -49,7 +46,6 @@ export class NavigationLoading {
     document.querySelector('[data-daybook-page]')?.removeAttribute('aria-busy');
     if (this.status) this.status.textContent = '';
     this.syncLogo(immediate);
-    document.dispatchEvent(new CustomEvent('daybook:navigation-loading'));
   }
 
   private syncLogo(immediate = false) {

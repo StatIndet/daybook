@@ -7,18 +7,16 @@ const errors = [];
 const contexts = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function createPage(options = {}, settings = { useSystemCursor: true }) {
-  // Legacy cursor preferences must retain their behavior after migration.
+async function createPage(options = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
   contexts.push(context);
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
-  await page.addInitScript(settings => {
-    localStorage.setItem('daybook:user-settings', JSON.stringify(settings));
+  await page.addInitScript(() => {
     document.addEventListener('daybook:page-load', event => {
       window.committedPath = new URL(event.detail.newUrl).pathname;
     });
-  }, settings);
+  });
   await page.goto(`${base}/notes/`);
   await page.waitForFunction(() => typeof window.daybookNavigate === 'function');
   await settled(page);
@@ -34,7 +32,6 @@ async function arrived(page, path) {
   await page.waitForURL(`${base}${path}`);
   await page.waitForFunction(path => window.committedPath === path, path);
   await settled(page);
-  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-navigation-pending'));
 }
 async function busy(page, expected = true) {
   await page.waitForFunction(expected => (document.documentElement.dataset.navigationLoading === 'true') === expected, expected);
@@ -178,65 +175,6 @@ try {
   assert.equal(await timeoutPage.locator('html').getAttribute('data-navigation-loading'), null);
   timeoutGate.release();
   await timeoutGate.remove();
-
-  console.log('Navigation loading: liquid playback, settings and responsive cursor');
-  const custom = await createPage({}, { useSystemCursor: false });
-  await custom.mouse.move(550, 160);
-  await custom.waitForSelector('html.has-custom-cursor');
-  gate = await hold(custom, article);
-  await navigate(custom, article);
-  await busy(custom);
-  await custom.waitForSelector('.daybook-cursor.is-loading .daybook-cursor__liquid');
-  const shape = custom.locator('.daybook-cursor__liquid path');
-  const initialPath = await shape.getAttribute('d');
-  await custom.waitForFunction(
-    (initial) => {
-      const el = document.querySelector('.daybook-cursor__liquid path');
-      return Boolean(el && el.getAttribute('d') && el.getAttribute('d') !== initial);
-    },
-    initialPath,
-    { timeout: 5000 }
-  );
-  assert.notEqual(await shape.getAttribute('d'), initialPath, 'Liquid plays even with a stationary pointer');
-  await custom.mouse.move(720, 330);
-  await custom.waitForFunction(() => getComputedStyle(document.querySelector('.daybook-cursor')).transform.includes('720, 330'));
-  const position = await custom.locator('.daybook-cursor').evaluate(el => getComputedStyle(el).transform);
-  assert(position.includes('720, 330'), 'Outer cursor follows the actual pointer');
-  for (const palette of ['default', 'warm']) for (const theme of ['light', 'dark']) {
-    await custom.evaluate(({ palette, theme }) => {
-      document.documentElement.dataset.palette = palette;
-      document.documentElement.dataset.theme = theme;
-    }, { palette, theme });
-    assert(await shape.evaluate(el => getComputedStyle(el).fill !== 'none'));
-  }
-  await custom.setViewportSize({ width: 850, height: 900 });
-  await custom.waitForSelector('.daybook-cursor', { state: 'detached' });
-  assert.notEqual(await custom.locator('body').evaluate(el => getComputedStyle(el).cursor), 'none', '769–960px retains the system cursor');
-  await custom.waitForFunction(() => document.querySelector('[data-navigation-logo]').textContent === 'Waiting...');
-  await custom.setViewportSize({ width: 1440, height: 900 });
-  await custom.mouse.move(740, 350);
-  await custom.waitForSelector('.daybook-cursor.is-loading .daybook-cursor__liquid');
-  await custom.emulateMedia({ reducedMotion: 'reduce' });
-  await custom.waitForSelector('.daybook-cursor', { state: 'detached' });
-  assert.equal(await custom.locator('body').evaluate(el => getComputedStyle(el).cursor), 'progress');
-  await custom.emulateMedia({ reducedMotion: 'no-preference' });
-  await custom.mouse.move(750, 355);
-  await custom.waitForSelector('.daybook-cursor.is-loading .daybook-cursor__liquid');
-  // The in-app preference also takes effect immediately during a request.
-  await custom.evaluate(() => { document.documentElement.dataset.reducedMotion = 'true'; });
-  await custom.waitForSelector('.daybook-cursor', { state: 'detached' });
-  await custom.evaluate(() => { delete document.documentElement.dataset.reducedMotion; });
-  await custom.mouse.move(760, 360);
-  await custom.waitForSelector('.daybook-cursor.is-loading .daybook-cursor__liquid');
-  gate.release();
-  await arrived(custom, article);
-  assert.equal(await custom.locator('.daybook-cursor.is-loading').count(), 0);
-  await gate.remove();
-  await custom.locator('.persistent-logo').click();
-  await custom.waitForSelector('#settings-overlay.is-open');
-  await custom.locator('#setting-custom-cursor').hover();
-  assert.notEqual(await custom.locator('#setting-custom-cursor').evaluate(el => getComputedStyle(el).cursor), 'none', 'Settings retain the native cursor when the custom cursor is hidden');
-  await custom.keyboard.press('Escape');
 
   console.log('Navigation loading: mobile label, top bar, reduced motion and interrupted entry');
   const mobile = await createPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

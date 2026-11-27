@@ -1,6 +1,4 @@
 export interface DaybookSettings {
-  useCustomCursor: boolean;
-  enableClockCursor: boolean;
   disableComments: boolean;
   reducedMotion: boolean;
 }
@@ -8,8 +6,6 @@ export interface DaybookSettings {
 const STORAGE_KEY = 'daybook:user-settings';
 
 const DEFAULT_SETTINGS: DaybookSettings = {
-  useCustomCursor: false,
-  enableClockCursor: false,
   disableComments: false,
   reducedMotion: false
 };
@@ -20,12 +16,10 @@ export function loadSettings(): DaybookSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const { useSystemCursor, ...saved } = JSON.parse(raw);
+      const saved = JSON.parse(raw);
       currentSettings = {
-        ...DEFAULT_SETTINGS,
-        ...saved,
-        // Preserve existing choices stored under the old, inverted preference.
-        useCustomCursor: typeof saved.useCustomCursor === 'boolean' ? saved.useCustomCursor : useSystemCursor === false,
+        disableComments: saved?.disableComments === true,
+        reducedMotion: saved?.reducedMotion === true,
       };
     }
   } catch (e) {
@@ -52,18 +46,6 @@ export function updateSetting<K extends keyof DaybookSettings>(key: K, value: Da
 
 export function syncSettingsToDOM() {
   const html = document.documentElement;
-  if (!currentSettings.useCustomCursor) {
-    html.setAttribute('data-use-system-cursor', 'true');
-  } else {
-    html.removeAttribute('data-use-system-cursor');
-  }
-
-  if (currentSettings.enableClockCursor) {
-    html.setAttribute('data-clock-cursor', 'true');
-  } else {
-    html.removeAttribute('data-clock-cursor');
-  }
-
   if (currentSettings.disableComments) {
     html.setAttribute('data-comments-disabled', 'true');
   } else {
@@ -85,6 +67,10 @@ syncSettingsToDOM();
 document.addEventListener('daybook:settings-change', (e: Event) => {
   const customEvent = e as CustomEvent<DaybookSettings>;
   if (customEvent.detail) {
-    currentSettings = { ...currentSettings, ...customEvent.detail };
+    const { disableComments, reducedMotion } = customEvent.detail;
+    currentSettings = {
+      disableComments: disableComments ?? currentSettings.disableComments,
+      reducedMotion: reducedMotion ?? currentSettings.reducedMotion,
+    };
   }
 });
