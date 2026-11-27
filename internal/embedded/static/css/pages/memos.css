@@ -26,6 +26,7 @@
 .memo-author { display: flex; align-items: center; gap: 10px; color: var(--color-muted); font-size: .88rem; }
 .memo-avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 .memo-avatar-column .memo-avatar { display: block; width: 36px; height: 36px; }
+.memo-avatar-empty { background: var(--color-line); }
 .memo-entry-header .memo-author { color: var(--color-text); font-weight: 600; }
 .memo-card .memo-content { margin: 4px 0 0; font-size: var(--note-text-size); overflow-wrap: anywhere; }
 .memo-card .memo-content > *, .memo-card .memo-content p { margin-bottom: 16px; }

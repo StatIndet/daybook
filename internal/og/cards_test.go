@@ -16,7 +16,7 @@ import (
 
 func testConfig() config.Config {
 	return config.Config{Profile: config.ProfileConfig{Author: config.AuthorConfig{
-		Name: "史帙", NameEn: "Stat Indet", LogoText: "Daybook", Avatar: "/attachments/窗%20边.png",
+		Name: "史帙", NameEn: "Stat Indet", LogoText: "Daybook",
 	}}}
 }
 
@@ -67,10 +67,10 @@ func TestNoteCardFallsBackToCleanBody(t *testing.T) {
 
 func TestNoteCardBrandAndEnglishMetadataInBothLanguages(t *testing.T) {
 	for _, lang := range []string{"zh_CN", "en_US"} {
-		for _, avatar := range []string{"/attachments/avatar.png", ""} {
-			t.Run(lang+"/"+avatar, func(t *testing.T) {
+		for _, username := range []string{"daybook-author", ""} {
+			t.Run(lang+"/"+username, func(t *testing.T) {
 				cfg := testConfig()
-				cfg.Profile.Author.Avatar = avatar
+				cfg.GitHub.Username = username
 				card, err := NewCard(content.Note{Lang: lang, Date: "2026-06-25", Updated: "2026-08-23"}, "<p>摘要 Summary.</p>", cfg, nil)
 				if err != nil {
 					t.Fatal(err)
@@ -85,9 +85,9 @@ func TestNoteCardBrandAndEnglishMetadataInBothLanguages(t *testing.T) {
 				if classText(root, "site-name") != cfg.GetSiteName(lang) {
 					t.Fatal("brand must retain the configured site name")
 				}
-				if avatar != "" {
-					if !strings.Contains(card.HTML, `<img class="brand-avatar" src="`+avatar+`"`) || strings.Contains(card.HTML, `<span class="brand-avatar brand-avatar-fallback">`) {
-						t.Fatal("note brand must use the existing author avatar")
+				if username != "" {
+					if !strings.Contains(card.HTML, `<img class="brand-avatar" src="https://github.com/daybook-author.png?size=128"`) || strings.Contains(card.HTML, `<span class="brand-avatar brand-avatar-fallback">`) {
+						t.Fatal("note brand must use the configured GitHub avatar")
 					}
 				} else {
 					initial := "史"
@@ -125,7 +125,9 @@ func TestMemoCardShowsPostBodyAndImageOverflow(t *testing.T) {
 		body += `<figure><img src="../attachments/窗%20边.png" alt="window"></figure>`
 	}
 	body += `</div><button>Share</button><div class="memo-actions">Likes Views Comments RSS</div>`
-	card, err := NewCard(note, body, testConfig(), []string{"随记"})
+	cfg := testConfig()
+	cfg.GitHub.Username = "daybook-author"
+	card, err := NewCard(note, body, cfg, []string{"随记"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +141,7 @@ func TestMemoCardShowsPostBodyAndImageOverflow(t *testing.T) {
 		}
 		return decoded
 	})
-	for _, expected := range []string{`class="images images-4"`, `class="more">+2`, "Stat Indet", "/attachments/窗 边.png", "../attachments/窗 边.png", "#随记"} {
+	for _, expected := range []string{`class="images images-4"`, `class="more">+2`, "Stat Indet", `src="https://github.com/daybook-author.png?size=128"`, "../attachments/窗 边.png", "#随记"} {
 		if !strings.Contains(decodedHTML, expected) {
 			t.Errorf("memo missing %q", expected)
 		}
@@ -158,14 +160,13 @@ func TestMemoImageLayoutsAndEmptyAvatar(t *testing.T) {
 	for count := 0; count <= 4; count++ {
 		t.Run(fmt.Sprintf("%d pictures", count), func(t *testing.T) {
 			cfg := testConfig()
-			cfg.Profile.Author.Avatar = ""
 			body := "<p>没有摘要的帖子。</p>" + strings.Repeat(`<img src="/attachments/photo.png">`, count)
 			card, err := NewCard(content.Note{Section: "memos", URL: "/memos/随记/"}, body, cfg, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(card.HTML, `<span class="avatar">史</span>`) {
-				t.Error("empty avatar should use author's first grapheme")
+			if !strings.Contains(card.HTML, `<span class="avatar" aria-hidden="true"></span>`) || strings.Contains(card.HTML, `<img class="avatar"`) {
+				t.Error("memo card with no GitHub username should use a blank avatar")
 			}
 			if count == 0 && strings.Contains(card.HTML, `<div class="images`) {
 				t.Error("text-only memo should not reserve an image grid")

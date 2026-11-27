@@ -1,7 +1,7 @@
 {{define "memo_post"}}
 {{$path := .Item.URL}}{{if .Detail}}{{$path = .Item.CanonicalPath}}{{end}}
 <div class="memo-avatar-column" aria-hidden="true">
-  {{if .Config.Profile.Author.Avatar}}<img class="memo-avatar" src="{{.Config.Profile.Author.Avatar}}" alt="" width="36" height="36" {{if not .Detail}}loading="lazy"{{end}}>{{end}}
+  {{with .Config.GitHub.AvatarURL}}<img class="memo-avatar" src="{{.}}" alt="" width="36" height="36" referrerpolicy="no-referrer" {{if not $.Detail}}loading="lazy"{{end}}>{{else}}<span class="memo-avatar memo-avatar-empty"></span>{{end}}
 </div>
 <div class="memo-entry">
   <header class="memo-entry-header">

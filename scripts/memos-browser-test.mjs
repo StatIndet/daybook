@@ -55,7 +55,7 @@ const gamma = '/memos/gamma-record/';
 const reference = '/notes/reference/';
 
 try {
-  await write('daybook.yaml', 'site:\n  url: https://example.com\nprofile:\n  author:\n    logoText: Memos Test\n    avatar: /attachments/picture/1.svg\nstats:\n  enabled: true\ncomment:\n  enabled: true\n  provider: giscus\n  giscus:\n    repo: Test/comments\n    repoId: R_test\n    category: Announcements\n    categoryId: DIC_test\n');
+  await write('daybook.yaml', 'site:\n  url: https://example.com\ngithub:\n  username: ""\nprofile:\n  author:\n    logoText: Memos Test\nstats:\n  enabled: true\ncomment:\n  enabled: true\n  provider: giscus\n  giscus:\n    repo: Test/comments\n    repoId: R_test\n    category: Announcements\n    categoryId: DIC_test\n');
   await write('vault/pages/about.md', '---\ntitle: About\n---\nMemos browser fixture.\n');
   await write('vault/notes/reference.md', '---\ndate: 2026-10-01\n---\nA reference note linking to [[memos/alpha-record]].\n\nThe sharedsignal appears in the article body.\n');
   await write('vault/memos/alpha-record.md', `---
@@ -232,7 +232,9 @@ A portrait between paragraphs.
   assert.equal(await page.locator(`[data-memo-url="${beta}"] [data-comment-count]`).textContent(), '0', 'An absent discussion has zero comments');
   assert(!hits.some(path => path.startsWith('/memos/') && path !== '/memos/'), 'Reading the feed does not record a visit to each memo');
   assert.equal(await alphaCard.evaluate(el => getComputedStyle(el).cursor), 'pointer');
-  assert.equal(await alphaCard.locator('.memo-avatar').evaluate(el => getComputedStyle(el).borderRadius), '8px');
+  const emptyAvatar = alphaCard.locator('.memo-avatar-empty');
+  assert(await emptyAvatar.isVisible(), 'A memo with no GitHub username shows a blank avatar');
+  assert.equal(await emptyAvatar.evaluate(el => getComputedStyle(el).borderRadius), '8px');
   assert(await alphaCard.locator('.memo-number, [data-like-count]').evaluateAll(nodes => nodes.every(node => {
     const style = getComputedStyle(node);
     return style.fontFamily.includes('Cormorant Garamond') && style.fontStyle === 'italic';

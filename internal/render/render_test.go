@@ -1,12 +1,60 @@
 package render
 
 import (
+	"fmt"
 	"math"
-	"strconv"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/StatIndet/daybook/internal/config"
 )
+
+func TestMemoPagesUseGitHubAvatar(t *testing.T) {
+	for _, test := range []struct {
+		name, username, avatar string
+	}{
+		{"configured", " daybook-author ", `<img class="memo-avatar" src="https://github.com/daybook-author.png?size=128"`},
+		{"blank", "", `<span class="memo-avatar memo-avatar-empty"></span>`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			vault := t.TempDir()
+			t.Chdir(vault)
+			yaml := fmt.Sprintf("github:\n  username: %q\nprofile:\n  author:\n    avatar: /legacy-avatar.png\n", test.username)
+			if err := os.WriteFile("daybook.yaml", []byte(yaml), 0644); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := config.Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			renderer := New("templates")
+			feed := filepath.Join(vault, "feed.html")
+			if err := renderer.RenderMemos(feed, MemosData{PageKind: "memos", Lang: "zh_CN", Config: cfg, Memos: []MemoCard{{}, {}}}); err != nil {
+				t.Fatal(err)
+			}
+			detail := filepath.Join(vault, "detail.html")
+			if err := renderer.RenderNote(detail, NoteData{PageKind: "memo", Lang: "zh_CN", Config: cfg}); err != nil {
+				t.Fatal(err)
+			}
+			for _, page := range []struct {
+				path  string
+				count int
+			}{{feed, 2}, {detail, 1}} {
+				data, err := os.ReadFile(page.path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				html := string(data)
+				if count := strings.Count(html, test.avatar); count != page.count || strings.Contains(html, "legacy-avatar.png") {
+					t.Errorf("%s has %d expected avatars, want %d and no legacy avatar", filepath.Base(page.path), count, page.count)
+				}
+			}
+		})
+	}
+}
 
 func TestNewGoldenSpiralUsesOversizedOuterRect(t *testing.T) {
 	spiral := NewGoldenSpiral()

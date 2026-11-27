@@ -99,7 +99,7 @@ func NewCard(note content.Note, renderedHTML string, cfg config.Config, tags []s
 		Lang: "zh-CN", SiteName: truncateText(cfg.GetSiteName(note.Lang), 48),
 		Title: truncateText(note.Title, 130), Summary: truncateText(text, 280),
 		Body: truncateText(body, 360), Author: truncateText(author, 48),
-		Initial: initial.Str(), Avatar: safeImageSource(cfg.Profile.Author.Avatar),
+		Initial: initial.Str(), Avatar: cfg.GitHub.AvatarURL(),
 		Date: displayDate(note.Date), Updated: displayDate(note.Updated), Tags: displayTags(tags),
 	}
 	minutes := note.ReadingMinutes

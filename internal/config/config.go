@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 
@@ -24,7 +25,18 @@ type AuthorConfig struct {
 	Name     string `yaml:"name"`
 	NameEn   string `yaml:"nameEn"`
 	LogoText string `yaml:"logoText"`
-	Avatar   string `yaml:"avatar"`
+}
+
+type GitHubConfig struct {
+	Username string `yaml:"username"`
+}
+
+func (g GitHubConfig) AvatarURL() string {
+	username := strings.TrimSpace(g.Username)
+	if username == "" {
+		return ""
+	}
+	return "https://github.com/" + url.PathEscape(username) + ".png?size=128"
 }
 
 type ProfileConfig struct {
@@ -116,6 +128,7 @@ type SiteConfig struct {
 
 type Config struct {
 	Site    SiteConfig    `yaml:"site"`
+	GitHub  GitHubConfig  `yaml:"github"`
 	Profile ProfileConfig `yaml:"profile"`
 	SEO     SEOConfig     `yaml:"seo"`
 	Comment CommentConfig `yaml:"comment"`
