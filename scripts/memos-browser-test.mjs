@@ -231,7 +231,7 @@ A portrait between paragraphs.
   const alphaCard = page.locator(`[data-memo-url="${alpha}"]`);
   const feedCards = feed.locator('[data-memo-card]');
   const actions = alphaCard.locator('.memo-actions');
-  const hasCompactActions = () => actions.evaluate(footer => {
+  const hasCompactActions = (row = actions) => row.evaluate(footer => {
     const { left, width } = footer.getBoundingClientRect();
     const { left: first, top } = footer.firstElementChild.getBoundingClientRect();
     const { right: last, top: lastTop } = footer.lastElementChild.getBoundingClientRect();
@@ -423,6 +423,15 @@ A portrait between paragraphs.
   assert.equal(await page.locator('.memo-updated time').textContent(), '2026-10-03');
   assert.equal(await page.locator('.article-meta-rows, .note-header').count(), 0, 'Memo detail has no article metadata section');
   assert.equal(await page.locator('.memo-detail-post .memo-actions > *').count(), 5);
+  assert(await hasCompactActions(page.locator('.memo-detail-post .memo-actions')), 'Detail actions stay together at the left');
+  const detailSeparators = await page.locator('.memo-detail-page').evaluate(page => {
+    const post = getComputedStyle(page.querySelector('.memo-detail-post'));
+    const comments = getComputedStyle(page.querySelector('.post-comments'));
+    return { outline: getComputedStyle(page).outlineStyle, postBorder: post.borderTopStyle,
+      commentsBorder: comments.borderTopStyle, commentsSpaced: parseFloat(comments.marginTop) > 0 };
+  });
+  assert.deepEqual(detailSeparators, { outline: 'none', postBorder: 'none', commentsBorder: 'none', commentsSpaced: true },
+    'Spacing separates the memo detail sections');
   assert.equal(await page.locator('.memo-detail-page > #comments').count(), 1, 'Comments follow the shared post');
   assert.equal(await page.locator('.post-content img').count(), 6, 'The detail page preserves all original images');
   assert.equal(await page.locator('.post-content .md-gallery').count(), 0, 'Only the feed groups unauthored galleries automatically');
