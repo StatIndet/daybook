@@ -56,7 +56,7 @@ import { getSearchQuery, normalizeSearchText } from "./search-engine";
       const walker = document.createTreeWalker(memo.element, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
           const parent = node.parentElement;
-          return parent && !parent.closest('script, style, textarea, [hidden], [data-memo-overflow], .katex, .mermaid-block, svg')
+          return parent && !parent.closest('script, style, textarea, [hidden], .katex, .mermaid-block, svg')
             ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
         }
       });
@@ -186,76 +186,15 @@ import { getSearchQuery, normalizeSearchText } from "./search-engine";
     const label = page.querySelector<HTMLElement>('[data-memos-active-label]');
     if (label) label.textContent = [filters.q ? `“${filters.q}”` : '', ...filters.tag.map(tag => `#${tag}`), ...filters.date, filters.month].filter(Boolean).join(' / ');
     document.querySelectorAll<HTMLButtonElement>('.memo-card [data-memo-tag]').forEach(button => button.setAttribute('aria-pressed', String(filters.tag.includes(button.dataset.memoTag || ''))));
-    page.querySelectorAll<HTMLElement>('[data-memo-more-count]').forEach(link => {
-      const count = link.dataset.memoMoreCount;
-      const label = english() ? `View ${count} more photos` : `查看剩余 ${count} 张图片`;
-      link.setAttribute('aria-label', label);
-      const hint = link.querySelector<HTMLElement>('.memo-photo-hint');
-      if (hint) hint.textContent = english() ? `View ${count} more` : `查看剩余${count}张`;
-    });
     renderCalendar(); renderTags(); highlightMatches();
     if (focusPanel && focusAttribute && focusValue) focusPanel.querySelector<HTMLElement>(`[${focusAttribute}="${CSS.escape(focusValue)}"]`)?.focus({ preventScroll: true });
     if (persist) saveFilters();
   }
 
-  function prepareImages(memo: HTMLElement) {
-    const content = memo.querySelector<HTMLElement>('.memo-content');
-    if (!content || content.dataset.memoImagesReady) return;
-    content.dataset.memoImagesReady = 'true';
-    const images = Array.from(content.querySelectorAll<HTMLImageElement>('img')).filter(image => !image.closest('.embed-card, .music-custom-player, .katex'));
-    images.slice(4).forEach(image => {
-      const wrapper = image.closest<HTMLElement>('figure, picture');
-      const parent = image.parentElement;
-      const target = wrapper && wrapper.querySelectorAll('img').length === 1 ? wrapper : parent?.tagName === 'P' && parent.querySelectorAll('img').length === 1 && !parent.textContent?.trim() ? parent : image;
-      target.setAttribute('data-memo-overflow', '');
-      target.setAttribute('hidden', '');
-    });
-    const tiles = images.slice(0, 4).map(image => {
-      const figure = image.closest<HTMLElement>('figure');
-      const paragraph = image.parentElement;
-      let tile = figure && figure.querySelectorAll('img').length === 1 ? figure
-        : paragraph?.tagName === 'P' && paragraph.querySelectorAll('img').length === 1 && !paragraph.textContent?.trim() ? paragraph : null;
-      if (!tile) {
-        const picture = image.closest('picture');
-        tile = document.createElement('span');
-        const media = image.closest('a') || picture || image;
-        media.before(tile); tile.append(media);
-      }
-      tile.classList.add('memo-photo-tile');
-      return tile;
-    });
-    content.querySelectorAll<HTMLElement>('.md-gallery').forEach(gallery => gallery.classList.add('memo-photo-grid'));
-    content.querySelectorAll<HTMLElement>('p').forEach(paragraph => {
-      if (!paragraph.textContent?.trim() && paragraph.querySelectorAll('img').length > 1) paragraph.classList.add('memo-photo-grid');
-    });
-    // Group only adjacent image-only paragraphs/figures; leave prose in its authored order.
-    let group: HTMLElement[] = [];
-    const flush = () => {
-      if (group.length > 1) { const grid = document.createElement('div'); grid.className = 'memo-photo-grid'; group[0]?.before(grid); group.forEach(item => grid.append(item)); }
-      group = [];
-    };
-    Array.from(content.children).forEach(child => {
-      if (child instanceof HTMLElement && child.matches('p, figure') && child.querySelectorAll('img').length === 1 && (child.tagName === 'FIGURE' || !child.textContent?.trim())) group.push(child);
-      else flush();
-    });
-    flush();
-    if (images.length > 4) {
-      const tile = tiles[3]!;
-      tile.classList.add('has-more-photos');
-      const link = document.createElement('a');
-      link.className = 'memo-more-photos'; link.href = memo.dataset.memoUrl || '#';
-      link.dataset.memoMoreCount = String(images.length - 4);
-      const count = document.createElement('span'); count.className = 'memo-photo-count memo-number'; count.textContent = `+${images.length - 4}`;
-      const hint = document.createElement('span'); hint.className = 'memo-photo-hint';
-      count.setAttribute('aria-hidden', 'true'); hint.setAttribute('aria-hidden', 'true');
-      link.append(count, hint); tile.append(link);
-    }
-  }
   function init() {
     page = document.querySelector('[data-memos-page]');
     if (!page) { memos = []; (CSS as unknown as { highlights?: Map<string, unknown> }).highlights?.delete('memo-search'); return; }
     memos = Array.from(page.querySelectorAll<HTMLElement>('[data-memo-card]')).map(element => {
-      prepareImages(element);
       return { element, date: element.dataset.memoDate || '', search: normalizeSearchText(element.dataset.memoSearch || ''), tags: Array.from(element.querySelectorAll<HTMLElement>('[data-memo-tag]')).map(tag => tag.dataset.memoTag || '') };
     });
     filters = readFilters();
@@ -331,7 +270,7 @@ import { getSearchQuery, normalizeSearchText } from "./search-engine";
     else if (target.closest('[data-memos-reset]')) { filters = { q: '', tag: [], date: [], month: '' }; applyFilters(); }
     else {
       const card = target.closest<HTMLElement>('[data-memo-card]');
-      if (card && event.button === 0 && !target.closest('a, button, input, textarea, select, label, summary, audio, video, iframe, img, [contenteditable], [role="button"], .memo-actions, .mermaid-block, .music-custom-player, .media-embed') && !window.getSelection()?.toString() && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      if (card && event.button === 0 && !target.closest('a, button, input, textarea, select, label, summary, audio, video, iframe, img, [contenteditable], [role="button"], .memo-actions, .md-gallery, .mermaid-block, .music-custom-player, .media-embed') && !window.getSelection()?.toString() && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
         const url = card.dataset.memoUrl;
         if (url) window.daybookNavigateTo ? window.daybookNavigateTo(url) : location.assign(url);
       }

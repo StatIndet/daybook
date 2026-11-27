@@ -276,12 +276,54 @@
     }
   }
 
+  function groupMemoPhotos(content: HTMLElement) {
+    if (content.dataset.memoGalleriesReady) return;
+    content.dataset.memoGalleriesReady = "true";
+    const excluded = ".embed-card, .music-custom-player, .katex";
+
+    // Linked images can share a paragraph without being converted to figures by Markdown.
+    for (const paragraph of content.querySelectorAll<HTMLElement>(":scope > p")) {
+      if (paragraph.textContent?.trim() || paragraph.closest(excluded)) continue;
+      const media = [...paragraph.children].filter(element => element.tagName !== "BR");
+      if (media.length < 2 || !media.every(element => element.matches("img, picture, a") &&
+        (element.matches("img") || element.querySelectorAll("img").length === 1) && !element.querySelector(excluded))) continue;
+      let previous = paragraph;
+      paragraph.replaceChildren(media[0]!);
+      for (const element of media.slice(1)) {
+        const slide = document.createElement("p");
+        slide.append(element);
+        previous.after(slide);
+        previous = slide;
+      }
+    }
+
+    let run: HTMLElement[] = [];
+    const finishRun = () => {
+      if (run.length === 1) run[0]!.classList.add("memo-single-photo");
+      if (run.length > 1) {
+        const gallery = document.createElement("div");
+        gallery.className = "md-gallery";
+        run[0]!.before(gallery);
+        gallery.append(...run);
+      }
+      run = [];
+    };
+    for (const block of Array.from(content.children)) {
+      if (block instanceof HTMLElement && block.matches("p, figure") &&
+        (block.tagName === "FIGURE" || !block.textContent?.trim()) &&
+        block.querySelectorAll("img").length === 1 && !block.querySelector("img")?.closest(excluded)) {
+        run.push(block);
+      } else finishRun();
+    }
+    finishRun();
+  }
+
   function sync() {
     controllers.forEach((controller, container) => {
       if (!container.isConnected) { controller.destroy(); controllers.delete(container); }
     });
+    document.querySelectorAll<HTMLElement>("[data-memo-card] .memo-content").forEach(groupMemoPhotos);
     document.querySelectorAll<HTMLElement>(".md-gallery").forEach(container => {
-      if (container.closest("[data-memo-card]")) return;
       if (controllers.has(container)) return;
       const items = Array.from(container.children).filter((item): item is HTMLElement =>
         item instanceof HTMLElement && item.matches("figure, p") && item.querySelectorAll("img").length === 1);

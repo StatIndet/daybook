@@ -87,6 +87,10 @@ Another occurrence of the sharedsignal.
 ![Garden two](/attachments/picture/2.svg)
 :::
 
+The next photos link to other sections.
+
+[![Linked one](/attachments/picture/3.svg)](/notes/) [![Linked two](/attachments/picture/4.svg)](/archive/)
+
 [^1]: Beta footnote text.
 `);
   await write('vault/memos/gamma-record.md', `---
@@ -225,6 +229,7 @@ A portrait between paragraphs.
   assert.equal(await page.locator('[data-memos-page] input[type="search"]').count(), 0, 'Memos uses the site search input');
   const alphaCard = page.locator(`[data-memo-url="${alpha}"]`);
   assert.equal(await alphaCard.locator('.memo-updated time').textContent(), '2026-10-03');
+  await alphaCard.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector('[data-memo-url="/memos/alpha-record/"] [data-comment-count]')?.textContent === '5');
   assert.equal(await alphaCard.locator('.memo-actions > *').count(), 5, 'Five actions share the footer');
   assert.equal(await alphaCard.locator('.memo-permalink .material-symbol').count(), 0, 'Dates have no external-link icon');
@@ -341,15 +346,21 @@ A portrait between paragraphs.
   assert(fragments.length >= 4, 'Both repeated footnotes supply reference and return links');
   assert(fragments.every(fragment => fragment.local && fragment.count === 1), 'Each footnote reference and return anchor stays inside its own memo');
 
-  console.log('Checking four-image preview and full detail through SPA navigation...');
-  const visibleImages = await alphaCard.locator('.memo-content img').evaluateAll(images => images.filter(image => getComputedStyle(image).display !== 'none' && image.getClientRects().length > 0).length);
-  assert.equal(visibleImages, 4, 'A memo preview displays at most four of its six images');
-  assert.equal(await alphaCard.locator('.memo-more-photos').count(), 1, 'Additional images have a link to the full memo');
-  const morePhotos = alphaCard.locator('.memo-more-photos');
-  assert.equal(await morePhotos.locator('.memo-photo-count').textContent(), '+2');
-  const photoBounds = await alphaCard.locator('.has-more-photos').boundingBox();
-  const badgeBounds = await morePhotos.boundingBox();
-  assert(Math.abs(badgeBounds.y - photoBounds.y - 8) < 1 && Math.abs(photoBounds.x + photoBounds.width - badgeBounds.x - badgeBounds.width - 8) < 1, 'The badge stays in the top-right corner');
+  console.log('Checking the feed carousel and full detail through SPA navigation...');
+  const alphaGallery = alphaCard.locator('.md-gallery.is-carousel');
+  assert.equal(await alphaGallery.locator('.md-carousel-item img').count(), 6, 'The feed carousel includes every consecutive photo');
+  assert.equal(await alphaGallery.locator('figcaption').first().evaluate(element => getComputedStyle(element).position), 'absolute', 'Carousel captions overlay the image');
+  await alphaGallery.press('End');
+  assert(await alphaGallery.evaluate(gallery => gallery.scrollLeft > 0 && gallery.scrollWidth - gallery.clientWidth - gallery.scrollLeft <= 1), 'The last photo is reachable from the feed');
+  await alphaGallery.locator('img').last().evaluate(image => {
+    image.loading = 'eager';
+    return image.decode();
+  });
+  await alphaGallery.press('Enter');
+  await page.locator('.zoom-caption').getByText('Photo 6').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.zoom-overlay').waitFor({ state: 'hidden' });
+
   async function checkSingleImageLimits() {
     await page.locator(`[data-memo-url="${gamma}"] .memo-content img`).evaluateAll(images => Promise.all(images.map(image => {
       image.loading = 'eager';
@@ -377,13 +388,7 @@ A portrait between paragraphs.
     assert(sizes.every(size => size.width > 0 && size.width <= size.maxWidth + 1 && size.height > 0 && size.height <= size.maxHeight + 1), `Standalone images must fit within one grid cell: ${JSON.stringify(sizes)}`);
   }
   await checkSingleImageLimits();
-  assert.equal(await alphaCard.locator('.memo-photo-tile').nth(3).locator('.memo-more-photos').count(), 1, 'The extra-image badge belongs to the fourth image');
-  assert.equal(await alphaCard.locator('figcaption').first().evaluate(element => getComputedStyle(element).position), 'absolute', 'Feed captions overlay the image');
-  await morePhotos.focus();
-  assert.equal(await morePhotos.locator('.memo-photo-hint').evaluate(element => getComputedStyle(element).opacity), '1', 'Keyboard focus reveals the extra-image hint');
-  await morePhotos.evaluate(element => element.blur());
-  await alphaCard.locator('.memo-photo-tile').nth(3).hover();
-  assert.equal(await morePhotos.locator('.memo-photo-hint').evaluate(element => getComputedStyle(element).opacity), '1', 'Hover reveals the extra-image hint');
+  assert.equal(await page.locator(`[data-memo-url="${gamma}"] .md-gallery`).count(), 0, 'Prose separates standalone photos');
   await searchButton.click();
   await search.fill('gentleword');
   await visibleCards(page, [alpha]);
@@ -392,7 +397,7 @@ A portrait between paragraphs.
   assert.equal(new URL(page.url()).searchParams.get('q'), 'gentleword');
   assert.equal(new URL(page.url()).searchParams.get('tag'), 'reading');
   const feedBounds = await alphaCard.boundingBox();
-  await alphaCard.locator('.memo-more-photos').click();
+  await alphaCard.locator('.memo-permalink').click();
   await settled(page, 'memo');
   assert.equal(new URL(page.url()).pathname, alpha);
   const detailBounds = await page.locator('.memo-detail-post').boundingBox();
@@ -403,7 +408,7 @@ A portrait between paragraphs.
   assert.equal(await page.locator('.memo-detail-post .memo-actions > *').count(), 5);
   assert.equal(await page.locator('.memo-detail-page > #comments').count(), 1, 'Comments follow the shared post');
   assert.equal(await page.locator('.post-content img').count(), 6, 'The detail page preserves all original images');
-  assert.equal(await page.locator('.memo-photo-tile, .memo-more-photos').count(), 0, 'Feed image treatment does not leak into detail');
+  assert.equal(await page.locator('.post-content .md-gallery').count(), 0, 'Only the feed groups unauthored galleries automatically');
   assert.equal(await page.locator('.post-content figcaption').first().evaluate(element => getComputedStyle(element).position), 'static', 'Detail captions use normal Markdown styling');
   assert(await page.evaluate(() => window.__memosDocument === document), 'Memos → detail retains the SPA document');
   await page.goBack();
@@ -417,12 +422,13 @@ A portrait between paragraphs.
   assert.equal(await search.inputValue(), '', 'Reset clears the site search input');
   await page.keyboard.press('Escape');
 
-  const betaGallery = page.locator(`[data-memo-url="${beta}"] .md-gallery`);
-  assert.equal(await betaGallery.locator('.md-carousel-track').count(), 0, 'Authored galleries use the feed image grid');
+  const betaGalleries = page.locator(`[data-memo-url="${beta}"] .md-gallery.is-carousel`);
+  assert.equal(await betaGalleries.count(), 2, 'Authored galleries and linked photo rows both use the feed carousel');
+  assert.deepEqual(await betaGalleries.last().locator('.md-carousel-item a').evaluateAll(links => links.map(link => link.getAttribute('href'))), ['/notes/', '/archive/']);
   await page.locator(`[data-memo-url="${beta}"] .memo-permalink`).click();
   await settled(page, 'memo');
   await page.waitForSelector('.md-gallery .md-carousel-track');
-  assert.equal(await page.locator('.memo-photo-grid').count(), 0, 'Detail restores the normal Markdown gallery');
+  assert.equal(await page.locator('.post-content .md-gallery.is-carousel').count(), 1, 'Detail only displays the authored gallery as a carousel');
   await page.locator('.memo-detail-back').click();
   await settled(page, 'memos');
 
@@ -459,6 +465,21 @@ A portrait between paragraphs.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await checkSingleImageLimits();
   assert.equal(await sidebar.isVisible(), false, 'Mobile filters are available through the overlay');
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await alphaGallery.evaluate(gallery => gallery.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const galleryBox = await alphaGallery.boundingBox();
+  const touchY = galleryBox.y + galleryBox.height / 2;
+  const touchX = galleryBox.x + galleryBox.width * .8;
+  assert(await alphaGallery.evaluate((gallery, { x, y }) => gallery.contains(document.elementFromPoint(x, y)), { x: touchX, y: touchY }),
+    'The carousel receives the touch gesture');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchX, y: touchY }] });
+  for (let offset = 20; offset <= 140; offset += 20) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchX - offset, y: touchY }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForFunction(() => document.querySelector('[data-memo-url="/memos/alpha-record/"] .md-gallery').scrollLeft > 50, null, { timeout: 4000 });
+  assert.equal(new URL(page.url()).pathname, '/memos/', 'Swiping the carousel stays on the feed');
   const opener = page.locator('.memos-filter-toggle');
   const overlay = page.locator('#mobile-tags-overlay');
   await opener.click();
@@ -490,7 +511,6 @@ A portrait between paragraphs.
 
   assert(await alphaCard.locator('.memo-actions').evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'The five actions fit on mobile');
   console.log('Checking touch long-press selection and URL restoration...');
-  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await opener.click();
   const longPress = async locator => {
     const box = await locator.boundingBox();
