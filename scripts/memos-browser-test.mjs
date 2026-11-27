@@ -227,11 +227,26 @@ A portrait between paragraphs.
 
   console.log('Checking combined desktop search and memo highlights...');
   assert.equal(await page.locator('[data-memos-page] input[type="search"]').count(), 0, 'Memos uses the site search input');
+  const feed = page.locator('.memos-feed');
   const alphaCard = page.locator(`[data-memo-url="${alpha}"]`);
+  const feedCards = feed.locator('[data-memo-card]');
+  const actions = alphaCard.locator('.memo-actions');
+  const hasCompactActions = () => actions.evaluate(footer => {
+    const { left, width } = footer.getBoundingClientRect();
+    const { left: first, top } = footer.firstElementChild.getBoundingClientRect();
+    const { right: last, top: lastTop } = footer.lastElementChild.getBoundingClientRect();
+    return Math.abs(first - left) < 1 && top === lastTop && last - first < Math.min(width, 230);
+  });
+  assert(await feed.evaluate(element => {
+    const style = getComputedStyle(element);
+    return style.outlineStyle === 'solid' && style.outlineWidth === '1px' && parseFloat(style.borderRadius) > 0;
+  }), 'A single rounded outline wraps the timeline');
+  assert.deepEqual(await feedCards.evaluateAll(cards => cards.map(card => getComputedStyle(card).borderTopWidth)), ['0px', '1px', '1px']);
   assert.equal(await alphaCard.locator('.memo-updated time').textContent(), '2026-10-03');
   await alphaCard.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector('[data-memo-url="/memos/alpha-record/"] [data-comment-count]')?.textContent === '5');
   assert.equal(await alphaCard.locator('.memo-actions > *').count(), 5, 'Five actions share the footer');
+  assert(await hasCompactActions(), 'The feed actions stay together at the left');
   assert.equal(await alphaCard.locator('.memo-permalink .material-symbol').count(), 0, 'Dates have no external-link icon');
   assert.equal(await alphaCard.locator('[data-memo-views]').textContent(), '42');
   assert.equal(await page.locator(`[data-memo-url="${beta}"] [data-comment-count]`).textContent(), '0', 'An absent discussion has zero comments');
@@ -254,6 +269,7 @@ A portrait between paragraphs.
   assert.equal(await alphaCard.locator('.memo-updated > span').textContent(), 'updated');
   assert(await alphaCard.locator('.memo-updated > span').evaluate(el => { const style = getComputedStyle(el); return style.fontFamily.includes('Cormorant Garamond') && style.fontStyle === 'italic' && parseFloat(style.fontSize) >= 16; }), 'Updated uses the enlarged italic metadata face');
   const background = await alphaCard.evaluate(el => getComputedStyle(el).backgroundColor);
+  assert.equal(background, 'rgba(0, 0, 0, 0)', 'Posts inherit the page background');
   await alphaCard.hover();
   assert.equal(await alphaCard.evaluate(el => getComputedStyle(el).backgroundColor), background, 'Hover does not highlight the post');
   assert(await page.locator('.memos-aside [data-memos-calendar] button, .memos-aside [data-memos-tags] small').evaluateAll(nodes => nodes.every(node => getComputedStyle(node).fontStyle === 'normal')), 'Calendar and tag counts keep normal type');
@@ -279,6 +295,7 @@ A portrait between paragraphs.
     await visibleCards(page, expected);
     await searchResults(page, desktopResults, expected);
     if (query === 'gentleword') {
+      assert.equal(await alphaCard.evaluate(card => getComputedStyle(card).borderTopWidth), '0px', 'The first visible post has no divider above it');
       assert.equal(await alphaCard.locator('em').textContent(), 'gentleword');
       assert(await page.evaluate(() => Boolean(CSS.highlights?.get('memo-search')?.size) || Boolean(document.querySelector('.memo-search-highlight'))), 'Visible body matches are highlighted');
     }
@@ -509,7 +526,7 @@ A portrait between paragraphs.
   await visibleCards(page, [beta, alpha, gamma]);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Memos remain within the mobile viewport');
 
-  assert(await alphaCard.locator('.memo-actions').evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'The five actions fit on mobile');
+  assert(await hasCompactActions(), 'The five actions stay together on mobile');
   console.log('Checking touch long-press selection and URL restoration...');
   await opener.click();
   const longPress = async locator => {
