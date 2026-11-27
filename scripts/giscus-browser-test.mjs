@@ -115,9 +115,9 @@ async function switchPage(term, route = term, visible = false) {
 
 async function checkReplyConnectors() {
   const thread = await context.newPage();
-  const reply = `<div class="gsc-reply"><div class="gsc-tl-line"></div><div class="flex">
+  const reply = content => `<div class="gsc-reply"><div class="gsc-tl-line"></div><div class="flex">
     <div class="gsc-reply-author-avatar"><a><img alt="Reply avatar"></a></div>
-    <div><div class="gsc-reply-header">Reply author</div><p class="gsc-reply-content">A reply.</p></div>
+    <div><div class="gsc-reply-header">Reply author</div><p class="gsc-reply-content">${content}</p></div>
   </div></div>`;
   await thread.setContent(`<!doctype html><style>
     .gsc-comment-header,.gsc-comment-author,.gsc-comment-author-avatar,.gsc-comment-footer,.flex{display:flex}
@@ -126,7 +126,9 @@ async function checkReplyConnectors() {
     <div class="gsc-comment-header"><div class="gsc-comment-author"><a class="gsc-comment-author-avatar"><img alt="Parent avatar">Parent author</a></div></div>
     <div class="gsc-comment-content"><p>${'A longer parent comment. '.repeat(22)}</p></div>
     <div class="gsc-comment-footer">3 replies</div>
-    <div class="gsc-replies"><div class="flex"><button>Earlier replies</button></div>${reply}${reply}</div>
+    <div class="gsc-replies"><div class="reply-pagination flex"><button>Earlier replies</button></div>
+      ${reply('A short reply.')}${reply('A much longer reply that wraps to several lines. '.repeat(6))}${reply('The last reply.')}
+    </div>
     <div class="gsc-reply-box"><button>Reply</button></div>
   </div></div></main></div>`);
   const themes = path.join(root, 'internal/embedded/static/css/components');
@@ -135,33 +137,53 @@ async function checkReplyConnectors() {
     const theme = await thread.addStyleTag({ path: path.join(themes, `giscus-${variant}.css`) });
     const geometry = await thread.locator('.thread').evaluate(card => {
       const parentAvatar = card.querySelector('.gsc-comment-author-avatar img').getBoundingClientRect();
-      const lastReply = card.querySelector('.gsc-reply:last-child');
-      const replyAvatar = lastReply.querySelector('img').getBoundingClientRect();
+      const replies = [...card.querySelectorAll('.gsc-reply')];
+      const firstReply = replies[0];
+      const replyAvatar = firstReply.querySelector('img').getBoundingClientRect();
       const lead = getComputedStyle(card, '::before');
-      const bend = getComputedStyle(lastReply, '::before');
-      const replyLeft = lastReply.getBoundingClientRect().left;
-      const replyTop = lastReply.getBoundingClientRect().top;
+      const bend = getComputedStyle(firstReply, '::before');
+      const firstRow = firstReply.getBoundingClientRect();
       return {
         leadCenter: card.getBoundingClientRect().left + parseFloat(lead.insetInlineStart) + parseFloat(lead.width) / 2,
         parentCenter: parentAvatar.left + parentAvatar.width / 2,
-        bendEnd: replyLeft + parseFloat(bend.insetInlineStart) + parseFloat(bend.width),
-        bendCenter: replyTop + parseFloat(bend.height) - parseFloat(bend.borderBottomWidth) / 2,
+        bendEnd: firstRow.left + parseFloat(bend.insetInlineStart) + parseFloat(bend.width),
+        bendCenter: firstRow.top + parseFloat(bend.height) - parseFloat(bend.borderBottomWidth) / 2,
         replyLeft: replyAvatar.left,
         replyCenter: replyAvatar.top + replyAvatar.height / 2,
         radius: bend.borderBottomLeftRadius,
-        earlierStems: [...card.querySelector('.gsc-replies').children].map(row => getComputedStyle(row, '::after').content),
+        bends: replies.map(row => getComputedStyle(row, '::before').content),
+        stems: replies.map(row => getComputedStyle(row, '::after').content),
+        paginationStem: getComputedStyle(card.querySelector('.reply-pagination'), '::after').content,
+        stemGaps: replies.slice(0, -1).map((row, index) => {
+          const stem = getComputedStyle(row, '::after');
+          const bounds = row.getBoundingClientRect();
+          const avatar = row.querySelector('img').getBoundingClientRect();
+          const nextAvatar = replies[index + 1].querySelector('img').getBoundingClientRect();
+          return [
+            bounds.left + parseFloat(stem.insetInlineStart) + parseFloat(stem.width) / 2 - (avatar.left + avatar.width / 2),
+            bounds.top + parseFloat(stem.insetBlockStart) - avatar.bottom,
+            nextAvatar.top - (bounds.bottom - parseFloat(stem.insetBlockEnd)),
+          ];
+        }),
       };
     });
     assert.equal(geometry.leadCenter, geometry.parentCenter, 'The line starts under the parent avatar');
     assert.equal(geometry.replyLeft - geometry.bendEnd, 6, 'The bend ends next to the reply avatar');
     assert.equal(geometry.bendCenter, geometry.replyCenter, 'The bend aligns with the center of the reply avatar');
     assert(parseFloat(geometry.radius) > 0, 'The connector has a rounded bend');
-    assert.deepEqual(geometry.earlierStems, ['""', '""', 'none'], 'The line continues through earlier rows and stops at the final reply');
+    assert.deepEqual(geometry.bends, ['""', 'none', 'none'], 'Only the first reply has a bend from the parent');
+    assert.equal(geometry.paginationStem, '""', 'Pagination continues the line before the first reply');
+    assert.deepEqual(geometry.stems, ['""', '""', 'none'], 'Straight lines connect only adjacent replies');
+    assert.deepEqual(geometry.stemGaps, [[0, 6, 6], [0, 6, 6]], 'Straight lines are centered with equal gaps at both avatars');
     await theme.evaluate(style => style.remove());
   }
-  await thread.locator('.gsc-comment-header').evaluate(header => header.remove());
   await thread.addStyleTag({ path: path.join(themes, 'giscus-default-light.css') });
-  assert.equal(await thread.locator('.gsc-reply').first().evaluate(row => getComputedStyle(row, '::before').content), 'none', 'A hidden parent avatar leaves no unanchored connector');
+  const first = thread.locator('.gsc-reply').first();
+  await thread.locator('.reply-pagination').evaluate(row => row.remove());
+  assert.equal(await first.evaluate(row => getComputedStyle(row, '::before').content), '""', 'The first reply also has a bend without pagination');
+  await thread.locator('.gsc-comment-header').evaluate(header => header.remove());
+  assert.equal(await first.evaluate(row => getComputedStyle(row, '::before').content), 'none', 'A hidden parent avatar leaves no unanchored bend');
+  assert.equal(await first.evaluate(row => getComputedStyle(row, '::after').content), '""', 'The replies still connect to each other');
   await thread.close();
 }
 
