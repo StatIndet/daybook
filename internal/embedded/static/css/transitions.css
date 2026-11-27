@@ -506,72 +506,72 @@ html:not(.article-transition) body.page-entering .notes-aside:not(.transition-st
   opacity: 0;
 }
 
-.note-body .post-content > * {
+:is(.note-body, .home-body) .post-content > * {
   animation: article-content-enter var(--post-enter-duration) var(--ease-page) both;
   opacity: 0;
 }
 
-.note-body .post-content > *:nth-child(1) {
+:is(.note-body, .home-body) .post-content > *:nth-child(1) {
   animation-delay: 150ms;
 }
 
-.note-body .post-content > *:nth-child(2) {
+:is(.note-body, .home-body) .post-content > *:nth-child(2) {
   animation-delay: 200ms;
 }
 
-.note-body .post-content > *:nth-child(3) {
+:is(.note-body, .home-body) .post-content > *:nth-child(3) {
   animation-delay: 250ms;
 }
 
-.note-body .post-content > *:nth-child(4) {
+:is(.note-body, .home-body) .post-content > *:nth-child(4) {
   animation-delay: 300ms;
 }
 
-.note-body .post-content > *:nth-child(5) {
+:is(.note-body, .home-body) .post-content > *:nth-child(5) {
   animation-delay: 350ms;
 }
 
-.note-body .post-content > *:nth-child(6) {
+:is(.note-body, .home-body) .post-content > *:nth-child(6) {
   animation-delay: 400ms;
 }
 
-.note-body .post-content > *:nth-child(7) {
+:is(.note-body, .home-body) .post-content > *:nth-child(7) {
   animation-delay: 450ms;
 }
 
-.note-body .post-content > *:nth-child(8) {
+:is(.note-body, .home-body) .post-content > *:nth-child(8) {
   animation-delay: 500ms;
 }
 
-.note-body .post-content > *:nth-child(9) {
+:is(.note-body, .home-body) .post-content > *:nth-child(9) {
   animation-delay: 550ms;
 }
 
-.note-body .post-content > *:nth-child(10) {
+:is(.note-body, .home-body) .post-content > *:nth-child(10) {
   animation-delay: 600ms;
 }
 
-.note-body .post-content > *:nth-child(11) {
+:is(.note-body, .home-body) .post-content > *:nth-child(11) {
   animation-delay: 650ms;
 }
 
-.note-body .post-content > *:nth-child(12) {
+:is(.note-body, .home-body) .post-content > *:nth-child(12) {
   animation-delay: 700ms;
 }
 
-.note-body .post-content > *:nth-child(13) {
+:is(.note-body, .home-body) .post-content > *:nth-child(13) {
   animation-delay: 750ms;
 }
 
-.note-body .post-content > *:nth-child(14) {
+:is(.note-body, .home-body) .post-content > *:nth-child(14) {
   animation-delay: 800ms;
 }
 
-.note-body .post-content > *:nth-child(15) {
+:is(.note-body, .home-body) .post-content > *:nth-child(15) {
   animation-delay: 850ms;
 }
 
-.note-body .post-content > *:nth-child(n + 16) {
+:is(.note-body, .home-body) .post-content > *:nth-child(n + 16) {
   animation-delay: 900ms;
 }
 
