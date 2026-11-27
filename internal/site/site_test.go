@@ -165,7 +165,6 @@ func writeRequiredTemplateAssets(t *testing.T, staticDir string) {
 		"js/code-copy.js",
 		"js/toc.js",
 		"js/heading-anchors.js",
-		"js/note-filters.js",
 		"js/lightbox.js",
 		"js/mermaid-loader.js",
 		"js/gallery.js",

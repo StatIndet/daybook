@@ -13,12 +13,6 @@
 .memos-heading { display: flex; align-items: baseline; align-self: center; gap: 10px; padding: 16px var(--memo-gutter); white-space: nowrap; }
 .memos-header h1 { font-family: var(--font-serif); font-size: var(--note-title-size); line-height: 1.2; margin: 0; }
 .memos-count { color: var(--color-muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
-.memos-toolbar { display: flex; width: 55%; max-width: 22rem; min-width: 0; border-left: 1px solid var(--color-line); }
-.memos-search { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; padding: 12px 20px; }
-.memos-search .material-symbol { font-size: 1.2rem; color: var(--color-muted); }
-.memos-search input { background: none; border: 0; outline: none; color: var(--color-text); width: 100%; min-width: 0; font: inherit; font-size: .9rem; }
-.memos-search:focus-within { box-shadow: inset 0 -2px var(--color-accent); }
-.memos-search input::placeholder { color: var(--color-muted); opacity: .8; }
 .memos-filter-toggle { display: none; }
 .memos-active-filters { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px var(--memo-gutter); border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: .85rem; }
 .memos-active-filters [data-memos-active-label] { min-width: 0; overflow-wrap: anywhere; }
@@ -131,8 +125,6 @@
   }
   .memos-header { display: block; min-height: 0; }
   .memos-heading { padding: 4px 16px 12px; }
-  .memos-toolbar { width: auto; max-width: none; border: 0; }
-  .memos-search { padding: 10px 16px; }
   .memos-active-filters { padding-inline: 16px; }
   .memos-calendar-heading { min-height: 0; border-top: 1px solid var(--color-line); border-bottom: 0; }
   .memos-calendar-grid { padding-top: 0; }
@@ -159,7 +151,6 @@
   .memos-aside { display: none; }
   .memos-filter-toggle { display: grid; place-items: center; flex-shrink: 0; width: 44px; border: 0; border-left: 1px solid var(--color-line); color: var(--color-muted); background: none; cursor: pointer; }
   .memos-filter-toggle .material-symbol { font-size: 1.15rem; }
-  .memos-toolbar { flex: 1; }
   .memos-filters { max-width: 24rem; margin: 0 auto; font-size: .95rem; }
   .memos-calendar-grid > span, .memos-calendar-grid button { min-height: 40px; }
   .memos-filter-tags { gap: 10px 16px; }
@@ -169,8 +160,6 @@
   .memos-page { --memo-gutter: 16px; --memo-header-height: 64px; border-top: 0; border-left: 0; border-right: 0; }
   .memos-header h1 { font-size: 1.25rem; }
   .memos-heading { gap: 8px; }
-  .memos-search { padding: 12px; gap: 6px; }
-  .memos-search input { font-size: .82rem; }
   .memo-card { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding-top: 20px; padding-bottom: 22px; }
   .memo-avatar-column .memo-avatar { width: 30px; height: 30px; }
   .memo-entry-header { gap: 4px 8px; }

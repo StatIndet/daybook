@@ -1,4 +1,5 @@
 import { updateNumber } from "./number-flip";
+import { getSearchQuery, normalizeSearchText } from "./search-engine";
 (() => {
   interface Memo {
     element: HTMLElement;
@@ -11,20 +12,19 @@ import { updateNumber } from "./number-flip";
   let memos: Memo[] = [];
   let filters: Filters = { q: '', tag: [], date: [], month: '' };
   let calendarMonth = '';
-  let inputTimer = 0;
   const english = () => document.documentElement.lang.startsWith('en');
   const storageKey = () => `daybook:memos:${location.pathname}`;
   const monthOf = (date: string) => date.slice(0, 7);
   const monthDate = (month: string) => new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1);
   const monthString = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  const normalize = (text: string) => text.toLocaleLowerCase();
 
   function readFilters(): Filters {
     const params = new URLSearchParams(location.search);
-    return { q: params.get('q') || '', tag: [...new Set(params.getAll('tag').filter(Boolean))], date: [...new Set(params.getAll('date').filter(Boolean))], month: params.get('month') || '' };
+    return { q: getSearchQuery(), tag: [...new Set(params.getAll('tag').filter(Boolean))], date: [...new Set(params.getAll('date').filter(Boolean))], month: params.get('month') || '' };
   }
   function saveFilters() {
     const url = new URL(location.href);
+    const queryChanged = filters.q !== getSearchQuery();
     Object.entries(filters).forEach(([key, value]) => {
       url.searchParams.delete(key);
       (Array.isArray(value) ? value : [value]).filter(Boolean).forEach(item => url.searchParams.append(key, item));
@@ -32,12 +32,10 @@ import { updateNumber } from "./number-flip";
     if (window.daybookReplaceURL) window.daybookReplaceURL(url.href);
     else history.replaceState(history.state, '', url);
     try { sessionStorage.setItem(storageKey(), JSON.stringify({ ...filters, calendarMonth })); } catch { /* Storage may be unavailable. */ }
-  }
-  function includesQuery(memo: Memo) {
-    return !filters.q || memo.search.includes(normalize(filters.q.trim()));
+    if (queryChanged) document.dispatchEvent(new Event('daybook:search-change'));
   }
   function matches(memo: Memo, includeDate = true) {
-    return includesQuery(memo) && (!filters.tag.length || filters.tag.some(tag => memo.tags.includes(tag))) &&
+    return memo.search.includes(normalizeSearchText(filters.q)) && (!filters.tag.length || filters.tag.some(tag => memo.tags.includes(tag))) &&
       (!includeDate || ((!filters.date.length || filters.date.includes(memo.date)) && (!filters.month || monthOf(memo.date) === filters.month)));
   }
 
@@ -50,7 +48,7 @@ import { updateNumber } from "./number-flip";
     });
     const css = CSS as unknown as { highlights?: Map<string, unknown> };
     css.highlights?.delete('memo-search');
-    const query = normalize(filters.q.trim());
+    const query = normalizeSearchText(filters.q);
     if (!query) return;
     const ranges: Range[] = [];
     const fallbacks: { node: Text; start: number; end: number }[] = [];
@@ -69,7 +67,7 @@ import { updateNumber } from "./number-flip";
         nodes.push({ node, offset: text.length });
         text += node.data;
       }
-      const lowerText = normalize(text);
+      const lowerText = text.toLowerCase();
       let start = lowerText.indexOf(query);
       while (start !== -1) {
         const end = start + query.length;
@@ -175,7 +173,6 @@ import { updateNumber } from "./number-flip";
     if (active) active.hidden = !(filters.q || filters.tag.length || filters.date.length || filters.month);
     const label = page.querySelector<HTMLElement>('[data-memos-active-label]');
     if (label) label.textContent = [filters.q ? `“${filters.q}”` : '', ...filters.tag.map(tag => `#${tag}`), ...filters.date, filters.month].filter(Boolean).join(' / ');
-    page.querySelectorAll<HTMLInputElement>('[data-memos-search]').forEach(input => { if (input.value !== filters.q) input.value = filters.q; });
     document.querySelectorAll<HTMLButtonElement>('.memo-card [data-memo-tag]').forEach(button => button.setAttribute('aria-pressed', String(filters.tag.includes(button.dataset.memoTag || ''))));
     page.querySelectorAll<HTMLElement>('[data-memo-more-count]').forEach(link => {
       const count = link.dataset.memoMoreCount;
@@ -243,12 +240,11 @@ import { updateNumber } from "./number-flip";
     }
   }
   function init() {
-    clearTimeout(inputTimer);
     page = document.querySelector('[data-memos-page]');
     if (!page) { memos = []; (CSS as unknown as { highlights?: Map<string, unknown> }).highlights?.delete('memo-search'); return; }
     memos = Array.from(page.querySelectorAll<HTMLElement>('[data-memo-card]')).map(element => {
       prepareImages(element);
-      return { element, date: element.dataset.memoDate || '', search: normalize(element.dataset.memoSearch || ''), tags: Array.from(element.querySelectorAll<HTMLElement>('[data-memo-tag]')).map(tag => tag.dataset.memoTag || '') };
+      return { element, date: element.dataset.memoDate || '', search: normalizeSearchText(element.dataset.memoSearch || ''), tags: Array.from(element.querySelectorAll<HTMLElement>('[data-memo-tag]')).map(tag => tag.dataset.memoTag || '') };
     });
     filters = readFilters();
     calendarMonth = filters.month || monthOf(filters.date[0] || '') || memos.map(memo => monthOf(memo.date)).filter(Boolean).sort().pop() || monthString(new Date());
@@ -257,7 +253,7 @@ import { updateNumber } from "./number-flip";
         const cached = JSON.parse(sessionStorage.getItem(storageKey()) || 'null');
         if (cached && typeof cached.q === 'string' && typeof cached.month === 'string') {
           const list = (value: unknown): string[] => Array.isArray(value) ? [...new Set(value.filter((item): item is string => typeof item === 'string' && !!item))] : typeof value === 'string' && value ? [value] : [];
-          filters = { q: cached.q, tag: list(cached.tag), date: list(cached.date), month: cached.month };
+          filters = { q: cached.q.trim(), tag: list(cached.tag), date: list(cached.date), month: cached.month };
           if (/^\d{4}-\d{2}$/.test(cached.calendarMonth)) calendarMonth = cached.calendarMonth;
         }
       } catch { /* Invalid or unavailable persisted filters are ignored. */ }
@@ -302,11 +298,11 @@ import { updateNumber } from "./number-flip";
     if (hold || Date.now() < suppressTouchClickUntil) event.preventDefault();
   });
   document.addEventListener('daybook:before-swap', () => { cancelHold(); suppressTouchClickUntil = 0; });
-  document.addEventListener('input', event => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement) || !target.matches('[data-memos-search]')) return;
-    clearTimeout(inputTimer);
-    inputTimer = window.setTimeout(() => { filters.q = target.value; applyFilters(); }, 100);
+  document.addEventListener('daybook:search-change', () => {
+    const query = getSearchQuery();
+    if (!page || !page.isConnected || filters.q === query) return;
+    filters.q = query;
+    applyFilters();
   });
   document.addEventListener('click', event => {
     if (!page) return;

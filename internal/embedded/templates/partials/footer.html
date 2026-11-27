@@ -44,9 +44,10 @@
 <div class="site-tools" aria-label="页面操作">
     {{template "notes_footer_actions" .}}
     <div class="notes-tools" data-notes-tools>
-      <div class="notes-tool-panel notes-search-panel" id="notes-search-panel" data-notes-panel="search" aria-hidden="true">
+      <div class="notes-tool-panel notes-search-panel" id="notes-search-panel" data-notes-panel="search" aria-hidden="true" inert>
         <input class="notes-search-input" type="search" placeholder="{{T .Lang "search.placeholder"}}" data-ui-placeholder="search.placeholder" autocomplete="off" spellcheck="false" aria-label="{{T .Lang "search.placeholder"}}" data-ui-aria="search.placeholder" data-notes-search>
-        <div class="desktop-search-results" data-desktop-search-results hidden></div>
+        <div class="desktop-search-results" data-desktop-search-results data-site-search-results hidden></div>
+        {{template "search_status" dict "Lang" .Lang "Class" "notes-tool-empty"}}
       </div>
 
     </div>

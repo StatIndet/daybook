@@ -40,14 +40,17 @@
       </button>
     </div>
     <div class="mobile-overlay-content mobile-search-results-container">
-      <div class="mobile-search-results" id="mobile-search-results">
-        <!-- JS 会将结果渲染在这里 -->
-      </div>
-      <p class="mobile-overlay-empty mobile-search-empty" id="mobile-search-empty" data-ui-text="search.empty" hidden>{{T .Lang "search.empty"}}</p>
-      <div class="mobile-search-loading" id="mobile-search-loading" hidden>
-        <p data-ui-text="search.loading">{{T .Lang "search.loading"}}</p>
-      </div>
+      <div class="mobile-search-results" id="mobile-search-results" data-site-search-results hidden></div>
+      {{template "search_status" dict "Lang" .Lang "Class" "mobile-overlay-empty"}}
     </div>
   </div>
 </div>
+{{end}}
+
+{{define "search_status"}}
+  <div role="status">
+    <p class="{{.Class}}" data-search-status="loading" data-ui-text="search.loading" hidden>{{T .Lang "search.loading"}}</p>
+    <p class="{{.Class}}" data-search-status="empty" data-ui-text="search.empty" hidden>{{T .Lang "search.empty"}}</p>
+    <p class="{{.Class}}" data-search-status="error" data-ui-text="search.index_unavailable" hidden>{{T .Lang "search.index_unavailable"}}</p>
+  </div>
 {{end}}

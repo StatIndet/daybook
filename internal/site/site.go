@@ -222,19 +222,12 @@ func Build(options Options) (BuildResult, error) {
 		return BuildResult{}, fmt.Errorf("构建标签字典: %w", err)
 	}
 
-	searchJSONPath := filepath.Join(options.PublicDir, "search.json")
-	r.SetStage(stageSearch, len(groups))
-	if err := search.BuildIndex(groups, estimateReadingTime, tagRegistry, searchJSONPath, func(current, total int) {
-		r.Advance(current)
-	}); err != nil {
-		return BuildResult{}, fmt.Errorf("生成 search.json: %w", err)
-	}
-
 	renderer := render.New("templates")
 
 	var allSiteURLs []sitemap.URL
 	var ogCards []og.Card
 	ogSources := make(map[string]string)
+	searchTextByURL := make(map[string]string, len(allNotes))
 
 	seenDiagnostics := make(map[string]bool)
 	contributions := github.NewCalendarLookup(r.Warnf)
@@ -289,7 +282,11 @@ func Build(options Options) (BuildResult, error) {
 				if err != nil {
 					return BuildResult{}, fmt.Errorf("处理笔记 %s: %w", note.SourcePath, err)
 				}
-				graphDocuments = append(graphDocuments, graph.NewSearchDocument(*note, document.HTML, options.Config.Graph.SearchProperties))
+				graphDocument := graph.NewSearchDocument(*note, document.HTML, options.Config.Graph.SearchProperties)
+				graphDocuments = append(graphDocuments, graphDocument)
+				if note.Section != "memos" {
+					searchTextByURL[note.URL] = strings.Join(strings.Fields(graphDocument.Text), " ")
+				}
 				readingTime := ""
 				if note.Section != "memos" {
 					readingTime = estimateReadingTime(note.Body)
@@ -402,6 +399,7 @@ func Build(options Options) (BuildResult, error) {
 					if err != nil {
 						return BuildResult{}, fmt.Errorf("处理短记卡片 %s: %w", note.SourcePath, err)
 					}
+					searchTextByURL[note.URL] = card.SearchText
 					card.CommentEnabled = options.Config.Comment.Available() && (note.Comment == nil || *note.Comment)
 					card.ShareURL = strings.TrimSuffix(options.Config.Site.URL, "/") + escapeURLPath(note.URL)
 					card.ShareText = strings.ReplaceAll(options.Config.Share.Text, "{Title}", note.Title)
@@ -1078,6 +1076,11 @@ func Build(options Options) (BuildResult, error) {
 			}
 			allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: link.URL, LastMod: lastMod})
 		}
+	}
+
+	r.SetStage(stageSearch, len(groups))
+	if err := search.BuildIndex(groups, searchTextByURL, estimateReadingTime, tagRegistry, filepath.Join(options.PublicDir, "search.json"), r.Advance); err != nil {
+		return BuildResult{}, fmt.Errorf("生成 search.json: %w", err)
 	}
 
 	var routePaths []string

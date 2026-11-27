@@ -1354,7 +1354,7 @@ body.is-search-overlay-open .mobile-search-overlay {
   }
 }
 
-.mobile-search-results {
+.mobile-search-results:not([hidden]) {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1370,14 +1370,20 @@ body.is-search-overlay-open .mobile-search-overlay {
   row-gap: .35rem;
 }
 
-.mobile-overlay-empty,
-.mobile-search-loading {
+.mobile-overlay-empty {
   color: var(--color-muted);
   font-family: var(--font-ui);
   font-size: 0.95rem;
   margin: 0;
   text-align: center;
 }
+
+.site-search-group + .site-search-group { margin-top: 16px; }
+.site-search-heading { color: var(--color-muted); font: inherit; font-size: .8rem; margin: 0 0 8px; }
+.site-search-group .notes-item { padding: 0 0 10px; }
+.site-search-group .notes-item-title { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
+.site-search-excerpt { color: var(--color-muted); font-size: .85rem; line-height: 1.5; margin: 4px 0 0; overflow-wrap: anywhere; }
+.mobile-search-results .site-search-group + .site-search-group { margin-top: 0; }
 
 
 /* Article Title Morphable Layout */

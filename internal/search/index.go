@@ -13,6 +13,7 @@ import (
 type IndexVersion struct {
 	Title          string        `json:"title"`
 	Summary        string        `json:"summary"`
+	Text           string        `json:"text,omitempty"`
 	Tags           []string      `json:"tags"`
 	TagIDs         []string      `json:"tagIDs"`
 	Date           string        `json:"date"`
@@ -34,8 +35,8 @@ type IndexItem struct {
 	Versions map[string]IndexVersion `json:"versions"`
 }
 
-func BuildIndex(groups []*content.ArticleGroup, estimateReadingTime func(string) string, tagRegistry *content.TagRegistry, outputPath string, onProgress func(current, total int)) error {
-	var items []IndexItem
+func BuildIndex(groups []*content.ArticleGroup, textByURL map[string]string, estimateReadingTime func(string) string, tagRegistry *content.TagRegistry, outputPath string, onProgress func(int)) error {
+	items := make([]IndexItem, 0, len(groups))
 
 	for i, group := range groups {
 		versions := make(map[string]IndexVersion)
@@ -69,6 +70,7 @@ func BuildIndex(groups []*content.ArticleGroup, estimateReadingTime func(string)
 			versions[lang] = IndexVersion{
 				Title:          note.Title,
 				Summary:        note.Summary,
+				Text:           textByURL[note.URL],
 				Tags:           displayTags,
 				TagIDs:         tagIDs,
 				Date:           note.Date,
@@ -93,7 +95,7 @@ func BuildIndex(groups []*content.ArticleGroup, estimateReadingTime func(string)
 			})
 		}
 		if onProgress != nil {
-			onProgress(i+1, len(groups))
+			onProgress(i + 1)
 		}
 	}
 

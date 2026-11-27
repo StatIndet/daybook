@@ -14,8 +14,8 @@ const (
 	stageAssets
 	stageMusic
 	stageLinks
-	stageSearch
 	stagePages
+	stageSearch
 	stageOGPrepare
 	stageOGRender
 	stageOGValidate
@@ -32,8 +32,8 @@ func BuildStages() []progress.Stage {
 		{Name: "Preparing static assets", Weight: 10},
 		{Name: "Fetching music metadata", Weight: 5},
 		{Name: "Building backlinks", Weight: 1},
-		{Name: "Building search index", Weight: 1},
 		{Name: "Rendering pages", Weight: 10},
+		{Name: "Building search index", Weight: 1},
 		{Name: "Preparing social-card renderer", Weight: 10},
 		{Name: "Rendering social cards", Weight: 60},
 		{Name: "Validating generated images", Weight: 2},

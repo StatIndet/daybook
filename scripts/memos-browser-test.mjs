@@ -42,14 +42,22 @@ async function visibleCards(page, expected) {
   }, expected);
 }
 
+async function searchResults(page, selector, expected) {
+  await page.waitForFunction(({ selector, expected }) => {
+    const actual = [...document.querySelectorAll(`${selector} .notes-item-title a`)].map(link => link.getAttribute('href')).sort();
+    return JSON.stringify(actual) === JSON.stringify([...expected].sort());
+  }, { selector, expected });
+}
+
 const alpha = '/memos/alpha-record/';
 const beta = '/memos/beta-record/';
 const gamma = '/memos/gamma-record/';
+const reference = '/notes/reference/';
 
 try {
   await write('daybook.yaml', 'site:\n  url: https://example.com\nprofile:\n  author:\n    logoText: Memos Test\n    avatar: /attachments/picture/1.svg\nstats:\n  enabled: true\ncomment:\n  enabled: true\n  provider: giscus\n  giscus:\n    repo: Test/comments\n    repoId: R_test\n    category: Announcements\n    categoryId: DIC_test\n');
   await write('vault/pages/about.md', '---\ntitle: About\n---\nMemos browser fixture.\n');
-  await write('vault/notes/reference.md', '---\ndate: 2026-10-01\n---\nA reference note linking to [[memos/alpha-record]].\n');
+  await write('vault/notes/reference.md', '---\ndate: 2026-10-01\n---\nA reference note linking to [[memos/alpha-record]].\n\nThe sharedsignal appears in the article body.\n');
   await write('vault/memos/alpha-record.md', `---
 date: 2026-10-02T18:30:00+08:00
 updated: 2026-10-03T10:15:00+08:00
@@ -57,6 +65,8 @@ tags: [reading, shared]
 location: Riverside
 ---
 A **boldword** and *gentleword* with [anchorword](/notes/reference/).[^1]
+
+This entry contains the sharedsignal.
 
 ${Array.from({ length: 6 }, (_, index) => `![Photo ${index + 1}](/attachments/picture/${index + 1}.svg)`).join('\n\n')}
 
@@ -69,6 +79,8 @@ location: Garden
 pinned: true
 ---
 Morning steps and another footnote.[^1]
+
+Another occurrence of the sharedsignal.
 
 :::gallery
 ![Garden one](/attachments/picture/1.svg)
@@ -161,6 +173,25 @@ A portrait between paragraphs.
   await page.waitForFunction(() => document.querySelector('.note-header [data-comment-count]')?.textContent === '7');
   await page.goto(`${base}/notes/`, { waitUntil: 'networkidle' });
   await page.evaluate(() => { window.__memosDocument = document; });
+
+  console.log('Checking combined desktop search on the notes page...');
+  const searchButton = page.locator('.site-tools [data-notes-tool="search"]');
+  const search = page.locator('.site-tools [data-notes-search]');
+  const desktopResults = '[data-desktop-search-results]';
+  await searchButton.click();
+  await search.fill('sharedsignal');
+  await searchResults(page, desktopResults, [reference, alpha, beta]);
+  await searchResults(page, '.notes-search-results', [reference]);
+  assert(await page.locator(desktopResults).isVisible(), 'The results are visible below the desktop search input');
+  assert.equal(await page.locator('.notes-list .notes-month').first().isVisible(), false);
+  await search.fill('gentleword');
+  await searchResults(page, desktopResults, [alpha]);
+  await page.locator('.notes-filter-empty').waitFor();
+  await search.fill('');
+  await page.locator('.notes-list .notes-month').first().waitFor();
+  await page.locator(desktopResults).waitFor({ state: 'hidden' });
+  await page.keyboard.press('Escape');
+
   await page.locator('.site-nav a[href="/memos/"]').click();
   await settled(page, 'memos');
   await page.waitForSelector('.memos-aside [data-memos-calendar] button');
@@ -182,8 +213,8 @@ A portrait between paragraphs.
 
   assert.equal(await page.locator(`[data-memo-url="${beta}"] [data-ui-aria="memos.pinned"]`).count(), 1, 'Pinned memo has a marker and precedes newer ordinary entries');
 
-  console.log('Checking memo search fields and safe highlights...');
-  const search = page.locator('[data-memos-search]');
+  console.log('Checking combined desktop search and memo highlights...');
+  assert.equal(await page.locator('[data-memos-page] input[type="search"]').count(), 0, 'Memos uses the site search input');
   const alphaCard = page.locator(`[data-memo-url="${alpha}"]`);
   assert.equal(await alphaCard.locator('.memo-updated time').textContent(), '2026-10-03');
   await page.waitForFunction(() => document.querySelector('[data-memo-url="/memos/alpha-record/"] [data-comment-count]')?.textContent === '5');
@@ -221,12 +252,17 @@ A portrait between paragraphs.
   assert(typography, 'Memo tags and location match body font size and line height');
   await alphaCard.locator('em').evaluate(element => { window.__memoEm = element; });
   await alphaCard.locator('a[href="/notes/reference/"]').evaluate(element => { window.__memoLink = element; });
+  await searchButton.click();
+  await search.fill('sharedsignal');
+  await searchResults(page, desktopResults, [reference, alpha, beta]);
+  await visibleCards(page, [alpha, beta]);
   for (const [query, expected] of [
     ['gentleword', [alpha]], ['alpha-record', [alpha]], ['Riverside', [alpha]],
     ['2026-09-30', [gamma]], ['walking', [beta]], ['unfindable-token', []],
   ]) {
     await search.fill(query);
     await visibleCards(page, expected);
+    await searchResults(page, desktopResults, expected);
     if (query === 'gentleword') {
       assert.equal(await alphaCard.locator('em').textContent(), 'gentleword');
       assert(await page.evaluate(() => Boolean(CSS.highlights?.get('memo-search')?.size) || Boolean(document.querySelector('.memo-search-highlight'))), 'Visible body matches are highlighted');
@@ -238,6 +274,7 @@ A portrait between paragraphs.
   assert(await page.evaluate(() => window.__memoEm.isConnected && window.__memoLink.isConnected), 'Search preserves emphasis and link nodes');
   await search.fill('');
   await visibleCards(page, [beta, alpha, gamma]);
+  await page.keyboard.press('Escape');
 
   console.log('Checking calendar and tag intersection, month navigation and reset...');
   const sidebar = page.locator('.memos-aside');
@@ -329,8 +366,10 @@ A portrait between paragraphs.
   await morePhotos.evaluate(element => element.blur());
   await alphaCard.locator('.memo-photo-tile').nth(3).hover();
   assert.equal(await morePhotos.locator('.memo-photo-hint').evaluate(element => getComputedStyle(element).opacity), '1', 'Hover reveals the extra-image hint');
+  await searchButton.click();
   await search.fill('gentleword');
   await visibleCards(page, [alpha]);
+  await page.keyboard.press('Escape');
   await sidebar.locator('[data-memo-tag="reading"]').click();
   assert.equal(new URL(page.url()).searchParams.get('q'), 'gentleword');
   assert.equal(new URL(page.url()).searchParams.get('tag'), 'reading');
@@ -357,6 +396,8 @@ A portrait between paragraphs.
   assert(await page.evaluate(() => window.__memosDocument === document), 'Browser back restores memos within the SPA');
   await page.locator('[data-memos-reset]').click();
   await visibleCards(page, [beta, alpha, gamma]);
+  assert.equal(await search.inputValue(), '', 'Reset clears the site search input');
+  await page.keyboard.press('Escape');
 
   const betaGallery = page.locator(`[data-memo-url="${beta}"] .md-gallery`);
   assert.equal(await betaGallery.locator('.md-carousel-track').count(), 0, 'Authored galleries use the feed image grid');
@@ -474,6 +515,22 @@ A portrait between paragraphs.
     assert(Math.abs(before.x - after.x) < 2 && Math.abs(before.width - after.width) < 2, `Detail preserves the feed column at ${width}px`);
     await page.locator('.memo-detail-back').click();
     await settled(page, 'memos');
+  }
+
+  console.log('Checking combined mobile search from both collections...');
+  for (const kind of ['memos', 'notes']) {
+    await page.goto(`${base}/${kind}/`);
+    await page.locator('#mobile-menu-toggle').click();
+    await page.locator('#drawer-search-btn').click();
+    const mobileSearch = page.locator('#mobile-search-input');
+    await mobileSearch.fill('sharedsignal');
+    await searchResults(page, '#mobile-search-results', [reference, alpha, beta]);
+    assert(await page.locator('#mobile-search-results').isVisible());
+    await mobileSearch.fill('unfindable-token');
+    await page.locator('#mobile-search-overlay [data-search-status="empty"]').waitFor();
+    await mobileSearch.fill('sharedsignal');
+    await page.locator('#mobile-search-results a[href="/notes/reference/"]').click();
+    await settled(page, 'note');
   }
   assert.deepEqual(errors, [], 'Memos interactions have no uncaught browser errors');
   await context.close();
