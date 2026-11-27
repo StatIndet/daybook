@@ -119,9 +119,21 @@ import { getSearchQuery, normalizeSearchText } from "./search-engine";
       grid.replaceChildren();
       const weekdays = english() ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['日', '一', '二', '三', '四', '五', '六'];
       weekdays.forEach(day => { const el = document.createElement('span'); el.className = 'memos-weekday'; el.textContent = day; grid.append(el); });
-      for (let i = 0; i < date.getDay(); i++) { const el = document.createElement('span'); el.setAttribute('aria-hidden', 'true'); grid.append(el); }
-      const days = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-      for (let day = 1; day <= days; day++) {
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      const firstWeekday = date.getDay();
+      const days = new Date(year, month + 1, 0).getDate();
+      const cells = Math.ceil((firstWeekday + days) / 7) * 7;
+      for (let cell = 0; cell < cells; cell++) {
+        const day = cell - firstWeekday + 1;
+        if (day < 1 || day > days) {
+          const adjacentDay = document.createElement('span');
+          adjacentDay.className = 'memos-outside-month';
+          adjacentDay.textContent = String(new Date(year, month, day).getDate());
+          adjacentDay.setAttribute('aria-hidden', 'true');
+          grid.append(adjacentDay);
+          continue;
+        }
         const key = `${calendarMonth}-${String(day).padStart(2, '0')}`;
         const count = counts.get(key) || 0;
         const el = document.createElement(count ? 'button' : 'span');

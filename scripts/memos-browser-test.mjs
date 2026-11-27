@@ -286,6 +286,13 @@ A portrait between paragraphs.
 
   console.log('Checking calendar and tag intersection, month navigation and reset...');
   const sidebar = page.locator('.memos-aside');
+  const calendarGrid = sidebar.locator('[data-memos-calendar]');
+  const monthLabel = await sidebar.locator('[data-memos-month-label]').boundingBox();
+  const previousMonth = await sidebar.locator('[data-memos-month="-1"]').boundingBox();
+  const nextMonth = await sidebar.locator('[data-memos-month="1"]').boundingBox();
+  assert(monthLabel.x + monthLabel.width < previousMonth.x && nextMonth.x - previousMonth.x - previousMonth.width <= 4,
+    'The month label sits left of adjacent month navigation buttons');
+  assert.deepEqual(await calendarGrid.locator('.memos-outside-month').allTextContents(), ['27', '28', '29', '30']);
   await sidebar.locator('[data-memos-date="2026-10-02"]').click();
   await visibleCards(page, [beta, alpha]);
   await sidebar.locator('[data-memo-tag="reading"]').click();
@@ -294,6 +301,7 @@ A portrait between paragraphs.
   await visibleCards(page, [beta, alpha, gamma]);
   assert.equal(await sidebar.locator('button[aria-pressed="true"]').count(), 0, 'Reset clears both calendar and tag state');
   await sidebar.locator('[data-memos-month="-1"]').click();
+  assert.deepEqual(await calendarGrid.locator('.memos-outside-month').allTextContents(), ['30', '31', '1', '2', '3']);
   await sidebar.locator('[data-memos-select-month]').click();
   await visibleCards(page, [gamma]);
   assert.equal(new URL(page.url()).searchParams.get('month'), '2026-09', 'The month filter has a shareable URL');

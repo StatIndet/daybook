@@ -77,22 +77,24 @@
 .memo-permalink { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--color-muted); font-size: .75rem; font-variant-numeric: tabular-nums; text-decoration: none; white-space: nowrap; }
 .memo-permalink:hover { color: var(--color-accent); }
 .memo-permalink .material-symbol { font-size: .9rem; }
-.memos-filters { color: var(--color-muted); font-size: .85rem; }
-.memos-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--memo-header-height, 64px); padding: 12px 16px; border-bottom: 1px solid var(--color-line); color: var(--color-text); }
-.memos-calendar-heading button { display: flex; padding: 4px; border: 0; background: none; color: var(--color-muted); cursor: pointer; }
+.memos-filters { display: grid; gap: 28px; color: var(--color-muted); font-size: .85rem; }
+.memos-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 0 16px; }
+.memos-calendar-nav { display: flex; gap: 2px; }
+.memos-calendar-heading button { display: flex; align-items: center; justify-content: center; min-height: 28px; padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--color-muted); font: inherit; cursor: pointer; }
+.memos-calendar-heading [data-memos-month-label] { padding-inline: 0; color: var(--color-text); font-weight: 600; text-align: start; }
+.memos-calendar-heading [aria-pressed="true"] { color: var(--color-accent); }
 .memos-calendar-heading button:disabled { opacity: .3; cursor: default; }
-.memos-calendar-heading button .material-symbol { font-size: 1.2rem; }
-.memos-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 0; padding: 16px 16px 0; text-align: center; }
-.memos-calendar-grid > span { display: grid; place-items: center; min-height: 30px; font-size: .76rem; color: var(--color-faint); }
-.memos-calendar-grid > .memos-weekday { color: var(--color-muted); padding-bottom: 4px; }
-.memos-calendar-grid button { position: relative; min-width: 0; min-height: 30px; border: 0; border-radius: 6px; background: none; color: var(--color-text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
-.memos-calendar-grid button::after { position: absolute; content: ""; width: 3px; height: 3px; bottom: 2px; left: calc(50% - 1.5px); background: var(--color-accent); border-radius: 50%; }
-.memos-calendar-grid button:hover { background: var(--color-accent-soft); }
+.memos-calendar-nav button:hover:enabled { background: var(--color-accent-soft); }
+.memos-calendar-nav .material-symbol { font-size: 1rem; }
+.memos-calendar-grid { --memos-date-size: 26px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; gap: 2px 0; padding: 0 12px; text-align: center; }
+.memos-calendar-grid > * { display: grid; place-items: center; inline-size: min(100%, var(--memos-date-size)); min-height: var(--memos-date-size); color: var(--color-muted); font: inherit; font-variant-numeric: tabular-nums; }
+.memos-calendar-grid > .memos-weekday { font-size: .76rem; }
+.memos-calendar-grid > .memos-outside-month { color: var(--color-faint); }
+.memos-calendar-grid button { min-width: 0; padding: 0; border: 0; border-radius: 6px; background: var(--color-accent-soft); color: var(--color-text); cursor: pointer; }
+.memos-calendar-grid button:hover { background: var(--color-accent-soft-strong); }
 .memos-calendar-grid button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-paper); }
-.memos-calendar-grid button[aria-pressed="true"]::after { background: currentColor; }
-.memos-all-dates { font-size: .8rem; margin: 12px 20px 20px; }
-.memos-tag-filter { border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
-.memos-tag-filter h2 { color: var(--color-text); font: inherit; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--color-line); }
+.memos-all-dates { font-size: .8rem; margin: 12px 16px 0; }
+.memos-tag-filter h2 { color: var(--color-text); font: inherit; margin: 0; padding: 0 16px 4px; }
 .memos-filter-tags { font-size: var(--note-text-size); line-height: 1.75; display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 16px 20px 20px; }
 .memos-filter-tags button { display: inline-flex; align-items: baseline; gap: 6px; font: inherit; border: 0; padding: 3px 0; background: none; color: var(--color-muted); cursor: pointer; }
 .memos-filter-tags button[aria-pressed="true"], .memos-filter-tags button:hover { color: var(--color-accent); }
@@ -126,15 +128,11 @@
     width: var(--memo-sidebar-width);
     max-height: calc(100dvh - var(--site-header-height) - 32px);
     overflow-y: auto;
-    border-inline-end: 1px solid var(--color-line);
   }
   .memos-header { display: block; min-height: 0; }
-  .memos-heading { padding: 4px 16px 12px; }
-  .memos-active-filters { padding-inline: 16px; }
-  .memos-calendar-heading { min-height: 0; border-top: 1px solid var(--color-line); border-bottom: 0; }
-  .memos-calendar-grid { padding-top: 0; }
-  .memos-tag-filter { border-bottom: 0; }
-  .memos-tag-filter h2 { padding: 12px 16px 4px; border: 0; }
+  .memos-heading { padding: 4px 16px 0; }
+  .memos-sidebar .memos-active-filters { padding: 12px 16px 0; border: 0; }
+  .memos-aside { margin-block-start: 24px; }
   .memos-filter-tags { display: grid; gap: 2px; padding: 4px 16px 12px; font-size: inherit; }
   .memos-filter-tags button { justify-content: space-between; text-align: start; }
   .memos-filter-tags button span { overflow-wrap: anywhere; }
@@ -153,7 +151,8 @@
   .memos-filter-toggle { display: grid; place-items: center; flex-shrink: 0; width: 44px; border: 0; border-left: 1px solid var(--color-line); color: var(--color-muted); background: none; cursor: pointer; }
   .memos-filter-toggle .material-symbol { font-size: 1.15rem; }
   .memos-filters { max-width: 24rem; margin: 0 auto; font-size: .95rem; }
-  .memos-calendar-grid > span, .memos-calendar-grid button { min-height: 40px; }
+  .memos-calendar-grid { --memos-date-size: 40px; }
+  .memos-calendar-nav button { min-width: 36px; min-height: 36px; }
   .memos-filter-tags { gap: 10px 16px; }
 }
 @media (max-width: 600px) {
