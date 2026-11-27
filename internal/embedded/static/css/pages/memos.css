@@ -163,6 +163,7 @@
 .memos-feed .memo-actions { justify-content: flex-start; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
 .memos-feed .memo-actions .article-action { gap: 3px; }
 .memo-actions .material-symbol { font-size: 1.15rem; }
+.memos-feed .memo-actions .material-symbol { font-size: 1.25rem; }
 .memo-actions > :last-child::after { left: auto; right: 0; transform: none; }
 .memo-actions .memo-view-action, .memo-actions .is-unavailable { cursor: default; }
 .memo-actions .is-unavailable { opacity: .5; }
