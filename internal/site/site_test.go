@@ -178,7 +178,6 @@ func writeRequiredTemplateAssets(t *testing.T, staticDir string) {
 		"js/daybook-router.js",
 		"js/reader-mode.js",
 		"js/reading-controls.js",
-		"js/settings-overlay.js",
 		"js/share-overlay.js",
 		"vendor/katex/katex.min.css",
 	} {

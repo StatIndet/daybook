@@ -240,7 +240,6 @@ class NoteTocController {
     this.stage.addEventListener("mouseleave", this.handleStageMouseLeave, { signal });
     this.postContent.addEventListener("load", this.handleContentLoad, { capture: true, signal });
     document.addEventListener("visibilitychange", this.handleVisibilityChange, { signal });
-    document.addEventListener("daybook:settings-change", this.handleMotionChange, { signal });
     document.fonts?.addEventListener("loadingdone", this.handleFontLoad, { signal });
 
     this.railMediaQuery.addEventListener("change", this.handleRailMediaChange);
@@ -405,8 +404,7 @@ class NoteTocController {
   }
 
   private motionDisabled(): boolean {
-    return document.documentElement.getAttribute("data-reduced-motion") === "true"
-      || this.motionMediaQuery.matches;
+    return this.motionMediaQuery.matches;
   }
 
   private ensureFrame(): void {

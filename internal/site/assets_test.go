@@ -16,12 +16,12 @@ import (
 
 func TestCSSURLsHashFontsAndTextureWithoutChangingVaultAssets(t *testing.T) {
 	builder := assetBuilder{staticDir: "static", publicDir: t.TempDir(), manifest: map[string]string{}, processingCSS: map[string]bool{}}
-	input := []byte(`@font-face{src:url("/vendor/fonts/material-symbols/material-symbols-rounded.woff2")}.paper{background:url('../images/settings-paper.webp')}.custom{background:url('/images/vault.png')}.external{background:url('https://example.com/paper.png')}`)
+	input := []byte(`@font-face{src:url("/vendor/fonts/material-symbols/material-symbols-rounded.woff2")}.paper{background:url('../images/paper-texture.webp')}.custom{background:url('/images/vault.png')}.external{background:url('https://example.com/paper.png')}`)
 	output, err := builder.rewriteCSSURLs(input, "/css/common.css")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, original := range []string{"/vendor/fonts/material-symbols/material-symbols-rounded.woff2", "/images/settings-paper.webp"} {
+	for _, original := range []string{"/vendor/fonts/material-symbols/material-symbols-rounded.woff2", "/images/paper-texture.webp"} {
 		fingerprinted := builder.manifest[original]
 		relativePath, err := relativeCSSAssetPath("/css/common.css", fingerprinted)
 		if err != nil {

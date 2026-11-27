@@ -36,7 +36,6 @@ const classicEntries = [
 const moduleEntries = [
   'reader-mode',
   'reading-controls',
-  'settings-overlay',
   'share-overlay',
   'giscus-loader'
 ].map(name => path.join(root, 'assets', 'ts', `${name}.ts`));

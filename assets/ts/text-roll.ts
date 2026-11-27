@@ -1,8 +1,7 @@
 const rolls = new WeakMap<HTMLElement, { text: string; timer: number }>();
 
 export function reducedMotion(): boolean {
-  return document.documentElement.dataset.reducedMotion === 'true' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** The shared Copy → Copied motion, with cancellation for rapid state changes. */

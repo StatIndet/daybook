@@ -6,7 +6,6 @@
   <script type="application/json" id="daybook-ui-translations">{{uiTranslations}}</script>
   <div class="reader-progress-bar" aria-hidden="true"></div>
   {{template "persistent_logo" .}}
-  {{template "settings_overlay" .}}
   {{template "privacy_overlay" .}}
   {{template "share_overlay" .}}
   {{template "rss_dialog" .}}
@@ -81,10 +80,6 @@
     }
     setupCodeFonts();
     document.addEventListener("daybook:page-load", setupCodeFonts);
-
-    import("{{.Assets.Path "/js/settings-overlay.js"}}").then(module => {
-      module.initSettingsOverlay();
-    });
 
     import("{{.Assets.Path "/js/share-overlay.js"}}").then(module => {
       module.initShareOverlay();

@@ -1,0 +1,128 @@
+/* Paper treatment shared by the share, RSS and privacy panels. */
+.paper-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  visibility: hidden;
+  opacity: 0;
+  transition: visibility 0.3s, opacity 0.3s;
+  pointer-events: auto;
+}
+
+.paper-overlay.is-open {
+  visibility: visible;
+  opacity: 1;
+}
+
+.paper-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition: backdrop-filter 0.3s, -webkit-backdrop-filter 0.3s, background-color 0.3s;
+}
+
+.paper-overlay.is-open .paper-backdrop {
+  background-color: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+
+
+/* Paper Card (tall narrow strip) */
+.paper-panel {
+  position: relative;
+  width: min(860px, 94vw);
+  min-height: 480px;
+  padding: 50px 50px 70px 50px;
+  background-color: #f8f5e1; /* darker outer rim */
+  background-size: 1000px;
+  background-position: center right;
+  border-radius: 2px 2px 0 0;
+  filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.15)) brightness(0.95) sepia(30%) saturate(80%);
+  clip-path: polygon(
+    0% 0%, 0% 93%, 5% 98%, 6% 99%, 8% 95%, 12% 94%, 15% 97%, 17% 93%, 20% 98%,
+    22% 97%, 25% 99%, 31% 94%, 35% 93%, 39% 96%, 43% 93%, 45% 94%, 47% 95%,
+    50% 92%, 52% 96%, 54% 93%, 58% 92%, 60% 95%, 62% 93%, 65% 96%, 69% 93%,
+    72% 93%, 75% 94%, 79% 97%, 81% 94%, 85% 93%, 88% 92%, 90% 95%, 93% 93%,
+    95% 92%, 97% 95%, 100% 97%, 100% 0%
+  );
+  transform: scale(0.96);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: var(--font-body);
+  color: #3e3832;
+}
+
+/* Slight paper edges effect referenced from paper.html */
+.paper-panel::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  background-color: #fcfbf5; /* lighter inner paper */
+  background-size: 1000px;
+  background-position: right -4px center; /* perfectly align texture with parent */
+  pointer-events: none;
+  border-radius: 2px;
+  z-index: -1;
+}
+
+
+
+.paper-overlay.is-open .paper-panel {
+  background-image: url('/images/paper-texture.webp');
+  transform: scale(1);
+}
+
+.paper-overlay.is-open .paper-panel::before {
+  background-image: url('/images/paper-texture.webp');
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-overlay, .paper-backdrop, .paper-panel {
+    transition: none !important;
+  }
+}
+
+.paper-close-btn {
+  position: absolute;
+  top: 25px;
+  right: 25px;
+  background: transparent;
+  border: none;
+  color: rgba(62, 56, 50, 0.5); /* subtle ink */
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.paper-title {
+  margin: 0 0 40px 0;
+  font-size: 1.4rem;
+  font-weight: normal;
+  text-align: center;
+  color: #2c2723;
+  letter-spacing: 0.05em;
+}
+
+.paper-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 35px;
+}

@@ -90,8 +90,3 @@
   }
   .navigation-progress { transition: none; }
 }
-html[data-reduced-motion="true"][data-navigation-loading="true"] .navigation-progress span {
-  animation: none !important;
-  inset: 0;
-  transform: scaleX(0.35);
-}

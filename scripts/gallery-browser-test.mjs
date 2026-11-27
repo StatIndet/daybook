@@ -202,13 +202,8 @@ try {
   await page.keyboard.press('Home');
   assert.equal((await geometry()).scroll, 0, 'Reduced motion makes navigation immediate');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.evaluate(() => document.documentElement.dataset.reducedMotion = 'true');
-  await page.keyboard.press('End');
-  assert(Math.abs((await geometry()).scroll - (await geometry()).max) < 1, 'The blog motion preference is honored too');
-
   // Simulate a real content swap while animation is active, including short galleries.
   await page.evaluate(markup => {
-    delete document.documentElement.dataset.reducedMotion;
     document.querySelector('#gallery').dispatchEvent(new WheelEvent('wheel', { deltaY: -500, cancelable: true }));
     window.__oldGallery = document.querySelector('#gallery');
     document.dispatchEvent(new Event('daybook:before-swap'));

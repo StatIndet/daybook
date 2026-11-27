@@ -74,11 +74,6 @@
   .memos-page .memo-photo-tile img, .memo-photo-count, .memo-photo-hint { transition: none; }
   .memos-page .has-more-photos:hover img, .memos-page .has-more-photos:focus-within img { transform: none; }
 }
-html[data-reduced-motion="true"] .memos-page .memo-photo-tile img,
-html[data-reduced-motion="true"] .memo-photo-count,
-html[data-reduced-motion="true"] .memo-photo-hint { transition: none; }
-html[data-reduced-motion="true"] .memos-page .has-more-photos img { transform: none; }
-
 .memo-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 18px; color: var(--color-muted); font-size: var(--note-text-size); line-height: 1.75; }
 .memo-labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .memo-location { display: inline-flex; align-items: center; gap: 3px; }

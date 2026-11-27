@@ -1,9 +1,9 @@
 {{define "privacy_overlay"}}
-<dialog id="privacy-overlay" class="settings-overlay privacy-overlay" aria-labelledby="privacy-title">
-  <div class="settings-backdrop" data-privacy-close></div>
-  <div class="settings-paper">
-    <h2 id="privacy-title" class="settings-title" tabindex="-1" autofocus data-ui-text="privacy.title">{{T .Lang "privacy.title"}}</h2>
-    <button class="settings-close-btn" type="button" data-privacy-close aria-label="{{T .Lang "action.close"}}" data-ui-aria="action.close">
+<dialog id="privacy-overlay" class="paper-overlay privacy-overlay" aria-labelledby="privacy-title">
+  <div class="paper-backdrop" data-privacy-close></div>
+  <div class="paper-panel">
+    <h2 id="privacy-title" class="paper-title" tabindex="-1" autofocus data-ui-text="privacy.title">{{T .Lang "privacy.title"}}</h2>
+    <button class="paper-close-btn" type="button" data-privacy-close aria-label="{{T .Lang "action.close"}}" data-ui-aria="action.close">
       <span class="material-symbol" aria-hidden="true">close</span>
     </button>
     <div class="privacy-content" tabindex="0">

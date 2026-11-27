@@ -3,8 +3,7 @@
   const ARTICLE_MOBILE_QUERY = "(max-width: 1280px)";
 
   function reducedMotion(): boolean {
-    return document.documentElement.getAttribute('data-reduced-motion') === 'true' || 
-           (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   function cssDuration(name: string, fallback: number): number {

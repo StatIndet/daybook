@@ -12,8 +12,7 @@ export function updateNumber(element: Element, value: string): void {
   current.className = 'number-flip-current';
   current.textContent = value;
   element.replaceChildren(current);
-  if (!previous || !element.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      document.documentElement.dataset.reducedMotion === 'true') return;
+  if (!previous || !element.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   element.dataset.numberPrevious = previous;
   // Restart cleanly when updates arrive before the last flip has completed.
   void element.offsetWidth;

@@ -49,7 +49,7 @@ async function run() {
     console.log('Checking homepage lazy resources...');
     await page.goto(`${serverUrl}/`, { waitUntil: 'networkidle' });
     const homeRequests = [...requests];
-    if (homeRequests.some(url => /settings-paper|maple-mono|\/api\/github/.test(url))) {
+    if (homeRequests.some(url => /paper-texture|maple-mono|\/api\/github/.test(url))) {
       throw new Error('Homepage loaded an unused texture, code font or legacy API.');
     }
     if (await page.locator('link[rel="stylesheet"][href*="/css/bundles/home."]').count() !== 1) {
@@ -83,6 +83,9 @@ async function run() {
     await narrow.locator('.mobile-drawer-nav a[href="/en_US/notes/"]').click();
     await narrow.waitForURL('**/en_US/notes/');
     await settled(narrow);
+    await narrow.locator('.persistent-logo').click();
+    await narrow.waitForURL(`${serverUrl}/en_US/`);
+    await settled(narrow);
 
     console.log('Checking mobile outline jumps below the sticky logo bar...');
     await narrow.setViewportSize({ width: 390, height: 844 });
@@ -104,30 +107,14 @@ async function run() {
     assert.equal(mobileAbout.y, 164, 'About keeps its original mobile top offset');
     await narrow.close();
 
-    console.log('Opening settings lazily...');
-    await page.locator('.persistent-logo').click();
-    await page.waitForSelector('#settings-overlay.is-open');
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('settings-paper')));
-    assert.equal(await page.locator('.settings-checkbox-input:checked').count(), 0, 'All preferences start unchecked');
-    assert.equal(await page.locator('.settings-checkbox-input').count(), 2);
+    console.log('Checking that old preferences no longer affect the site...');
     await page.evaluate(() => {
-      localStorage.setItem('daybook:user-settings', JSON.stringify({
-        useSystemCursor: false, useCustomCursor: true, enableClockCursor: true, disableComments: true,
-      }));
+      localStorage.setItem('daybook:user-settings', JSON.stringify({ disableComments: true, reducedMotion: true }));
     });
     await page.reload({ waitUntil: 'networkidle' });
-    assert.equal(await page.locator('.daybook-cursor').count(), 0);
-    assert.equal(await page.locator('a[href]').first().evaluate(el => getComputedStyle(el).cursor), 'pointer');
-    await page.locator('.persistent-logo').click();
-    await page.waitForSelector('#settings-overlay.is-open');
-    assert.equal(await page.locator('.settings-checkbox-input').count(), 2, 'Legacy storage adds no cursor controls');
-    assert.equal(await page.locator('#setting-disable-comments').isChecked(), true, 'Other settings survive');
-    await page.locator('#setting-disable-comments').uncheck();
-    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('daybook:user-settings'))), {
-      disableComments: false, reducedMotion: false,
-    });
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#settings-overlay.is-open', { state: 'hidden' });
+    assert.equal(await page.locator('#settings-overlay').count(), 0);
+    assert.equal(await page.locator('html[data-comments-disabled], html[data-reduced-motion]').count(), 0);
+    assert.equal(requests.filter(url => url.includes('settings-overlay')).length, 0);
 
     console.log('Navigating home → notes...');
     await page.evaluate(() => {
@@ -192,11 +179,13 @@ async function run() {
 
     await settled(page);
     console.log('Testing homepage return...');
-    await page.evaluate(() => window.daybookNavigateTo('/'));
+    await page.locator('.persistent-logo').click();
+    await page.waitForURL(`${serverUrl}/`);
     await page.waitForSelector('.home-page', { state: 'attached', timeout: 5000 });
+    assert.equal(await page.locator('#settings-overlay').count(), 0);
     if (errors.length > 0) throw new Error(errors.join('\n'));
     
-    console.log('Checking reduced-motion About decoration across navigation and reload...');
+    console.log('Checking default animation and system reduced motion across navigation and reload...');
     await settled(page);
     await page.evaluate(() => window.daybookNavigateTo('/about/'));
     await page.waitForSelector('.golden-spiral');
@@ -204,9 +193,8 @@ async function run() {
     const desktopAbout = await page.locator('.about-content h1').boundingBox();
     assert.equal(desktopAbout.x, 304, 'About keeps its original desktop inset');
     assert.equal(desktopAbout.y, 200, 'About keeps its original desktop top offset');
-    await page.locator('.persistent-logo').click();
-    await page.locator('#setting-reduced-motion').check();
-    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.golden-spiral').isVisible(), true, 'Saved site settings do not suppress animation');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await page.locator('.golden-spiral').isVisible(), false);
     assert.equal(await page.locator('.golden-spiral').evaluate(el => el.getAnimations({ subtree: true }).length), 0);
     await page.evaluate(() => window.daybookNavigateTo('/notes/'));
@@ -217,14 +205,9 @@ async function run() {
     await settled(page);
     assert.equal(await page.locator('.golden-spiral').isVisible(), false);
     await page.reload({ waitUntil: 'networkidle' });
-    assert.equal(await page.locator('.golden-spiral').isVisible(), false, 'Reduced motion persists through reload');
-    await page.locator('.persistent-logo').click();
-    assert.equal(await page.locator('#setting-reduced-motion').isChecked(), true);
-    await page.locator('#setting-reduced-motion').uncheck();
-    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.golden-spiral').isVisible(), false, 'System reduced motion persists through reload');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     assert.equal(await page.locator('.golden-spiral').isVisible(), true);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    assert.equal(await page.locator('.golden-spiral').isVisible(), false, 'System reduced motion also hides the decoration');
     if (errors.length > 0) throw new Error(errors.join('\n'));
 
     console.log('Browser tests passed successfully.');

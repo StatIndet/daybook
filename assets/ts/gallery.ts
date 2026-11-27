@@ -58,7 +58,7 @@
       this.measure();
     }
 
-    private reducedMotion = () => motionQuery.matches || document.documentElement.dataset.reducedMotion === "true";
+    private reducedMotion = () => motionQuery.matches;
 
     syncMotion = () => {
       if (this.reducedMotion() && this.target !== null) this.moveTo(this.target, false);
@@ -294,7 +294,6 @@
   document.addEventListener("daybook:page-load", sync);
   document.addEventListener("daybook:article-content-swapped", sync);
   document.addEventListener("daybook:lang-change", () => controllers.forEach(controller => controller.localize()));
-  document.addEventListener("daybook:settings-change", () => controllers.forEach(controller => controller.syncMotion()));
   motionQuery.addEventListener("change", () => controllers.forEach(controller => controller.syncMotion()));
   document.addEventListener("daybook:before-swap", () => {
     controllers.forEach(controller => controller.destroy());

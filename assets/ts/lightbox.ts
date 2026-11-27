@@ -120,7 +120,7 @@
       event.preventDefault(); void this.open(img);
     }
     private reducedMotion() {
-      return document.documentElement.dataset.reducedMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+      return matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
     private async animate(element: HTMLElement, frames: Keyframe[], duration = 260) {
       try {

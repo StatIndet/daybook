@@ -122,10 +122,6 @@ window.addEventListener('storage', event => {
 window.addEventListener('focus', () => void loadProfile());
 document.addEventListener('daybook:lang-change', renderAccount);
 
-function commentsDisabled(): boolean {
-  return document.documentElement.dataset.commentsDisabled === 'true';
-}
-
 class GiscusController {
   private readonly lifetime = new AbortController();
   private intersection: IntersectionObserver | null = null;
@@ -136,13 +132,10 @@ class GiscusController {
   private sentAppearance = '';
 
   constructor(readonly container: HTMLElement) {
-    this.attributes = new MutationObserver(() => {
-      if (commentsDisabled()) setupGiscus();
-      else this.syncAppearance();
-    });
+    this.attributes = new MutationObserver(() => this.syncAppearance());
     this.attributes.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-palette', 'lang', 'data-comments-disabled'],
+      attributeFilter: ['data-theme', 'data-palette', 'lang'],
     });
 
     if ('IntersectionObserver' in window) {
@@ -157,7 +150,7 @@ class GiscusController {
 
   private active(): boolean {
     return !this.lifetime.signal.aborted && !swapping &&
-      !commentsDisabled() && this.container.isConnected &&
+      this.container.isConnected &&
       document.getElementById('giscus') === this.container;
   }
 
@@ -298,9 +291,7 @@ class GiscusController {
 
 export function setupGiscus(): void {
   const container = document.getElementById('giscus');
-  const disabled = commentsDisabled();
-  if (container) container.hidden = disabled;
-  if (swapping || !container || disabled) {
+  if (swapping || !container) {
     current?.destroy();
     current = null;
     return;
@@ -325,7 +316,6 @@ document.addEventListener('daybook:page-load', () => {
   void loadProfile();
   setupGiscus();
 });
-document.addEventListener('daybook:settings-change', setupGiscus);
 document.addEventListener('daybook:lang-change', () => current?.syncAppearance());
 setupGiscus();
 renderAccount();

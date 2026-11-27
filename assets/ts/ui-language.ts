@@ -51,7 +51,7 @@
 
     const prefix = language === "en_US" ? "/en_US" : "";
     document.querySelectorAll<HTMLAnchorElement>(
-      ".site-nav a, .mobile-drawer-nav a:not(.lang-toggle), .note-back-link, .memo-detail-back, .tag-back-btn, .notes-tag-link, .note-tag-capsule",
+      ".persistent-logo, .site-nav a, .mobile-drawer-nav a:not(.lang-toggle), .note-back-link, .memo-detail-back, .tag-back-btn, .notes-tag-link, .note-tag-capsule",
     ).forEach(link => {
       const url = new URL(link.href, location.href);
       if (url.origin !== location.origin) return;

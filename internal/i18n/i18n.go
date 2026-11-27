@@ -34,7 +34,7 @@ var dictionary = map[string]map[string]string{
 		"privacy.stats":       "本站累计页面浏览量，并按当前连接数显示在线人数。这两项统计均无需 Cookie。",
 		"privacy.account":     "使用 GitHub 登录时，当前浏览器会保存 giscus 登录会话。",
 		"privacy.likes":       "本站按 GitHub 账号记录点赞。",
-		"privacy.comments":    "评论公开发布在 GitHub Discussions，可在设置中关闭评论区。",
+		"privacy.comments":    "评论公开发布在 GitHub Discussions。",
 		"privacy.hosting":     "托管服务处理访问请求时可能记录 IP 地址等连接信息。",
 
 		"nav.memos":                "随记",
@@ -140,7 +140,7 @@ var dictionary = map[string]map[string]string{
 		"privacy.stats":       "Views are counted per page. Online counts reflect open connections. Both work without cookies.",
 		"privacy.account":     "After GitHub sign-in, your browser stores your giscus session.",
 		"privacy.likes":       "The site links likes to your GitHub account.",
-		"privacy.comments":    "Comments are public on GitHub Discussions. Hide them in Settings.",
+		"privacy.comments":    "Comments are public on GitHub Discussions.",
 		"privacy.hosting":     "The hosting provider may log connection details such as IP addresses.",
 
 		"nav.memos":                "Memos",

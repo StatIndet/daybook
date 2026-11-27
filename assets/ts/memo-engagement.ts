@@ -9,7 +9,6 @@ const keyFor = (link: HTMLElement) => JSON.stringify([link.dataset.commentRepo, 
 const validCount = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 
 async function loadComments(link: HTMLElement, signal: AbortSignal): Promise<void> {
-  if (document.documentElement.dataset.commentsDisabled === 'true') return;
   const key = keyFor(link);
   let cached = comments.get(key);
   if (!cached || cached.expires <= Date.now()) {
@@ -83,7 +82,6 @@ export function initMemoEngagement(): void {
 }
 
 document.addEventListener('daybook:before-swap', () => { lifetime?.abort(); observer?.disconnect(); });
-document.addEventListener('daybook:settings-change', initMemoEngagement);
 document.addEventListener('daybook:comments-loaded', event => {
   const { path, count } = (event as CustomEvent<{ path: string; count: number }>).detail;
   if (!validCount(count)) return;

@@ -96,8 +96,8 @@ test("endpoint folds stay visible and the highlight follows their actual arc len
   const nav = template.match(/<nav class="reading-toc-rail"[\s\S]*?<\/nav>/)[0].replace(/{{.*?}}/g, "");
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1400, height: 600 } });
-    await page.setContent(`<html data-reduced-motion="true"><style>${css}
+    const page = await browser.newPage({ viewport: { width: 1400, height: 600 }, reducedMotion: "reduce" });
+    await page.setContent(`<html><style>${css}
       body { margin: 0; background: white; --color-line: #888; --color-muted: #888; --color-accent: #7055ad;
         --reading-toc-rail-height: 200px; --note-toc-width: 208px; }
       .note-toc-stage { position: absolute; left: 100px; top: 140px; }

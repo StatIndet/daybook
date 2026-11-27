@@ -416,13 +416,6 @@ A portrait between paragraphs.
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Memos remain within the mobile viewport');
 
   assert(await alphaCard.locator('.memo-actions').evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'The five actions fit on mobile');
-  const requestCount = commentRequests.length;
-  await page.evaluate(() => {
-    document.documentElement.dataset.commentsDisabled = 'true';
-    document.dispatchEvent(new CustomEvent('daybook:settings-change', { detail: { disableComments: true, reducedMotion: false } }));
-  });
-  await page.waitForTimeout(150);
-  assert.equal(commentRequests.length, requestCount, 'Disabling comments stops count requests');
   console.log('Checking touch long-press selection and URL restoration...');
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await opener.click();

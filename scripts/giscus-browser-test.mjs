@@ -28,7 +28,7 @@ const server = createServer((request, response) => {
   const term = url.pathname.replace(/^\/en_US(?=\/)/, '');
   const lang = url.searchParams.get('ui') === 'en_US' || url.pathname.startsWith('/en_US/') ? 'en-US' : 'zh-CN';
   response.setHeader('Content-Type', 'text/html');
-  response.end(`<!doctype html><html lang="${lang}" data-theme="light" data-palette="default"><head><meta name="description" content="Test article"><style>body{margin:0}main{width:640px;margin:auto}#spacer{height:3000px}${stylesheet}</style><script>history.replaceState({testState:42},'',location.href);try{if(JSON.parse(localStorage.getItem('daybook:user-settings')||'{}').disableComments)document.documentElement.dataset.commentsDisabled='true'}catch{}</script></head><body><button data-github-account><span data-account-mark></span><span data-account-label></span><img data-account-avatar hidden><span data-account-logout hidden></span></button><main><div id="spacer"></div>${widget(term)}</main><script type="module" src="/loader.js"></script></body></html>`);
+  response.end(`<!doctype html><html lang="${lang}" data-theme="light" data-palette="default"><head><meta name="description" content="Test article"><style>body{margin:0}main{width:640px;margin:auto}#spacer{height:3000px}${stylesheet}</style><script>history.replaceState({testState:42},'',location.href)</script></head><body><button data-github-account><span data-account-mark></span><span data-account-label></span><img data-account-avatar hidden><span data-account-logout hidden></span></button><main><div id="spacer"></div>${widget(term)}</main><script type="module" src="/loader.js"></script></body></html>`);
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -148,14 +148,13 @@ try {
     document.documentElement.dataset.theme = 'dark';
     document.documentElement.dataset.palette = 'warm';
     document.documentElement.lang = 'zh-CN';
-    for (let i = 0; i < 4; i++) document.dispatchEvent(new Event('daybook:settings-change'));
     document.dispatchEvent(new Event('daybook:lang-change'));
   });
   await frame().waitForFunction(() => window.received.at(-1)?.lang === 'zh-CN' && window.received.at(-1)?.theme.includes('warm-dark'));
   assert.deepEqual(await frame().evaluate(() => window.received.at(-1)), { theme: `${base}/css/components/giscus-warm-dark.123456.css`, lang: 'zh-CN' });
   assert.equal(await page.locator('#giscus iframe').getAttribute('title'), '评论');
   assert(await page.evaluate(() => window.initialFrame === document.querySelector('#giscus iframe')), 'Appearance changes preserve iframe identity');
-  assert.equal(requests.length, 1, 'Appearance and unrelated settings do not reload discussions');
+  assert.equal(requests.length, 1, 'Appearance changes do not reload discussions');
 
   await page.evaluate(() => {
     const ownFrame = document.querySelector('#giscus iframe');
@@ -183,16 +182,6 @@ try {
   await page.evaluate(() => {
     window.pendingContainer = document.getElementById('giscus');
     window.pendingIntersection = window.observers.intersection.at(-1);
-    document.documentElement.dataset.commentsDisabled = 'true';
-    document.dispatchEvent(new Event('daybook:settings-change'));
-    window.pendingIntersection.callback([{ isIntersecting: true, target: window.pendingContainer }]);
-  });
-  assert.deepEqual(await activeObservers(), { intersection: 0, mutation: 0 }, 'Disabling comments disconnects all widget observers');
-  assert.equal(await page.locator('#giscus iframe').count(), 0, 'A stale visibility callback cannot bypass the preference');
-  assert.equal(requests.length, pendingRequestCount);
-  await page.evaluate(() => {
-    delete document.documentElement.dataset.commentsDisabled;
-    document.dispatchEvent(new Event('daybook:settings-change'));
     for (let i = 0; i < 4; i++) document.dispatchEvent(new Event('daybook:page-load'));
   });
   assert.deepEqual(await activeObservers(), { intersection: 1, mutation: 1 });
@@ -208,10 +197,6 @@ try {
   assert.equal(await page.locator('#giscus iframe').count(), 1, 'Repeated SPA events never duplicate the iframe');
   await page.evaluate(() => {
     document.dispatchEvent(new Event('daybook:before-swap'));
-    document.documentElement.dataset.commentsDisabled = 'true';
-    document.dispatchEvent(new Event('daybook:settings-change'));
-    delete document.documentElement.dataset.commentsDisabled;
-    document.dispatchEvent(new Event('daybook:settings-change'));
     document.querySelector('main').innerHTML = '<h1>Index without comments</h1>';
     history.pushState(history.state, '', '/notes/');
     document.dispatchEvent(new Event('daybook:page-load'));
@@ -259,16 +244,7 @@ try {
   assert.equal(new URL(await page.locator('#giscus iframe').getAttribute('src')).searchParams.get('term'), '/notes/replacement/');
   assert.equal(await page.locator('#giscus iframe').count(), 1);
 
-  await page.evaluate(() => localStorage.setItem('daybook:user-settings', JSON.stringify({ disableComments: true })));
-  const disabledRequests = requests.length;
-  await page.goto(`${base}/notes/disabled/`, { waitUntil: 'networkidle' });
-  await page.locator('#giscus').evaluate(element => element.scrollIntoView());
-  assert.equal(await page.locator('#giscus iframe').count(), 0);
-  assert.equal(requests.length, disabledRequests, 'The saved disable-comments preference prevents all giscus requests');
-  assert.deepEqual(await activeObservers(), { intersection: 0, mutation: 0 });
-
   await page.evaluate(() => {
-    localStorage.removeItem('daybook:user-settings');
     localStorage.setItem('giscus-session', '{bad-json');
   });
   await page.goto(`${base}/notes/invalid-session/`, { waitUntil: 'networkidle' });
@@ -306,7 +282,7 @@ try {
   await mounted();
   assert.equal(await page.locator('#giscus iframe').getAttribute('allow'), 'clipboard-write', 'Public sites do not delegate local-network permissions');
   assert.deepEqual(errors, []);
-  console.log('Giscus browser tests passed: lazy loading, OAuth, strict mapping, iframe sizing, themes, locale, trusted messages, loading races, preferences and SPA cleanup.');
+  console.log('Giscus browser tests passed: lazy loading, OAuth, strict mapping, iframe sizing, themes, locale, trusted messages, loading races and SPA cleanup.');
 } finally {
   releaseWidget?.();
   await browser.close();

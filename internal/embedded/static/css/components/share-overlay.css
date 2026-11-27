@@ -1,13 +1,3 @@
-/* 
-   Share Overlay 
-   Reuses .settings-overlay structure for consistent modal styling.
-*/
-
-.share-overlay {
-  /* Inherits display logic from .settings-overlay in settings-overlay.css */
-}
-
-/* Base styles are handled by .settings-overlay, .settings-paper etc. */
 .share-paper {
   font-family: var(--font-body);
 }

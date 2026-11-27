@@ -15,7 +15,6 @@ export class NavigationLoading {
   constructor() {
     this.mobile.addEventListener('change', () => this.syncLogo(true));
     this.motion.addEventListener('change', () => this.syncLogo(true));
-    document.addEventListener('daybook:settings-change', () => this.syncLogo(true));
     // BFCache restores must not revive a stale pending indicator.
     window.addEventListener('pagehide', () => this.finish(this.id, true));
   }

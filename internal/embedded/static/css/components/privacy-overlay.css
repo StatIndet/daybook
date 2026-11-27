@@ -33,7 +33,7 @@ body:has(.privacy-overlay[open]) {
   overflow: hidden;
 }
 
-.privacy-overlay .settings-paper {
+.privacy-overlay .paper-panel {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -41,11 +41,11 @@ body:has(.privacy-overlay[open]) {
   max-height: calc(100dvh - 32px);
 }
 
-.privacy-overlay .settings-title {
+.privacy-overlay .paper-title {
   margin: 0 30px 24px;
 }
 
-.privacy-overlay .settings-title:focus {
+.privacy-overlay .paper-title:focus {
   outline: none;
 }
 
@@ -67,13 +67,13 @@ body:has(.privacy-overlay[open]) {
   margin-bottom: 0;
 }
 
-.privacy-overlay .settings-close-btn:focus-visible {
+.privacy-overlay .paper-close-btn:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 
 @media (max-width: 480px) {
-  .privacy-overlay .settings-paper {
+  .privacy-overlay .paper-panel {
     padding: 46px 22px 56px;
   }
 
@@ -81,9 +81,4 @@ body:has(.privacy-overlay[open]) {
     font-size: 1rem;
     line-height: 1.5;
   }
-}
-
-html[data-reduced-motion="true"] .privacy-overlay,
-html[data-reduced-motion="true"] .privacy-overlay :is(.settings-backdrop, .settings-paper) {
-  transition: none;
 }

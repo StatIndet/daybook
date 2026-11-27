@@ -44,19 +44,6 @@
   {{end}}
 
   <script src="{{.Assets.Path "/js/theme.js"}}"></script>
-  <script>
-    (function() {
-      var html = document.documentElement;
-      try {
-        var raw = localStorage.getItem('daybook:user-settings');
-        if (raw) {
-          var settings = JSON.parse(raw);
-          if (settings.disableComments) html.setAttribute('data-comments-disabled', 'true');
-          if (settings.reducedMotion || settings.disableTitleTransition) html.setAttribute('data-reduced-motion', 'true');
-        }
-      } catch (e) {}
-    })();
-  </script>
   {{if or (eq .PageKind "note") (eq .PageKind "memo") (eq .PageKind "memos") (eq .PageKind "about") (and (eq .PageKind "home") .HTML)}}
   <script src="{{.Assets.Path "/js/code-copy.js"}}" data-daybook-page-script defer></script>
   <script src="{{.Assets.Path "/js/toc.js"}}" data-daybook-page-script defer></script>

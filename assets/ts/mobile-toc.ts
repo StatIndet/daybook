@@ -84,8 +84,7 @@ class MobileTocController {
         if (target) {
           this.closeSheet();
           requestAnimationFrame(() => {
-            const reduced = document.documentElement.dataset.reducedMotion === "true"
-              || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             target.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
             const url = new URL(location.href);
             url.hash = encodeURIComponent(id || "");

@@ -172,10 +172,6 @@
 }
 
 /* Hide the decoration entirely, including during route transitions. */
-html[data-reduced-motion="true"] .golden-spiral {
-  display: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .golden-spiral {
     display: none;

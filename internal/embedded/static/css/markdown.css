@@ -121,7 +121,6 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
-  html[data-reduced-motion="true"] & { transition: none; }
 }
 
 .markdown strong {
@@ -1911,11 +1910,6 @@
     clip-path: none !important;
     transition: opacity 160ms ease !important;
   }
-}
-
-html[data-reduced-motion="true"] .markdown .obsidian-embed-link::after {
-  clip-path: none !important;
-  transition: opacity 160ms ease !important;
 }
 
 .markdown .obsidian-embed-link .material-symbol {

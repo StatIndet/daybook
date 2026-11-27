@@ -237,7 +237,7 @@
             el.classList.remove("is-pending-reveal");
             revealObserver?.unobserve(el);
             
-            if (document.documentElement.dataset.reducedMotion === "true") {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 el.classList.add("is-seen");
                 return;
             }
@@ -624,7 +624,7 @@
             const isKFormat = el.getAttribute("data-format") === "k";
             const displayTarget = isKFormat ? target / 1000 : target;
 
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reducedMotion === 'true') {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 el.textContent = isKFormat ? displayTarget.toFixed(1) : displayTarget.toLocaleString();
                 return;
             }

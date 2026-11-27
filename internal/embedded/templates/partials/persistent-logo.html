@@ -1,7 +1,8 @@
 {{define "persistent_logo"}}
+{{$prefix := ""}}{{if eq .Lang "en_US"}}{{$prefix = "/en_US"}}{{end}}
 <div class="persistent-logo-container" id="mobile-top-bar">
   <div class="persistent-logo-main">
-    <a class="site-logo persistent-logo" href="/" aria-label="{{.Config.Profile.GetLogoText}} 首页">
+    <a class="site-logo persistent-logo" href="{{$prefix}}/" aria-label="{{.Config.Profile.GetLogoText}}">
       <span data-navigation-logo>{{.Config.Profile.GetLogoText}}</span>
     </a>
     <button class="mobile-menu-toggle" id="mobile-menu-toggle" type="button" aria-expanded="false" aria-label="打开导航菜单" aria-controls="mobile-drawer">

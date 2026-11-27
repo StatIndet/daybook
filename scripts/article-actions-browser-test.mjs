@@ -30,8 +30,17 @@ async function ready(button, pressed, count) {
     return button && !button.disabled && button.getAttribute('aria-pressed') === String(pressed) && button.querySelector('[data-like-count]').textContent === String(count);
   }, { path: await button.getAttribute('data-like-path'), pressed, count });
 }
+async function mockComments(context) {
+  await context.route('https://giscus.app/api/discussions?**', route =>
+    route.fulfill({ json: { discussion: { totalCommentCount: 0, totalReplyCount: 0 } } }));
+  await context.route('https://giscus.app/*/widget?**', route =>
+    route.fulfill({ contentType: 'text/html', body: `<!doctype html><p>Mock comments</p><script>
+      const host = new URL(new URL(location.href).searchParams.get('origin')).origin;
+      parent.postMessage({ giscus: { resizeHeight: 320 } }, host);
+    </script>` }));
+}
 try {
-  await write('daybook.yaml', 'site:\n  url: https://example.com\nstats:\n  enabled: true\nprofile:\n  author:\n    logoText: Actions Test\n');
+  await write('daybook.yaml', 'site:\n  url: https://example.com\ncomment:\n  enabled: true\n  provider: giscus\n  giscus:\n    repo: StatIndet/giscus\n    repoId: R_kgDOU4xqeQ\n    category: Announcements\n    categoryId: DIC_kwDOU4xqec4DG4Zb\nstats:\n  enabled: true\nprofile:\n  author:\n    logoText: Actions Test\n');
   await write('vault/pages/about.md', '---\ntitle: About\ndate: 2026-10-01\nupdated: 2026-10-03\n---\nAbout.');
   await write('vault/pages/about-en.md', '---\ntitle: About\n---\nAbout in English.');
   await write('vault/notes/bilingual.md', '---\ndate: 2026-10-03\ni18n_key: bilingual\n---\n双语文章。');
@@ -88,7 +97,11 @@ try {
   const base = `http://127.0.0.1:${server.address().port}`;
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] });
+  await mockComments(context);
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem('daybook:user-settings', JSON.stringify({ disableComments: true }));
+  });
   const errors = [];
   let presenceSocket;
   await context.routeWebSocket(/\/api\/presence\?/, socket => { presenceSocket = socket; });
@@ -110,18 +123,17 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-page-views]').textContent === '1');
   assert.deepEqual(hits[0], { input: { path: '/notes/example/' }, cookie: undefined });
 
-  await page.locator('.persistent-logo').click();
-  assert(await page.locator('#settings-overlay').isVisible());
-  assert.equal(await page.locator('#settings-overlay [data-privacy-open]').count(), 0);
-  await page.keyboard.press('Escape');
+  await page.locator('#giscus').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('#giscus iframe')?.style.height === '320px');
+  assert.equal(await page.locator('#giscus').isVisible(), true, 'An old saved preference does not hide enabled comments');
   await privacyLink.focus();
   await page.keyboard.press('Enter');
   assert(await privacy.isVisible());
   assert.equal(await privacy.getByRole('heading').innerText(), '隐私政策');
   assert.match(await privacy.innerText(), /页面浏览量.*在线人数/);
+  assert.equal(await privacy.locator('[data-ui-text="privacy.comments"]').innerText(), '评论公开发布在 GitHub Discussions。');
   assert.equal(await privacy.locator('input').count(), 0);
-  assert.equal(await privacy.locator('.settings-paper').evaluate(el => getComputedStyle(el).width),
-    await page.locator('#settings-overlay .settings-paper').evaluate(el => getComputedStyle(el).width));
+  assert.equal(await privacy.locator('.paper-panel').evaluate(el => getComputedStyle(el).width), '860px');
   assert(await privacy.getByRole('heading').evaluate(el => document.activeElement === el));
   await page.keyboard.press('Tab');
   assert(await privacy.getByRole('button', { name: '关闭' }).evaluate(el => document.activeElement === el));
@@ -130,7 +142,7 @@ try {
   await page.waitForFunction(() => document.activeElement.matches('footer [data-privacy-open]'));
   assert.equal(page.url(), base + '/notes/example/');
   await privacyLink.click();
-  await privacy.locator('.settings-backdrop').click({ position: { x: 10, y: 10 } });
+  await privacy.locator('.paper-backdrop').click({ position: { x: 10, y: 10 } });
   await privacy.waitFor({ state: 'hidden' });
   assert.equal(hits.length, 1, 'Opening the privacy policy does not record another view');
 
@@ -175,11 +187,6 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await like.locator('.material-symbol').evaluate(icon => getComputedStyle(icon).animationName), 'none');
   assert.equal(await like.locator('.material-symbol').evaluate(icon => getComputedStyle(icon, '::before').animationName), 'none');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.evaluate(() => { document.documentElement.dataset.reducedMotion = 'true'; });
-  assert.equal(await like.locator('.material-symbol').evaluate(icon => getComputedStyle(icon, '::before').animationName), 'none');
-  await page.evaluate(() => { delete document.documentElement.dataset.reducedMotion; });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForFunction(() => !document.querySelector('[data-like-feedback]'));
   assert.equal(await like.getAttribute('aria-label'), '取消喜欢');
   assert.equal(await page.locator('.like-status').count(), 0, 'Feedback never inserts inline status text');
@@ -260,7 +267,6 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(base + '/notes/example/');
   await ready(like, true, 1);
-  await page.evaluate(() => delete document.documentElement.dataset.reducedMotion);
   const assertFlipping = async selector => {
     const counter = page.locator(selector).first();
     assert.equal(await counter.locator('.number-flip-current').evaluate(el => getComputedStyle(el).animationName), 'number-flip-in');
@@ -302,18 +308,14 @@ try {
   presenceSocket.send(JSON.stringify({ type: 'presence', path: '/archive/', pageViewers: 1, siteViewers: 17 }));
   await page.waitForFunction(() => document.querySelector('[data-site-viewers]')?.textContent === '17');
   assert.equal(await page.locator('[data-site-viewers].number-flip').count(), 0);
-  for (const preference of ['system', 'setting']) {
-    await page.emulateMedia({ reducedMotion: preference === 'system' ? 'reduce' : 'no-preference' });
-    await page.evaluate(preference => {
-      if (preference === 'setting') document.documentElement.dataset.reducedMotion = 'true';
-      const views = document.querySelector('[data-site-views-anim]');
-      views.classList.remove('anim-done');
-      views.dataset.target = preference === 'system' ? '2000' : '3000';
-      document.dispatchEvent(new Event('daybook:stats-loaded'));
-    }, preference);
-    assert.equal(await page.locator('[data-site-views-anim]').textContent(), preference === 'system' ? '2.0' : '3.0', 'Reduced motion updates archive counters immediately');
-  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => {
+    const views = document.querySelector('[data-site-views-anim]');
+    views.classList.remove('anim-done');
+    views.dataset.target = '2000';
+    document.dispatchEvent(new Event('daybook:stats-loaded'));
+  });
+  assert.equal(await page.locator('[data-site-views-anim]').textContent(), '2.0', 'System reduced motion updates archive counters immediately');
   await page.goto(base + '/notes/bilingual/');
   await ready(like, false, 0);
   assert.equal(await page.locator('.article-meta-rows > div').count(), 3);
@@ -369,6 +371,7 @@ try {
   await context.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', colorScheme: 'dark' });
+  await mockComments(mobile);
   await mobile.routeWebSocket(/\/api\/presence\?/, () => {});
   const phone = await mobile.newPage();
   await phone.goto(base + '/en_US/notes/example/');
@@ -378,7 +381,8 @@ try {
   assert(await mobilePrivacy.isHidden());
   await mobileLink.click();
   assert.equal(await mobilePrivacy.getByRole('heading').innerText(), 'Privacy policy');
-  const paper = await mobilePrivacy.locator('.settings-paper').boundingBox();
+  assert.equal(await mobilePrivacy.locator('[data-ui-text="privacy.comments"]').innerText(), 'Comments are public on GitHub Discussions.');
+  const paper = await mobilePrivacy.locator('.paper-panel').boundingBox();
   assert(paper.x >= 0 && paper.y >= 0 && paper.x + paper.width <= 320 && paper.y + paper.height <= 568, 'Privacy paper fits a short mobile viewport');
   await mobilePrivacy.getByRole('button', { name: 'Close' }).click();
   await phone.waitForFunction(() => document.activeElement.matches('footer [data-privacy-open]'));
@@ -393,6 +397,7 @@ try {
   await mobile.close();
 
   const noStorage = await browser.newContext();
+  await mockComments(noStorage);
   await noStorage.addInitScript(() => {
     Storage.prototype.getItem = () => { throw new Error('Storage disabled'); };
     Storage.prototype.setItem = () => { throw new Error('Storage disabled'); };

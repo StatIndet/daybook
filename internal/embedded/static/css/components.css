@@ -70,11 +70,6 @@
   }
 }
 
-html[data-reduced-motion="true"] .nav-link::after,
-html[data-reduced-motion="true"] :is(.notes-footer-links a, .pagination-btn:not(.is-disabled), .note-rc-btn)::before {
-  transition: none;
-}
-
 .nav-link:hover .nav-icon,
 .nav-link:focus-visible .nav-icon,
 :is(.pagination-btn:not(.is-disabled), .note-rc-btn):hover .material-symbol,
@@ -166,12 +161,6 @@ html[data-reduced-motion="true"] :is(.notes-footer-links a, .pagination-btn:not(
     clip-path: none !important;
     transition: opacity 160ms ease !important;
   }
-}
-
-html[data-reduced-motion="true"] [data-tooltip]::after,
-html[data-reduced-motion="true"] .floating-tooltip {
-  clip-path: none !important;
-  transition: opacity 160ms ease !important;
 }
 
 .floating-tooltip {
@@ -810,12 +799,6 @@ body.is-tags-overlay-open .mobile-tags-overlay .notes-tag-link {
   font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
   margin-top: 0.12rem;
-}
-
-html[data-reduced-motion="true"] .reading-toc-rail,
-html[data-reduced-motion="true"] .reading-toc-rail-title,
-html[data-reduced-motion="true"] [data-reading-toc-rail-dot]::before {
-  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1645,10 +1628,8 @@ body.is-search-overlay-open .mobile-search-overlay {
   .like-button[data-like-feedback][aria-pressed] .material-symbol,
   .like-button[data-like-feedback][aria-pressed] .material-symbol::before { animation: none; }
 }
-html[data-reduced-motion="true"] .like-button[data-like-feedback][aria-pressed] .material-symbol,
-html[data-reduced-motion="true"] .like-button[data-like-feedback][aria-pressed] .material-symbol::before { animation: none; }
 .memo-actions { margin-top: .65rem; color: var(--color-muted); }
-.rss-dialog.settings-overlay {
+.rss-dialog.paper-overlay {
   margin: 0;
   padding: 16px 0;
   max-width: none;
@@ -1689,8 +1670,6 @@ html[data-reduced-motion="true"] .like-button[data-like-feedback][aria-pressed] 
 
 body:has(.rss-dialog[open]) { overflow: hidden; }
 .rss-dialog :is(input, button, a):focus-visible { outline: 2px solid #3e3832; outline-offset: 3px; }
-html[data-reduced-motion="true"] .rss-dialog,
-html[data-reduced-motion="true"] .rss-dialog :is(.settings-backdrop, .settings-paper) { transition: none; }
 @media (max-width: 480px) {
   .rss-dialog .rss-paper { padding: 50px 22px 70px; }
 }
@@ -1718,9 +1697,6 @@ html[data-reduced-motion="true"] .rss-dialog :is(.settings-backdrop, .settings-p
   .number-flip.is-number-flipping::before { display: none; }
   .number-flip.is-number-flipping > .number-flip-current { animation: none; }
 }
-html[data-reduced-motion="true"] .number-flip.is-number-flipping::before { display: none; }
-html[data-reduced-motion="true"] .number-flip.is-number-flipping > .number-flip-current { animation: none; }
-
 .github-account {
   display: inline-flex;
   align-items: center;

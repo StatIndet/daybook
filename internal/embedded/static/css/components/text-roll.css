@@ -20,5 +20,3 @@
   .text-roll-old { display: none; }
   .text-roll-new { animation: none; top: 0; opacity: 1; }
 }
-html[data-reduced-motion="true"] .text-roll-old { display: none; }
-html[data-reduced-motion="true"] .text-roll-new { animation: none; top: 0; opacity: 1; }
