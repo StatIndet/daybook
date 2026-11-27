@@ -167,6 +167,19 @@ A portrait between paragraphs.
   await visibleCards(page, [beta, alpha, gamma]);
   assert(await page.evaluate(() => window.__memosDocument === document), 'Notes → memos uses the existing SPA document');
 
+  console.log('Checking desktop sidebar and centered memo feed...');
+  for (const width of [1440, 961]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const { sidebarRight, feedLeft, feedRight, contentRight, gap } = await page.locator('.memos-page').evaluate(element => {
+      const sidebar = element.querySelector('.memos-sidebar').getBoundingClientRect();
+      const feed = element.querySelector('.memos-feed').getBoundingClientRect();
+      return { sidebarRight: sidebar.right, feedLeft: feed.left, feedRight: feed.right, contentRight: element.getBoundingClientRect().right, gap: parseFloat(getComputedStyle(element).columnGap) };
+    });
+    assert(sidebarRight < feedLeft, `The desktop filters are left of the feed at ${width}px`);
+    assert(Math.abs(feedLeft + feedRight - sidebarRight - gap - contentRight) < 1, `The feed is centered in the remaining space at ${width}px`);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
   assert.equal(await page.locator(`[data-memo-url="${beta}"] [data-ui-aria="memos.pinned"]`).count(), 1, 'Pinned memo has a marker and precedes newer ordinary entries');
 
   console.log('Checking memo search fields and safe highlights...');
@@ -386,6 +399,7 @@ A portrait between paragraphs.
   // Let the responsive grid and its container-query units settle after resize.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await checkSingleImageLimits();
+  assert.equal(await sidebar.isVisible(), false, 'Mobile filters are available through the overlay');
   const opener = page.locator('.memos-filter-toggle');
   const overlay = page.locator('#mobile-tags-overlay');
   await opener.click();

@@ -1,6 +1,6 @@
 {{define "content"}}
 <div class="memos-page" data-memos-page>
-  <section class="memos-feed article-stage" aria-label="{{T .Lang "nav.memos"}}" data-ui-aria="nav.memos">
+  <div class="memos-sidebar">
     <header class="memos-header">
       <div class="memos-heading">
         <h1 data-ui-text="nav.memos">{{T .Lang "nav.memos"}}</h1>
@@ -20,6 +20,11 @@
       <span data-memos-active-label></span>
       <button type="button" data-memos-reset data-ui-text="memos.reset">{{T .Lang "memos.reset"}}</button>
     </div>
+    <aside class="memos-aside" aria-label="{{T .Lang "memos.filters"}}" data-ui-aria="memos.filters">
+      {{template "memos_filters" .}}
+    </aside>
+  </div>
+  <section class="memos-feed article-stage" aria-label="{{T .Lang "nav.memos"}}" data-ui-aria="nav.memos">
     <div class="memos-cards">
       {{range .Memos}}
       <article class="memo-card" data-memo-card data-memo-date="{{.DateDay}}" data-memo-search="{{.Title}} {{.SearchText}} {{.Date}} {{.DateDisplay}} {{.Location}} {{range .Tags}}{{.}} {{end}}" data-memo-url="{{.URL}}">
@@ -31,8 +36,5 @@
     </div>
     <p class="memos-empty" data-memos-empty hidden data-ui-text="search.empty">{{T .Lang "search.empty"}}</p>
   </section>
-  <aside class="memos-aside" aria-label="{{T .Lang "memos.filters"}}" data-ui-aria="memos.filters">
-    {{template "memos_filters" .}}
-  </aside>
 </div>
 {{end}}
