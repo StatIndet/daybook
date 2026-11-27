@@ -109,9 +109,13 @@
 @media (min-width: 961px) {
   .memos-body .page-main, .memo-body .page-main { padding-inline: clamp(20px, 2.5vw, 40px); }
   .memos-page, .memo-detail-layout {
+    --memo-sidebar-width: clamp(13rem, 18vw, 16rem);
     display: grid;
-    grid-template-columns: clamp(13rem, 18vw, 16rem) minmax(0, 1fr);
-    column-gap: 24px;
+    /* Balance the side tracks when the full reading column fits. */
+    grid-template-columns:
+      minmax(calc(var(--memo-sidebar-width) + 24px), 1fr)
+      minmax(0, var(--notes-content-width))
+      minmax(0, 1fr);
     max-width: none;
     border: 0;
   }
@@ -119,6 +123,7 @@
     position: sticky;
     top: calc(var(--site-header-height) + 16px);
     align-self: start;
+    width: var(--memo-sidebar-width);
     max-height: calc(100dvh - var(--site-header-height) - 32px);
     overflow-y: auto;
     border-inline-end: 1px solid var(--color-line);
@@ -134,11 +139,7 @@
   .memos-filter-tags button { justify-content: space-between; text-align: start; }
   .memos-filter-tags button span { overflow-wrap: anywhere; }
   .memos-filter-tags small { flex-shrink: 0; font-variant-numeric: tabular-nums; }
-  .memos-feed, .memo-detail-page {
-    grid-column: 2;
-    width: min(100%, var(--notes-content-width));
-    justify-self: center;
-  }
+  .memos-feed, .memo-detail-page { grid-column: 2; }
   .memos-cards { gap: 12px; }
   .memos-feed .memo-card, .memos-feed .memos-empty-state, .memos-feed .memos-empty {
     border: 1px solid var(--color-line);

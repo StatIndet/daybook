@@ -199,15 +199,23 @@ A portrait between paragraphs.
   assert(await page.evaluate(() => window.__memosDocument === document), 'Notes → memos uses the existing SPA document');
 
   console.log('Checking desktop sidebar and centered memo feed...');
-  for (const width of [1440, 961]) {
+  for (const width of [961, 1200, 1440, 2560]) {
     await page.setViewportSize({ width, height: 1000 });
-    const { sidebarRight, feedLeft, feedRight, contentRight, gap } = await page.locator('.memos-page').evaluate(element => {
+    const { sidebarRight, feedLeft, feedRight, layoutRight, pageCenter } = await page.locator('.memos-page').evaluate(element => {
       const sidebar = element.querySelector('.memos-sidebar').getBoundingClientRect();
       const feed = element.querySelector('.memos-feed').getBoundingClientRect();
-      return { sidebarRight: sidebar.right, feedLeft: feed.left, feedRight: feed.right, contentRight: element.getBoundingClientRect().right, gap: parseFloat(getComputedStyle(element).columnGap) };
+      const page = document.documentElement.getBoundingClientRect();
+      return {
+        sidebarRight: sidebar.right, feedLeft: feed.left, feedRight: feed.right,
+        layoutRight: element.getBoundingClientRect().right, pageCenter: page.left + page.width / 2,
+      };
     });
-    assert(sidebarRight < feedLeft, `The desktop filters are left of the feed at ${width}px`);
-    assert(Math.abs(feedLeft + feedRight - sidebarRight - gap - contentRight) < 1, `The feed is centered in the remaining space at ${width}px`);
+    assert(feedLeft - sidebarRight >= 23, `The feed leaves room for the filters at ${width}px`);
+    if (width >= 1440) {
+      assert(Math.abs((feedLeft + feedRight) / 2 - pageCenter) < 1, `The feed is centered on the page at ${width}px`);
+    } else if (width === 961) {
+      assert(Math.abs(feedRight - layoutRight) < 1, 'The feed uses the available width at the desktop breakpoint');
+    }
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
 
