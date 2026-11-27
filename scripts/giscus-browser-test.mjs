@@ -113,7 +113,60 @@ async function switchPage(term, route = term, visible = false) {
   }, { markup: widget(term), route, visible });
 }
 
+async function checkReplyConnectors() {
+  const thread = await context.newPage();
+  const reply = `<div class="gsc-reply"><div class="gsc-tl-line"></div><div class="flex">
+    <div class="gsc-reply-author-avatar"><a><img alt="Reply avatar"></a></div>
+    <div><div class="gsc-reply-header">Reply author</div><p class="gsc-reply-content">A reply.</p></div>
+  </div></div>`;
+  await thread.setContent(`<!doctype html><style>
+    .gsc-comment-header,.gsc-comment-author,.gsc-comment-author-avatar,.gsc-comment-footer,.flex{display:flex}
+    img{display:block}p{margin:0}
+  </style><div id="__next"><main><div class="gsc-comment"><div class="thread">
+    <div class="gsc-comment-header"><div class="gsc-comment-author"><a class="gsc-comment-author-avatar"><img alt="Parent avatar">Parent author</a></div></div>
+    <div class="gsc-comment-content"><p>${'A longer parent comment. '.repeat(22)}</p></div>
+    <div class="gsc-comment-footer">3 replies</div>
+    <div class="gsc-replies"><div class="flex"><button>Earlier replies</button></div>${reply}${reply}</div>
+    <div class="gsc-reply-box"><button>Reply</button></div>
+  </div></div></main></div>`);
+  const themes = path.join(root, 'internal/embedded/static/css/components');
+  for (const [width, variant] of [[640, 'default-light'], [360, 'warm-dark']]) {
+    await thread.setViewportSize({ width, height: 700 });
+    const theme = await thread.addStyleTag({ path: path.join(themes, `giscus-${variant}.css`) });
+    const geometry = await thread.locator('.thread').evaluate(card => {
+      const parentAvatar = card.querySelector('.gsc-comment-author-avatar img').getBoundingClientRect();
+      const lastReply = card.querySelector('.gsc-reply:last-child');
+      const replyAvatar = lastReply.querySelector('img').getBoundingClientRect();
+      const lead = getComputedStyle(card, '::before');
+      const bend = getComputedStyle(lastReply, '::before');
+      const replyLeft = lastReply.getBoundingClientRect().left;
+      const replyTop = lastReply.getBoundingClientRect().top;
+      return {
+        leadCenter: card.getBoundingClientRect().left + parseFloat(lead.insetInlineStart) + parseFloat(lead.width) / 2,
+        parentCenter: parentAvatar.left + parentAvatar.width / 2,
+        bendEnd: replyLeft + parseFloat(bend.insetInlineStart) + parseFloat(bend.width),
+        bendCenter: replyTop + parseFloat(bend.height) - parseFloat(bend.borderBottomWidth) / 2,
+        replyLeft: replyAvatar.left,
+        replyCenter: replyAvatar.top + replyAvatar.height / 2,
+        radius: bend.borderBottomLeftRadius,
+        earlierStems: [...card.querySelector('.gsc-replies').children].map(row => getComputedStyle(row, '::after').content),
+      };
+    });
+    assert.equal(geometry.leadCenter, geometry.parentCenter, 'The line starts under the parent avatar');
+    assert.equal(geometry.replyLeft - geometry.bendEnd, 6, 'The bend ends next to the reply avatar');
+    assert.equal(geometry.bendCenter, geometry.replyCenter, 'The bend aligns with the center of the reply avatar');
+    assert(parseFloat(geometry.radius) > 0, 'The connector has a rounded bend');
+    assert.deepEqual(geometry.earlierStems, ['""', '""', 'none'], 'The line continues through earlier rows and stops at the final reply');
+    await theme.evaluate(style => style.remove());
+  }
+  await thread.locator('.gsc-comment-header').evaluate(header => header.remove());
+  await thread.addStyleTag({ path: path.join(themes, 'giscus-default-light.css') });
+  assert.equal(await thread.locator('.gsc-reply').first().evaluate(row => getComputedStyle(row, '::before').content), 'none', 'A hidden parent avatar leaves no unanchored connector');
+  await thread.close();
+}
+
 try {
+  await checkReplyConnectors();
   await page.goto(`${base}/notes/first/?ui=en_US&giscus=oauth-token#heading`, { waitUntil: 'networkidle' });
   assert.equal(requests.length, 0, 'Offscreen comments make no third-party requests');
   assert.equal(await page.locator('#giscus iframe').count(), 0, 'The lazy widget is absent until visible');
@@ -282,7 +335,7 @@ try {
   await mounted();
   assert.equal(await page.locator('#giscus iframe').getAttribute('allow'), 'clipboard-write', 'Public sites do not delegate local-network permissions');
   assert.deepEqual(errors, []);
-  console.log('Giscus browser tests passed: lazy loading, OAuth, strict mapping, iframe sizing, themes, locale, trusted messages, loading races and SPA cleanup.');
+  console.log('Giscus browser tests passed: reply connectors, lazy loading, OAuth, strict mapping, iframe sizing, themes, locale, trusted messages, loading races and SPA cleanup.');
 } finally {
   releaseWidget?.();
   await browser.close();
