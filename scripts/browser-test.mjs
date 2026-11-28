@@ -112,6 +112,12 @@ async function run() {
     console.log('Checking the mobile bottom progress and separate jump controls...');
     const progress = narrow.locator('.mobile-reading-progress');
     const jumps = narrow.locator('.mobile-reading-jumps');
+    const topJump = narrow.locator('.mobile-top-btn');
+    const bottomJump = narrow.locator('.mobile-bottom-btn');
+    const fillStyle = () => progress.evaluate(bar => {
+      const fill = getComputedStyle(bar, '::before');
+      return { color: fill.backgroundColor, opacity: fill.opacity };
+    });
     const moveTo = ratio => narrow.evaluate(ratio => {
       const root = document.documentElement;
       scrollTo({ top: (root.scrollHeight - root.clientHeight) * ratio, behavior: 'instant' });
@@ -120,27 +126,40 @@ async function run() {
     await narrow.waitForFunction(() => document.querySelector('.mobile-reading-jumps').inert);
     assert.equal((await progress.boundingBox()).height, 2);
     assert.equal(await progress.getAttribute('role'), 'progressbar');
+    await moveTo(0.65);
+    await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').getAttribute('aria-valuenow') === '65');
+    assert.equal((await progress.boundingBox()).height, 2, 'Scrolling toward the end keeps the bar collapsed');
+    const collapsedFill = await fillStyle();
     await moveTo(0.35);
     await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').getAttribute('aria-valuenow') === '35');
     await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').offsetHeight === 28);
     const percentage = progress.locator('[data-mobile-progress-text]');
     assert.equal(await percentage.textContent(), '35%');
     const bar = await progress.boundingBox();
-    const percent = await percentage.boundingBox();
-    const buttons = await jumps.boundingBox();
+    const percentCenter = await percentage.evaluate(label => {
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      const box = text.getBoundingClientRect();
+      return box.x + box.width / 2;
+    });
+    const top = await topJump.boundingBox();
+    const bottom = await bottomJump.boundingBox();
+    const toc = await narrow.locator('[data-mobile-toc-fab]').boundingBox();
     assert.equal(bar.y + bar.height, 844, 'The progress bar hugs the viewport bottom');
-    assert.equal(percent.x + percent.width / 2, bar.x + bar.width / 2);
-    assert.ok(buttons.y + buttons.height < bar.y, 'Both buttons sit entirely above the progress bar');
+    assert.ok(Math.abs(percentCenter - (bar.x + bar.width / 2)) < 1, 'The percentage is centered');
+    assert.deepEqual(await fillStyle(), collapsedFill, 'Expanding the bar preserves its accent color and opacity');
+    assert.equal(top.x, bottom.x, 'The jump buttons share a column');
+    assert.ok(top.y + top.height < bottom.y && bottom.y + bottom.height < bar.y, 'The top and bottom buttons stack above the bar');
+    assert.ok(toc.y + toc.height < top.y, 'The outline button clears the stack');
     await narrow.locator('#mobile-menu-toggle').click();
     await progress.waitFor({ state: 'hidden' });
     await narrow.locator('#mobile-menu-toggle').click();
-    await narrow.locator('.mobile-bottom-btn').click();
+    await bottomJump.click();
     await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').getAttribute('aria-valuenow') === '100');
-    await moveTo(0.55);
     await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').offsetHeight === 2);
     assert.equal(await jumps.evaluate(element => element.inert), true);
     await moveTo(0.65);
-    await narrow.locator('.mobile-top-btn').click();
+    await topJump.click();
     await narrow.waitForFunction(() => window.scrollY === 0 && document.querySelector('.mobile-reading-jumps').inert);
 
     await narrow.goto(`${serverUrl}/about/`);

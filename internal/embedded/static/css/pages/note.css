@@ -525,8 +525,14 @@
     display: none;
   }
 
-  .mobile-reading-ui {
+  body[data-page-kind="note"] {
     --mobile-progress-height: 28px;
+    --mobile-reading-jumps-bottom: calc(var(--mobile-progress-height) + 12px);
+    --mobile-reading-jump-size: 44px;
+    --mobile-reading-jump-gap: 8px;
+  }
+
+  .mobile-reading-ui {
     display: block;
     position: fixed;
     inset: auto 0 max(env(safe-area-inset-bottom, 0px), var(--mobile-reading-viewport-bottom, 0px));
@@ -555,7 +561,6 @@
     inset: 0 auto 0 0;
     width: var(--mobile-reading-progress, 0%);
     background: var(--color-accent);
-    transition: opacity 200ms ease;
   }
 
   .mobile-reading-percentage {
@@ -564,7 +569,11 @@
     height: var(--mobile-progress-height);
     display: grid;
     place-items: center;
-    color: var(--color-text);
+    color: transparent;
+    background: linear-gradient(to right,
+      var(--color-paper) var(--mobile-reading-progress, 0%),
+      var(--color-text) var(--mobile-reading-progress, 0%));
+    background-clip: text;
     font: 600 0.82rem/1 var(--font-ui);
     font-variant-numeric: tabular-nums;
     opacity: 0;
@@ -575,10 +584,6 @@
     height: var(--mobile-progress-height);
   }
 
-  .mobile-reading-ui.is-expanded .mobile-reading-progress::before {
-    opacity: 0.28;
-  }
-
   .mobile-reading-ui.is-expanded .mobile-reading-percentage {
     opacity: 1;
   }
@@ -586,16 +591,17 @@
   .mobile-reading-jumps {
     position: absolute;
     right: max(16px, env(safe-area-inset-right, 0px));
-    bottom: calc(var(--mobile-progress-height) + 12px);
+    bottom: var(--mobile-reading-jumps-bottom);
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: var(--mobile-reading-jump-gap);
   }
 
   .mobile-reading-jump {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: var(--mobile-reading-jump-size);
+    height: var(--mobile-reading-jump-size);
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -627,10 +633,15 @@
 
 @media (max-width: 960px) and (prefers-reduced-motion: reduce) {
   .mobile-reading-ui .mobile-reading-progress,
-  .mobile-reading-ui .mobile-reading-progress::before,
   .mobile-reading-ui .mobile-reading-percentage,
   .mobile-reading-ui .mobile-reading-jump {
     transition: none;
+  }
+}
+
+@media (max-width: 960px) and (forced-colors: active) {
+  .mobile-reading-percentage {
+    color: CanvasText;
   }
 }
 
@@ -800,6 +811,17 @@
 
   .mobile-toc-nav.has-active .note-toc-indicator {
     opacity: 1;
+  }
+}
+
+@media (max-width: 960px) {
+  .mobile-toc-fab {
+    transition-property: transform, bottom;
+  }
+
+  body:has(.mobile-reading-ui.is-expanded) .mobile-toc-fab {
+    bottom: calc(env(safe-area-inset-bottom) + var(--mobile-reading-jumps-bottom)
+      + 2 * var(--mobile-reading-jump-size) + var(--mobile-reading-jump-gap) + 12px);
   }
 }
 

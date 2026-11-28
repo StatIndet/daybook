@@ -101,8 +101,7 @@ function updateReadingControls() {
     setExpanded(false);
     lastDirectionY = scrollY;
   } else if (Math.abs(scrollY - lastDirectionY) >= scrollDirectionThreshold) {
-    // An upward swipe moves the article content up and increases scrollY.
-    setExpanded(scrollY > lastDirectionY);
+    setExpanded(scrollY < lastDirectionY);
     lastDirectionY = scrollY;
   }
 
