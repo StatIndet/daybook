@@ -139,7 +139,7 @@ export async function runVaultTocChecks({ run, createPage, baseURL, fixtures, se
       await page.waitForFunction(() => document.querySelector('[data-mobile-toc-sheet]').classList.contains('is-open'));
       assert.equal(await fab.getAttribute('aria-expanded'), 'true');
       const box = await page.locator('.mobile-toc-panel').boundingBox();
-      assert.ok(box.height <= 844 * 0.85 + 2, `TOC sheet exceeds 85% of viewport: ${box.height}`);
+      assert.ok(box.height <= 844 * 0.62 + 2, `TOC sheet exceeds 62% of viewport: ${box.height}`);
       assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden');
       await page.screenshot({ path: path.join(outputDir, 'toc-mobile-open.png') });
       const links = sheet.locator('nav a');

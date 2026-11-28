@@ -816,12 +816,12 @@
 
 @media (max-width: 960px) {
   .mobile-toc-fab {
-    transition-property: transform, bottom;
+    bottom: calc(env(safe-area-inset-bottom) + var(--mobile-reading-jumps-bottom)
+      + 2 * var(--mobile-reading-jump-size) + var(--mobile-reading-jump-gap) + 24px);
   }
 
-  body:has(.mobile-reading-ui.is-expanded) .mobile-toc-fab {
-    bottom: calc(env(safe-area-inset-bottom) + var(--mobile-reading-jumps-bottom)
-      + 2 * var(--mobile-reading-jump-size) + var(--mobile-reading-jump-gap) + 12px);
+  .mobile-toc-panel {
+    max-height: min(32rem, calc(62dvh - env(safe-area-inset-top)));
   }
 }
 

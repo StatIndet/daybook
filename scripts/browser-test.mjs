@@ -98,7 +98,9 @@ async function run() {
     await narrow.setViewportSize({ width: 390, height: 844 });
     await narrow.emulateMedia({ reducedMotion: 'reduce' });
     await narrow.goto(`${serverUrl}/notes/smoke-test/`);
-    await narrow.locator('[data-mobile-toc-fab]').click();
+    const tocButton = narrow.locator('body > [data-mobile-toc-fab]');
+    const idleToc = await tocButton.boundingBox();
+    await tocButton.click();
     const outlineLink = narrow.locator('.mobile-toc-nav a').nth(1);
     const fragment = await outlineLink.getAttribute('href');
     await outlineLink.click();
@@ -144,13 +146,14 @@ async function run() {
     });
     const top = await topJump.boundingBox();
     const bottom = await bottomJump.boundingBox();
-    const toc = await narrow.locator('[data-mobile-toc-fab]').boundingBox();
+    const toc = await tocButton.boundingBox();
     assert.equal(bar.y + bar.height, 844, 'The progress bar hugs the viewport bottom');
     assert.ok(Math.abs(percentCenter - (bar.x + bar.width / 2)) < 1, 'The percentage is centered');
     assert.deepEqual(await fillStyle(), collapsedFill, 'Expanding the bar preserves its accent color and opacity');
     assert.equal(top.x, bottom.x, 'The jump buttons share a column');
     assert.ok(top.y + top.height < bottom.y && bottom.y + bottom.height < bar.y, 'The top and bottom buttons stack above the bar');
-    assert.ok(toc.y + toc.height < top.y, 'The outline button clears the stack');
+    assert.equal(toc.y, idleToc.y, 'The outline button stays at the same height when the jump buttons appear');
+    assert.ok(top.y - (toc.y + toc.height) >= 24, 'The outline button clears the stack by at least 24 pixels');
     await narrow.locator('#mobile-menu-toggle').click();
     await progress.waitFor({ state: 'hidden' });
     await narrow.locator('#mobile-menu-toggle').click();
