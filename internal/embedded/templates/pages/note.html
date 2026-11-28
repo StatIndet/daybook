@@ -2,22 +2,15 @@
 {{if eq .PageKind "memo"}}
 {{template "memo_detail" .}}
 {{else}}
-<div class="mobile-reading-controls" id="mobile-reading-controls">
-  <div class="rc-layer rc-base">
-    <button class="mobile-reading-btn mobile-top-btn" type="button" aria-label="回到顶部">
-      <span class="material-symbol" aria-hidden="true">arrow_upward</span>
-    </button>
-    <span class="mobile-reading-percentage" data-mobile-progress-text>0%</span>
-    <button class="mobile-reading-btn mobile-bottom-btn" type="button" aria-label="前往底部">
-      <span class="material-symbol" aria-hidden="true">arrow_downward</span>
-    </button>
+<div class="mobile-reading-ui" data-mobile-reading-ui>
+  <div class="mobile-reading-progress" role="progressbar" aria-label="{{T .Lang "post.progress"}}" data-ui-aria="post.progress" aria-valuenow="0">
+    <span class="mobile-reading-percentage" data-mobile-progress-text aria-hidden="true">0%</span>
   </div>
-  <div class="rc-layer rc-progress">
-    <button class="mobile-reading-btn mobile-top-btn" type="button" tabindex="-1" aria-hidden="true">
+  <div class="mobile-reading-jumps" inert>
+    <button class="mobile-reading-jump mobile-top-btn" type="button" aria-label="{{T .Lang "action.top"}}" data-ui-aria="action.top">
       <span class="material-symbol" aria-hidden="true">arrow_upward</span>
     </button>
-    <span class="mobile-reading-percentage" data-mobile-progress-text>0%</span>
-    <button class="mobile-reading-btn mobile-bottom-btn" type="button" tabindex="-1" aria-hidden="true">
+    <button class="mobile-reading-jump mobile-bottom-btn" type="button" aria-label="{{T .Lang "action.bottom"}}" data-ui-aria="action.bottom">
       <span class="material-symbol" aria-hidden="true">arrow_downward</span>
     </button>
   </div>

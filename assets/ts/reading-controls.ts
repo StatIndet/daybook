@@ -1,197 +1,120 @@
-let scrollListenerAdded = false;
-let ticking = false;
-let isHidden = false;
-let lastScrollY = window.scrollY;
+const mobileViewport = window.matchMedia("(max-width: 960px)");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const scrollDirectionThreshold = 8;
 
-let viewportOffsetTicking = false;
-let lastReaderProgressVisualTop: number | null = null;
+let initialized = false;
+let frame = 0;
+let lastDirectionY = 0;
+let mobileUI: HTMLElement | null = null;
+let mobileProgress: HTMLElement | null = null;
+let mobilePercentage: HTMLElement | null = null;
+let mobileJumps: HTMLElement | null = null;
+let desktopPercentages: NodeListOf<HTMLElement>;
+let progressCircles: NodeListOf<SVGElement>;
+
+const noteResize = new ResizeObserver(requestUpdate);
 
 export function initReadingControls() {
-  const isNotePage = document.body.dataset.pageKind !== 'memo' && document.querySelector('.note') !== null;
-  
-  if (!scrollListenerAdded) {
-    window.addEventListener('scroll', onScroll, { passive: true });
-    
-    document.addEventListener('daybook:reader-mode-change', (e: Event) => {
-      const customEvent = e as CustomEvent;
-      requestAnimationFrame(() => {
-        updateReadingControls();
-      });
-      if (customEvent.detail && customEvent.detail.enabled) {
-        requestReaderProgressVisualSync();
-      }
-    });
-    
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('scroll', requestReaderProgressVisualSync, { passive: true });
-      window.visualViewport.addEventListener('resize', requestReaderProgressVisualSync, { passive: true });
-    }
-    
-    scrollListenerAdded = true;
+  if (!initialized) {
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+    window.visualViewport?.addEventListener("scroll", requestUpdate, { passive: true });
+    window.visualViewport?.addEventListener("resize", requestUpdate);
+    document.addEventListener("daybook:reader-mode-change", requestUpdate);
+    document.addEventListener("click", handleJump);
+    initialized = true;
   }
-  
-  // Initial update
-  if (isNotePage) {
-    requestAnimationFrame(() => {
-      updateReadingControls();
-    });
-    requestReaderProgressVisualSync();
-  } else {
-    // Reset if leaving note page
-    document.body.classList.remove('mobile-top-bar-hidden');
-    isHidden = false;
+
+  noteResize.disconnect();
+  const note = document.querySelector<HTMLElement>('body[data-page-kind="note"] .note');
+  mobileUI = document.querySelector<HTMLElement>("[data-mobile-reading-ui]");
+  mobileProgress = mobileUI?.querySelector<HTMLElement>('[role="progressbar"]') ?? null;
+  mobilePercentage = mobileUI?.querySelector<HTMLElement>("[data-mobile-progress-text]") ?? null;
+  mobileJumps = mobileUI?.querySelector<HTMLElement>(".mobile-reading-jumps") ?? null;
+  desktopPercentages = document.querySelectorAll("[data-desktop-progress-text]");
+  progressCircles = document.querySelectorAll("[data-progress-circle]");
+  lastDirectionY = Math.max(0, window.scrollY);
+  setExpanded(false);
+
+  if (note) {
+    noteResize.observe(note);
+    requestUpdate();
   }
 }
 
-function requestReaderProgressVisualSync() {
-  if (viewportOffsetTicking) return;
-  viewportOffsetTicking = true;
-  requestAnimationFrame(() => {
-    syncReaderProgressVisualTop();
-    viewportOffsetTicking = false;
+function handleJump(event: MouseEvent) {
+  const button = (event.target as Element).closest<HTMLButtonElement>(
+    ".back-to-top-btn, .go-to-bottom-btn, .reading-progress-btn, .mobile-reading-jump"
+  );
+  if (!button) return;
+
+  const behavior = reducedMotion.matches ? "instant" : "smooth";
+  if (button.matches(".back-to-top-btn, .mobile-top-btn")) {
+    window.scrollTo({ top: 0, behavior });
+    return;
+  }
+
+  // The desktop outline's end shortcut targets the last heading.
+  if (!button.matches(".mobile-bottom-btn")) {
+    const headings = document.querySelectorAll(".post-content :is(h1, h2, h3, h4, h5, h6)");
+    const lastHeading = headings[headings.length - 1];
+    if (lastHeading) {
+      lastHeading.scrollIntoView({ block: "start", behavior });
+      return;
+    }
+  }
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+}
+
+function requestUpdate() {
+  if (frame || !mobileUI) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    updateReadingControls();
   });
 }
 
-function syncReaderProgressVisualTop() {
-  const isReaderMode = document.body.dataset.readerMode === 'immersive';
-  const isMobile = window.innerWidth <= 960;
-  if (!isReaderMode || !isMobile) return;
-
-  const rawOffset = window.visualViewport ? window.visualViewport.offsetTop : 0;
-  
-  if (lastReaderProgressVisualTop === null || Math.abs(rawOffset - lastReaderProgressVisualTop) > 0.05) {
-    document.body.style.setProperty('--reader-progress-visual-top', `${rawOffset}px`);
-    lastReaderProgressVisualTop = rawOffset;
-  }
-}
-
-
-
-function onScroll() {
-  if (!ticking) {
-    window.requestAnimationFrame(() => {
-      updateReadingControls();
-      ticking = false;
-    });
-    ticking = true;
-  }
+function setExpanded(expanded: boolean) {
+  mobileUI?.classList.toggle("is-expanded", expanded);
+  if (mobileJumps) mobileJumps.inert = !expanded;
 }
 
 function updateReadingControls() {
-  const isNotePage = document.body.dataset.pageKind !== 'memo' && document.querySelector('.note') !== null;
-  if (!isNotePage) return;
+  if (!mobileUI || !mobileProgress || !mobilePercentage) return;
 
-  const topBar = document.getElementById('mobile-top-bar');
-  const desktopTexts = document.querySelectorAll('[data-desktop-progress-text]');
-  const mobileTexts = document.querySelectorAll('[data-mobile-progress-text]');
-  const backToTopBtns = document.querySelectorAll('.back-to-top-btn, .mobile-top-btn');
-  const goToBottomBtns = document.querySelectorAll('.go-to-bottom-btn, .mobile-bottom-btn, .reading-progress-btn');
-  
-  // Ensure click handlers are attached once per element
-  backToTopBtns.forEach(btn => {
-    const htmlBtn = btn as HTMLElement;
-    if (!htmlBtn.dataset.rcBound) {
-      htmlBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-      htmlBtn.dataset.rcBound = 'true';
-    }
+  const root = document.documentElement;
+  const range = Math.max(0, root.scrollHeight - root.clientHeight);
+  const scrollY = Math.max(0, Math.min(range, window.scrollY));
+  const progress = range > 0 ? (scrollY / range) * 100 : 0;
+  const roundedProgress = Math.round(progress);
+  const progressText = `${roundedProgress}%`;
+
+  desktopPercentages.forEach(element => {
+    if (element.textContent !== progressText) element.textContent = progressText;
   });
-
-  goToBottomBtns.forEach(btn => {
-    const htmlBtn = btn as HTMLElement;
-    if (!htmlBtn.dataset.rcBound) {
-      htmlBtn.addEventListener('click', () => {
-        const headings = document.querySelectorAll('.post-content h1, .post-content h2, .post-content h3, .post-content h4, .post-content h5, .post-content h6');
-        if (headings.length > 0) {
-          const lastHeading = headings[headings.length - 1];
-          if (lastHeading) {
-            lastHeading.scrollIntoView({ block: 'start', behavior: 'smooth' });
-            return;
-          }
-        }
-        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
-      });
-      htmlBtn.dataset.rcBound = 'true';
-    }
-  });
-
-  const currentScrollY = window.scrollY;
-  const SCROLL_THRESHOLD = 80;
-
-  if (currentScrollY <= 0) {
-    document.body.classList.add('is-at-top');
-  } else {
-    document.body.classList.remove('is-at-top');
-  }
-
-  // 1. Calculate reading progress
-  const scrollHeight = document.documentElement.scrollHeight;
-  const innerHeight = window.innerHeight;
-  const scrollRange = scrollHeight - innerHeight;
-  
-  let progress = 0;
-  if (scrollRange > 0) {
-    progress = Math.round((currentScrollY / scrollRange) * 100);
-    progress = Math.max(0, Math.min(100, progress));
-  }
-
-  desktopTexts.forEach(el => el.textContent = `${progress}%`);
-  mobileTexts.forEach(el => el.textContent = `${progress}%`);
-  
-  const progressCircles = document.querySelectorAll('[data-progress-circle]');
-  const CIRCLE_CIRCUMFERENCE = 62.8318;
+  const circumference = 62.8318;
   progressCircles.forEach(circle => {
-    const offset = CIRCLE_CIRCUMFERENCE - (progress / 100) * CIRCLE_CIRCUMFERENCE;
-    (circle as SVGElement).style.strokeDashoffset = offset.toString();
+    circle.style.strokeDashoffset = String(circumference * (1 - roundedProgress / 100));
   });
-  
-  const progressStr = `${progress}%`;
-  document.body.style.setProperty('--reading-progress', progressStr);
 
-  // Collapse mobile reading controls while scrolling down.
-  const isReaderMode = document.body.dataset.readerMode === 'immersive';
-  const isMobile = window.innerWidth <= 960;
-  
-  if (isMobile) {
-    if (!isReaderMode && topBar) {
-      const overlaysOpen = document.body.classList.contains('is-mobile-drawer-open') || 
-                           document.body.classList.contains('is-search-overlay-open') || 
-                           document.body.classList.contains('is-tags-overlay-open');
-      
-      if (overlaysOpen) {
-        if (isHidden) {
-          document.body.classList.remove('mobile-top-bar-hidden');
-          isHidden = false;
-        }
-      } else {
-        if (currentScrollY <= 0) {
-          if (isHidden) {
-            document.body.classList.remove('mobile-top-bar-hidden');
-            isHidden = false;
-          }
-        } else if (currentScrollY > lastScrollY) {
-          document.body.classList.add('is-scrolling-down');
-          document.body.classList.remove('is-scrolling-up');
-          if (currentScrollY > SCROLL_THRESHOLD && !isHidden) {
-            document.body.classList.add('mobile-top-bar-hidden');
-            isHidden = true;
-          }
-        } else if (currentScrollY < lastScrollY) {
-          document.body.classList.add('is-scrolling-up');
-          document.body.classList.remove('is-scrolling-down');
-          if (isHidden) {
-            document.body.classList.remove('mobile-top-bar-hidden');
-            isHidden = false;
-          }
-        }
-      }
-    }
-  } else {
-      if (isHidden) {
-        document.body.classList.remove('mobile-top-bar-hidden');
-        isHidden = false;
-      }
+  if (!mobileViewport.matches || scrollY === 0) {
+    setExpanded(false);
+    lastDirectionY = scrollY;
+  } else if (Math.abs(scrollY - lastDirectionY) >= scrollDirectionThreshold) {
+    // An upward swipe moves the article content up and increases scrollY.
+    setExpanded(scrollY > lastDirectionY);
+    lastDirectionY = scrollY;
   }
 
-  lastScrollY = currentScrollY;
-}
+  mobileProgress.style.setProperty("--mobile-reading-progress", `${progress}%`);
+  if (mobilePercentage.textContent !== progressText) {
+    mobilePercentage.textContent = progressText;
+    mobileProgress.setAttribute("aria-valuenow", String(roundedProgress));
+  }
 
+  const viewport = window.visualViewport;
+  if (viewport && mobileViewport.matches) {
+    const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    mobileUI.style.setProperty("--mobile-reading-viewport-bottom", `${inset}px`);
+  }
+}

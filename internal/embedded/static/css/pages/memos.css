@@ -117,9 +117,12 @@
 }
 @media (max-width: 960px) {
   .memos-body .page-main { padding: 24px 20px 56px; }
+  .memos-feed { outline: none; }
   .memos-aside { display: none; }
-  .memos-filter-toggle { display: grid; place-items: center; flex-shrink: 0; width: 44px; border: 0; border-left: 1px solid var(--color-line); color: var(--color-muted); background: none; cursor: pointer; }
+  .memos-filter-toggle { display: grid; place-items: center; flex-shrink: 0; width: 44px; border: 0; color: var(--color-muted); background: none; cursor: pointer; }
   .memos-filter-toggle .material-symbol { font-size: 1.15rem; }
+  .memo-content.markdown hr { height: 0; }
+  .memo-content.markdown .footnotes { border-top: 0; }
   .memos-filters { max-width: 24rem; margin: 0 auto; font-size: .95rem; }
   .memos-calendar-grid { --memos-date-size: 40px; }
   .memos-calendar-nav button { min-width: 36px; min-height: 36px; }

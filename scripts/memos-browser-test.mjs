@@ -504,6 +504,11 @@ A portrait between paragraphs.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await checkSingleImageLimits();
   assert.equal(await sidebar.isVisible(), false, 'Mobile filters are available through the overlay');
+  assert.equal(await page.locator('.memos-feed').evaluate(feed => getComputedStyle(feed).outlineStyle), 'none');
+  assert.equal(await page.locator('.memos-filter-toggle').evaluate(button => getComputedStyle(button).borderLeftWidth), '0px');
+  assert.equal(await page.locator('.memo-content .footnotes').first().evaluate(footnotes => getComputedStyle(footnotes).borderTopWidth), '0px');
+  assert.deepEqual(await page.locator('.memos-cards > .memo-card').evaluateAll(cards =>
+    cards.map(card => getComputedStyle(card).borderTopWidth)), ['0px', '1px', '1px']);
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await alphaGallery.evaluate(gallery => gallery.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const galleryBox = await alphaGallery.boundingBox();

@@ -80,6 +80,13 @@ async function run() {
     await narrow.locator('#mobile-menu-toggle').click();
     await narrow.locator('.mobile-drawer-nav').waitFor({ state: 'visible' });
     assert.equal(await narrow.locator('.mobile-drawer-nav a:visible').count(), 6);
+    const drawerEdge = await narrow.locator('#mobile-drawer').evaluate(drawer => {
+      const edge = getComputedStyle(drawer, '::before');
+      return [getComputedStyle(drawer).borderLeftWidth, edge.maskImage, edge.backdropFilter];
+    });
+    assert.equal(drawerEdge[0], '0px');
+    assert.match(drawerEdge[1], /linear-gradient/);
+    assert.match(drawerEdge[2], /blur/);
     await narrow.locator('.mobile-drawer-nav a[href="/en_US/notes/"]').click();
     await narrow.waitForURL('**/en_US/notes/');
     await settled(narrow);
@@ -101,6 +108,41 @@ async function run() {
       navBottom: document.querySelector('#mobile-top-bar').getBoundingClientRect().bottom,
     }), fragment);
     assert.ok(headingPosition.headingTop >= headingPosition.navBottom, 'The sticky navigation must leave the heading visible');
+
+    console.log('Checking the mobile bottom progress and separate jump controls...');
+    const progress = narrow.locator('.mobile-reading-progress');
+    const jumps = narrow.locator('.mobile-reading-jumps');
+    const moveTo = ratio => narrow.evaluate(ratio => {
+      const root = document.documentElement;
+      scrollTo({ top: (root.scrollHeight - root.clientHeight) * ratio, behavior: 'instant' });
+    }, ratio);
+    await moveTo(0);
+    await narrow.waitForFunction(() => document.querySelector('.mobile-reading-jumps').inert);
+    assert.equal((await progress.boundingBox()).height, 2);
+    assert.equal(await progress.getAttribute('role'), 'progressbar');
+    await moveTo(0.35);
+    await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').getAttribute('aria-valuenow') === '35');
+    await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').offsetHeight === 28);
+    const percentage = progress.locator('[data-mobile-progress-text]');
+    assert.equal(await percentage.textContent(), '35%');
+    const bar = await progress.boundingBox();
+    const percent = await percentage.boundingBox();
+    const buttons = await jumps.boundingBox();
+    assert.equal(bar.y + bar.height, 844, 'The progress bar hugs the viewport bottom');
+    assert.equal(percent.x + percent.width / 2, bar.x + bar.width / 2);
+    assert.ok(buttons.y + buttons.height < bar.y, 'Both buttons sit entirely above the progress bar');
+    await narrow.locator('#mobile-menu-toggle').click();
+    await progress.waitFor({ state: 'hidden' });
+    await narrow.locator('#mobile-menu-toggle').click();
+    await narrow.locator('.mobile-bottom-btn').click();
+    await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').getAttribute('aria-valuenow') === '100');
+    await moveTo(0.55);
+    await narrow.waitForFunction(() => document.querySelector('.mobile-reading-progress').offsetHeight === 2);
+    assert.equal(await jumps.evaluate(element => element.inert), true);
+    await moveTo(0.65);
+    await narrow.locator('.mobile-top-btn').click();
+    await narrow.waitForFunction(() => window.scrollY === 0 && document.querySelector('.mobile-reading-jumps').inert);
+
     await narrow.goto(`${serverUrl}/about/`);
     const mobileAbout = await narrow.locator('.about-content h1').boundingBox();
     assert.equal(mobileAbout.x, 20, 'About keeps its original mobile inset');
