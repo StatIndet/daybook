@@ -26,6 +26,7 @@ type pageFrontmatter struct {
 	Title   string `yaml:"title"`
 	Date    string `yaml:"date"`
 	Updated string `yaml:"updated"`
+	Update  string `yaml:"update,omitempty"`
 	Summary string `yaml:"summary"`
 	Draft   bool   `yaml:"draft"`
 }
@@ -50,10 +51,15 @@ func ParsePage(sourcePath, text string) (Page, error) {
 		return Page{}, fmt.Errorf("解析 YAML frontmatter: %w", err)
 	}
 
+	updated := strings.TrimSpace(meta.Updated)
+	if updated == "" {
+		updated = strings.TrimSpace(meta.Update)
+	}
+
 	page := Page{
 		Title:         strings.TrimSpace(meta.Title),
 		Date:          strings.TrimSpace(meta.Date),
-		Updated:       strings.TrimSpace(meta.Updated),
+		Updated:       updated,
 		Summary:       strings.TrimSpace(meta.Summary),
 		Draft:         meta.Draft,
 		Body:          body,

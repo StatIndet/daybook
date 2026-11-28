@@ -196,10 +196,14 @@ This project is open-sourced under the [MIT License](LICENSE).
 
 Add `vault/pages/home.md` to your external vault. Its YAML frontmatter and body use the same format as `vault/pages/about.md`. The homepage displays the frontmatter title and optional summary above the Markdown body.
 
+The article footer displays the optional `date` and `updated` properties. `update` is also accepted as an alias for `updated`. With `stats.enabled` and the site's statistics service, the footer also shows views, live readers and likes.
+
 ```markdown
 ---
 title: My Daybook
 summary: A place for notes and ideas.
+date: 2026-11-24
+updated: 2026-11-26
 ---
 
 Welcome to my [notes](/notes/).

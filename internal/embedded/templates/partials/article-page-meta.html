@@ -1,0 +1,26 @@
+{{define "article_page_meta"}}
+{{if or .Date .Updated .Stats}}
+<div class="article-page-meta">
+  {{if or .Date .Updated}}
+  <div class="article-page-dates">
+    {{with .Date}}<time datetime="{{.}}">{{.}}</time>{{end}}
+    {{if and .Date .Updated}}<br>{{end}}
+    {{with .Updated}}<span>updated <time datetime="{{.}}">{{.}}</time></span>{{end}}
+  </div>
+  {{end}}
+  {{if .Stats}}
+  <div class="article-page-engagement">
+    <span class="article-page-stat">
+      <span data-page-views data-path="{{.Path}}">--</span>
+      <span data-page-views-label data-path="{{.Path}}">views</span>
+    </span>
+    <span class="article-page-stat">
+      <span data-page-viewers data-path="{{.Path}}">--</span>
+      <span>viewing</span>
+    </span>
+    {{template "like_button" dict "Lang" .Lang "Path" .Path}}
+  </div>
+  {{end}}
+</div>
+{{end}}
+{{end}}

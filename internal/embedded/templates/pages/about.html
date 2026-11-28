@@ -15,27 +15,7 @@
     <div class="markdown about-markdown post-content">
       {{.HTML}}
     </div>
-    <div class="about-meta">
-      <div class="about-time-group">
-        <time datetime="{{.Date}}">{{.Date}}</time>
-        {{if .Updated}}
-        <br><span class="about-updated">updated <time datetime="{{.Updated}}">{{.Updated}}</time></span>
-        {{end}}
-      </div>
-      {{if .Config.Stats.Enabled}}
-      <div class="about-engagement">
-        <span class="about-meta-group">
-          <span data-page-views data-path="/about/">--</span>
-          <span data-page-views-label data-path="/about/">views</span>
-        </span>
-        <span class="about-meta-group">
-          <span data-page-viewers data-path="/about/">--</span>
-          <span>viewing</span>
-        </span>
-        {{template "like_button" dict "Lang" .Lang "Path" "/about/"}}
-      </div>
-      {{end}}
-    </div>
+    {{template "article_page_meta" dict "Lang" .Lang "Date" .Date "Updated" .Updated "Stats" .Config.Stats.Enabled "Path" "/about/"}}
   </div>
 </section>
 {{end}}

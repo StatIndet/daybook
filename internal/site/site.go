@@ -572,6 +572,7 @@ func Build(options Options) (BuildResult, error) {
 		})
 
 		indexPath := filepath.Join(langPublicDir, "index.html")
+		homeURL := joinURL("/", langPrefix)
 		homePage := homePages.forLanguage(lang)
 		var homeDocument markdown.Document
 		if homePage.SourcePath != "" {
@@ -594,7 +595,7 @@ func Build(options Options) (BuildResult, error) {
 			Lang:        lang,
 			Title:       homePage.Title,
 			Description: homePage.Summary,
-			PageURL:     joinURL("/", langPrefix),
+			PageURL:     homeURL,
 			Alternates:  homeAlternates,
 		}
 
@@ -608,7 +609,11 @@ func Build(options Options) (BuildResult, error) {
 			AlternateURL: joinURL("/", altLangPrefix),
 			Assets:       assets,
 			HasMath:      strings.Contains(homeDocument.HTML, `class="math-`),
+			HasArticle:   homePage.SourcePath != "",
 			Summary:      homePage.Summary,
+			Date:         homePage.Date,
+			Updated:      homePage.Updated,
+			Path:         homeURL,
 			HTML:         template.HTML(homeDocument.HTML),
 			Tags:         tagLinks,
 			SEO:          seo.BuildForHome(homeSEOArgs),
@@ -1061,7 +1066,7 @@ func Build(options Options) (BuildResult, error) {
 			}
 		}
 
-		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: joinURL("/", langPrefix), LastMod: pageLastModified(homePage)})
+		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: homeURL, LastMod: pageLastModified(homePage)})
 
 		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: joinURL("/", langPrefix, "archive")})
 		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: joinURL("/", langPrefix, "about"), LastMod: pageLastModified(aboutPage)})

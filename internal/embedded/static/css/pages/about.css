@@ -40,39 +40,6 @@
   margin-top: 2.2rem;
 }
 
-.about-meta {
-  color: var(--color-muted);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-family: var(--font-cormorant);
-  font-style: italic;
-  font-weight: 600;
-  font-size: clamp(0.95rem, 1.3vw, 1.12rem);
-  gap: 0.6em;
-  line-height: 1;
-  margin: 2.5rem 0 1.5rem;
-}
-
-.about-meta-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.about-engagement {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: .8rem;
-}
-
-.about-time-group {
-  text-align: right;
-  line-height: 1.4;
-}
-
 .golden-spiral {
   /*
    * Golden background timeline (all durations are φ multiples):

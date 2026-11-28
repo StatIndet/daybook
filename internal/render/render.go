@@ -186,7 +186,11 @@ type IndexData struct {
 	AlternateURL string
 	Assets       Assets
 	HasMath      bool
+	HasArticle   bool
 	Summary      string
+	Date         string
+	Updated      string
+	Path         string
 	HTML         template.HTML
 	Tags         []TagLink
 	SEO          seo.SEOData

@@ -43,6 +43,8 @@ try {
   await write('daybook.yaml', 'site:\n  url: https://example.com\ncomment:\n  enabled: true\n  provider: giscus\n  giscus:\n    repo: StatIndet/giscus\n    repoId: R_kgDOU4xqeQ\n    category: Announcements\n    categoryId: DIC_kwDOU4xqec4DG4Zb\nstats:\n  enabled: true\nprofile:\n  author:\n    logoText: Actions Test\n');
   await write('vault/pages/about.md', '---\ntitle: About\ndate: 2026-10-01\nupdated: 2026-10-03\n---\nAbout.');
   await write('vault/pages/about-en.md', '---\ntitle: About\n---\nAbout in English.');
+  await write('vault/pages/home.md', '---\ntitle: Home\ndate: 2026-11-24\nupdate: 2026-11-26\n---\nHome.');
+  await write('vault/pages/home-en.md', '---\ntitle: Home in English\ndate: 2026-11-25\nupdated: 2026-11-27\nupdate: 2026-11-26\n---\nHome in English.');
   await write('vault/notes/bilingual.md', '---\ndate: 2026-10-03\ni18n_key: bilingual\n---\n双语文章。');
   await write('vault/notes/bilingual-en.md', '---\ndate: 2026-10-03\ni18n_key: bilingual\nlang: en_US\n---\nBilingual article.');
   await write('vault/notes/example.md', '---\ndate: 2026-10-03\n---\nAn article with [a short memo](/memos/随记/).');
@@ -351,12 +353,13 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator('.site-nav a[href="/about/"]').click();
   await settled(page, 'about');
-  const aboutLike = page.locator('.about-meta [data-like-path]');
+  const aboutMeta = page.locator('.about-content .article-page-meta');
+  const aboutLike = aboutMeta.locator('[data-like-path]');
   await ready(aboutLike, false, 0);
   assert.equal(await aboutLike.getAttribute('data-like-path'), '/about/');
-  assert.deepEqual(await page.locator('.about-time-group time').allTextContents(), ['2026-10-01', '2026-10-03']);
+  assert.deepEqual(await aboutMeta.locator('time').allTextContents(), ['2026-10-01', '2026-10-03']);
   presenceSocket.send(JSON.stringify({ type: 'presence', path: '/about/', pageViewers: 3, siteViewers: 10 }));
-  await page.waitForFunction(() => document.querySelector('.about-meta [data-page-viewers]')?.textContent === '3');
+  await page.waitForFunction(() => document.querySelector('.about-content [data-page-viewers]')?.textContent === '3');
   await aboutLike.click();
   await ready(aboutLike, true, 1);
   await page.reload();
@@ -367,6 +370,29 @@ try {
     el.style.color = 'var(--color-hover-text)';
     return actual === getComputedStyle(el).color;
   }), 'About translation uses the shared hover highlight');
+
+  const homeMeta = page.locator('.home-page .article-page-meta');
+  const homeLike = homeMeta.locator('[data-like-path]');
+  await page.locator('.persistent-logo').click();
+  await settled(page, 'home');
+  for (const [path, date, updated] of [
+    ['/', '2026-11-24', '2026-11-26'],
+    ['/en_US/', '2026-11-25', '2026-11-27'],
+  ]) {
+    if (path !== '/') await page.goto(base + path);
+    assert.deepEqual(await homeMeta.locator('time').allTextContents(), [date, updated]);
+    assert.equal(await homeLike.getAttribute('data-like-path'), path);
+    assert.equal(await homeMeta.locator('[data-page-views]').getAttribute('data-path'), path);
+    await page.waitForFunction(() => document.querySelector('.home-page [data-page-views]')?.textContent === '1');
+    presenceSocket.send(JSON.stringify({ type: 'presence', path, pageViewers: 4, siteViewers: 10 }));
+    await page.waitForFunction(() => document.querySelector('.home-page [data-page-viewers]')?.textContent === '4');
+    await ready(homeLike, false, 0);
+    await homeLike.click();
+    await ready(homeLike, true, 1);
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert(await homeMeta.evaluate(el => getComputedStyle(el).alignItems === 'flex-end' && el.scrollWidth <= el.clientWidth + 1));
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  }
   assert.deepEqual(errors, []);
   await context.close();
 

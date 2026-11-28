@@ -60,6 +60,7 @@ cat << 'HOME' > "$VAULT_DIR/vault/pages/home.md"
 title: "Smoke Test Home"
 summary: "A homepage written in Markdown."
 date: "2026-11-24"
+update: "2026-11-26"
 ---
 
 Read the **smoke fixture** at [[notes/smoke-test]].
@@ -149,9 +150,12 @@ if (!home.includes('<title>Smoke Test Home</title>') ||
     !homeArticle.includes('<h1>Smoke Test Home</h1>') ||
     !homeArticle.includes('<p class="home-summary">A homepage written in Markdown.</p>') ||
     !homeArticle.includes('<strong>smoke fixture</strong>') || !homeArticle.includes('href="/notes/smoke-test/"') ||
-    /bilingual-toggle|<time/.test(homeArticle) ||
+    !homeArticle.includes('<time datetime="2026-11-24">2026-11-24</time>') ||
+    !homeArticle.includes('<time datetime="2026-11-26">2026-11-26</time>') ||
+    /bilingual-toggle|data-page-views|data-like-path/.test(homeArticle) ||
     !homeEnglish.includes('<title>English Smoke Test Home</title>') ||
-    !homeEnglish.includes('An English homepage.') || existsSync('public/github-profile.json')) {
+    !homeEnglish.includes('An English homepage.') || homeEnglish.includes('article-page-meta') ||
+    existsSync('public/github-profile.json')) {
   throw new Error('The generated homepages must come from the vault Markdown files');
 }
 for (const asset of [
