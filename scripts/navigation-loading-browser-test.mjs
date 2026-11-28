@@ -55,8 +55,10 @@ async function hold(page, path, action = 'continue', type = 'fetch') {
 }
 
 try {
-  console.log('Navigation loading: native progress, cancellation, history, failures');
+  console.log('Navigation loading: desktop label, native progress, cancellation, history and failures');
   const page = await createPage();
+  const desktopLogo = page.locator('[data-navigation-logo]');
+  const desktopLogoText = await desktopLogo.textContent();
   const article = await page.locator('[data-note-card] a[data-title-transition-key]').first().getAttribute('href');
   assert(article, 'Smoke vault has an article');
   let gate = await hold(page, article);
@@ -67,10 +69,14 @@ try {
   assert.equal(await page.title(), oldTitle, 'Old page stays readable during the request');
   assert.equal(await page.locator('[data-daybook-page]').getAttribute('aria-busy'), 'true');
   assert.equal(await page.locator('a').first().evaluate(el => getComputedStyle(el).cursor), 'progress');
+  await desktopLogo.locator('.text-roll-new').first().waitFor({ state: 'attached' });
+  assert.equal((await desktopLogo.locator('.text-roll-new').allTextContents()).join(''), 'Loading...');
+  await page.waitForFunction(() => document.querySelector('[data-navigation-logo]').textContent === 'Loading...');
   gate.release();
   await arrived(page, article);
   await busy(page, false);
   assert.equal(await page.locator('[aria-busy="true"]').count(), 0);
+  await page.waitForFunction(text => document.querySelector('[data-navigation-logo]').textContent === text, desktopLogoText);
   await gate.remove();
 
   gate = await hold(page, '/notes/');
@@ -184,7 +190,7 @@ try {
   await mobile.evaluate(() => document.body.classList.add('mobile-top-bar-hidden'));
   await navigate(mobile, article);
   await busy(mobile);
-  await mobile.waitForFunction(() => document.querySelector('[data-navigation-logo]').textContent === 'Waiting...');
+  await mobile.waitForFunction(() => document.querySelector('[data-navigation-logo]').textContent === 'Loading...');
   assert.equal((await mobile.locator('.navigation-progress').boundingBox()).height, 2);
   const busyMenu = await mobile.locator('#mobile-menu-toggle').boundingBox();
   assert.equal(busyMenu.x, menu.x, 'Label replacement does not shift the menu');
@@ -221,7 +227,7 @@ try {
   await navigate(mobile, '/notes/');
   await busy(mobile);
   assert.equal(await mobile.locator('.persistent-logo-container').evaluate(el => getComputedStyle(el).display), 'block', 'Immersive reading still exposes loading feedback');
-  // Finish while Waiting... is still entering, then begin another request.
+  // Finish while the loading label is still entering, then begin another request.
   gate.release();
   await arrived(mobile, '/notes/');
   await gate.remove();
@@ -230,8 +236,8 @@ try {
   await busy(mobile);
   // The configured logo can be longer than Daybook; its stagger determines
   // the duration, so do not assume a fixed 850ms completion time.
-  await mobile.waitForFunction(() => document.querySelector('[data-navigation-logo]').textContent === 'Waiting...');
-  assert.equal(await mobile.locator('[data-navigation-logo]').textContent(), 'Waiting...', 'Old text timers cannot restore the logo during a new wait');
+  await mobile.waitForFunction(() => document.querySelector('[data-navigation-logo]').textContent === 'Loading...');
+  assert.equal(await mobile.locator('[data-navigation-logo]').textContent(), 'Loading...', 'Old text timers cannot restore the logo during a new wait');
   gate.release();
   await arrived(mobile, article);
   await mobile.waitForFunction(text => document.querySelector('[data-navigation-logo]').textContent === text, originalLogo);

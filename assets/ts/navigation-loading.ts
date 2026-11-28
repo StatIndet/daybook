@@ -1,11 +1,12 @@
 import { animateTextChange, reducedMotion } from './text-roll';
 
+const loadingLabel = 'Loading...';
+
 /** Owns presentation only. The router owns request cancellation and identity. */
 export class NavigationLoading {
   private id = 0;
   private timer = 0;
   private visible = false;
-  private mobile = matchMedia('(max-width: 960px)');
   private motion = matchMedia('(prefers-reduced-motion: reduce)');
   private logo = document.querySelector<HTMLElement>('[data-navigation-logo]');
   private logoText = this.logo?.textContent ?? '';
@@ -13,7 +14,6 @@ export class NavigationLoading {
   private status = document.getElementById('navigation-status');
 
   constructor() {
-    this.mobile.addEventListener('change', () => this.syncLogo(true));
     this.motion.addEventListener('change', () => this.syncLogo(true));
     // BFCache restores must not revive a stale pending indicator.
     window.addEventListener('pagehide', () => this.finish(this.id, true));
@@ -49,7 +49,7 @@ export class NavigationLoading {
 
   private syncLogo(immediate = false) {
     if (!this.logo) return;
-    const waiting = this.visible && this.mobile.matches;
+    const waiting = this.visible;
     if (waiting === this.logoWaiting && !immediate) return;
     this.logoWaiting = waiting;
     // Measure both labels without moving the menu.
@@ -60,13 +60,12 @@ export class NavigationLoading {
       this.logo.parentElement?.append(measure);
       measure.textContent = this.logoText;
       const original = measure.getBoundingClientRect().width;
-      measure.textContent = 'Waiting...';
+      measure.textContent = loadingLabel;
       this.logo.style.minWidth = `${Math.ceil(Math.max(original, measure.getBoundingClientRect().width))}px`;
       measure.remove();
     }
-    animateTextChange(this.logo, waiting ? 'Waiting...' : this.logoText, immediate || reducedMotion(), () => {
+    animateTextChange(this.logo, waiting ? loadingLabel : this.logoText, immediate || reducedMotion(), () => {
       if (!this.logoWaiting) this.logo?.style.removeProperty('min-width');
     });
-    if (!this.mobile.matches) this.logo.style.removeProperty('min-width');
   }
 }
