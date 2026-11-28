@@ -228,6 +228,15 @@ A portrait between paragraphs.
   console.log('Checking combined desktop search and memo highlights...');
   assert.equal(await page.locator('[data-memos-page] input[type="search"]').count(), 0, 'Memos uses the site search input');
   const feed = page.locator('.memos-feed');
+  const activeFilters = page.locator('[data-memos-active]');
+  const filtersAboveFeed = () => activeFilters.evaluate(row => {
+    const feed = row.nextElementSibling;
+    if (!feed?.matches('.memos-feed')) return false;
+    const rowBounds = row.getBoundingClientRect();
+    const feedBounds = feed.getBoundingClientRect();
+    return rowBounds.height > 0 && rowBounds.bottom < feedBounds.top &&
+      rowBounds.left === feedBounds.left && rowBounds.right === feedBounds.right;
+  });
   const alphaCard = page.locator(`[data-memo-url="${alpha}"]`);
   const feedCards = feed.locator('[data-memo-card]');
   const actions = alphaCard.locator('.memo-actions');
@@ -321,8 +330,12 @@ A portrait between paragraphs.
   await visibleCards(page, [beta, alpha]);
   await sidebar.locator('[data-memo-tag="reading"]').click();
   await visibleCards(page, [alpha]);
-  await page.locator('[data-memos-reset]').click();
+  assert(await filtersAboveFeed(), 'Desktop active filters sit above and outside the feed outline');
+  assert.equal(await activeFilters.locator('[data-memos-active-label]').textContent(), '#reading / 2026-10-02');
+  assert.equal(await page.locator('.memos-sidebar [data-memos-active]').count(), 0);
+  await activeFilters.locator('[data-memos-reset]').click();
   await visibleCards(page, [beta, alpha, gamma]);
+  assert(await activeFilters.isHidden(), 'Reset hides the filter summary');
   assert.equal(await sidebar.locator('button[aria-pressed="true"]').count(), 0, 'Reset clears both calendar and tag state');
   await sidebar.locator('[data-memos-month="-1"]').click();
   assert.deepEqual(await calendarGrid.locator('.memos-outside-month').allTextContents(), ['30', '31', '1', '2', '3']);
@@ -525,6 +538,8 @@ A portrait between paragraphs.
   assert.equal(await page.locator('#mobile-overlay-container').getAttribute('aria-hidden'), 'true');
   assert.equal(await opener.getAttribute('aria-expanded'), 'false');
   await visibleCards(page, [beta]);
+  assert(await filtersAboveFeed(), 'Mobile active filters sit above and outside the feed outline');
+  assert.equal(await activeFilters.locator('[data-memos-active-label]').textContent(), '#walking');
   await opener.click();
   assert.equal(await overlay.locator('[data-memo-tag="walking"]').getAttribute('aria-pressed'), 'true', 'Reopening preserves the selected filter');
   await overlay.locator('[data-overlay-close]').click();

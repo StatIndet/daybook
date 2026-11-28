@@ -7,8 +7,10 @@
   max-width: var(--notes-content-width);
   margin: 0 auto;
 }
-.memos-feed {
+.memos-main {
   min-width: 0;
+}
+.memos-feed {
   border-radius: 20px;
   outline: 1px solid var(--color-line);
   outline-offset: -1px;
@@ -18,7 +20,7 @@
 .memos-header h1 { font-family: var(--font-serif); font-size: var(--note-title-size); line-height: 1.2; margin: 0; }
 .memos-count { color: var(--color-muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
 .memos-filter-toggle { display: none; }
-.memos-active-filters { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px var(--memo-gutter); border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: .85rem; }
+.memos-active-filters { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-block-end: 8px; padding: 4px var(--memo-gutter); color: var(--color-muted); font-size: .85rem; }
 .memos-active-filters [data-memos-active-label] { min-width: 0; overflow-wrap: anywhere; }
 .memos-active-filters button { flex-shrink: 0; }
 .memos-active-filters button, .memos-all-dates { border: 0; padding: 4px 0; background: none; color: var(--color-accent); font: inherit; cursor: pointer; }
@@ -106,13 +108,12 @@
   }
   .memos-header { display: block; min-height: 0; }
   .memos-heading { padding: 4px 16px 0; }
-  .memos-sidebar .memos-active-filters { padding: 12px 16px 0; border: 0; }
   .memos-aside { margin-block-start: 24px; }
   .memos-filter-tags { display: grid; gap: 2px; padding: 4px 16px 12px; font-size: inherit; }
   .memos-filter-tags button { justify-content: space-between; text-align: start; }
   .memos-filter-tags button span { overflow-wrap: anywhere; }
   .memos-filter-tags small { flex-shrink: 0; font-variant-numeric: tabular-nums; }
-  .memos-feed, .memo-detail-page { grid-column: 2; }
+  .memos-main, .memo-detail-page { grid-column: 2; }
 }
 @media (max-width: 960px) {
   .memos-body .page-main { padding: 24px 20px 56px; }
