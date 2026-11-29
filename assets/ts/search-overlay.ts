@@ -159,7 +159,7 @@ document.addEventListener("click", event => {
     if (open) void renderSearch();
   } else if (target.closest('[data-mobile-overlay-target="search"]')) {
     void renderSearch();
-  } else if (target.closest('[data-mobile-overlay-target="tags"]')) {
+  } else if (target.closest('[data-mobile-overlay-target="tags"], [data-mobile-overlay-target="memo-filters"]')) {
     setDesktopSearch(false);
   }
 });

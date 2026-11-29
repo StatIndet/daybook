@@ -271,7 +271,7 @@ func Build(options Options) (BuildResult, error) {
 		var graphLinks []graph.InputLink
 		var graphDocuments []graph.SearchDocument
 
-		tagLinks := collectTagLinksForLang(groups, lang, tagRegistry)
+		tagLinks := collectTagLinksForLang(noteGroups, lang, tagRegistry)
 
 		for _, group := range groups {
 			for _, note := range group.PublishedVersions() {
@@ -773,7 +773,7 @@ func Build(options Options) (BuildResult, error) {
 			PageKind: "memos", BodyClass: "memos-body page-body", Lang: lang,
 			AlternateURL: joinURL("/", altLangPrefix, "memos"), Assets: assets,
 			HasMath: memosHaveMath, Memos: memoCards,
-			Tags: collectTagLinksForLang(memoGroups, lang, tagRegistry),
+			Tags: tagLinks,
 			SEO: seo.BuildForCollection(seo.BuilderArgs{
 				Config: options.Config, Lang: lang, Title: i18n.T(lang, "nav.memos"),
 				Description: i18n.T(lang, "seo.memos.description"), PageURL: memosURL,
@@ -823,7 +823,7 @@ func Build(options Options) (BuildResult, error) {
 			Assets:       assets,
 			Total:        len(archiveNotes),
 			Rows:         bootstrapRows,
-			Tags:         collectTagLinksForLang(noteGroups, lang, tagRegistry),
+			Tags:         tagLinks,
 			SEO:          seo.BuildForCollection(archiveSEOArgs),
 		}
 		startPage(archivePath)
@@ -954,7 +954,7 @@ func Build(options Options) (BuildResult, error) {
 		for _, tagLink := range tagLinks {
 			var tagNotes []render.NoteLink
 
-			for _, n := range noteLinks {
+			for _, n := range archiveNotes {
 				for _, displayTag := range n.Tags {
 					if displayTag == tagLink.Name {
 						tagNotes = append(tagNotes, n)

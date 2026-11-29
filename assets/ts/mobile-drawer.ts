@@ -1,4 +1,8 @@
 (function () {
+  const overlayTargets = ["tags", "memo-filters", "search"];
+  const overlayClass = (target: string) => `is-${target}-overlay-open`;
+  const overlayClasses = overlayTargets.map(overlayClass);
+  const activeOverlay = () => overlayTargets.find(target => document.body.classList.contains(overlayClass(target)));
   let overlayOpener: HTMLElement | null = null;
   function getDrawerToggle() {
     return document.getElementById("mobile-menu-toggle");
@@ -18,18 +22,20 @@
 
   function updateScrollLock() {
     var isDrawerOpen = document.body.classList.contains("is-mobile-drawer-open");
-    var isTagsOpen = document.body.classList.contains("is-tags-overlay-open");
-    var isSearchOpen = document.body.classList.contains("is-search-overlay-open");
-    
+    const target = activeOverlay();
+
     const overlay = document.getElementById("mobile-overlay-container");
-    overlay?.setAttribute("aria-hidden", String(!isTagsOpen && !isSearchOpen));
+    overlay?.setAttribute("aria-hidden", String(!target));
+    overlay?.querySelectorAll<HTMLElement>("[data-overlay-panel]").forEach(panel => {
+      panel.inert = panel.dataset.overlayPanel !== target;
+    });
     document.querySelectorAll<HTMLElement>("[data-mobile-overlay-target]").forEach(button => {
-      button.setAttribute("aria-expanded", String(button.dataset.mobileOverlayTarget === "tags" ? isTagsOpen : isSearchOpen));
+      button.setAttribute("aria-expanded", String(button.dataset.mobileOverlayTarget === target));
     });
     const main = document.querySelector<HTMLElement>(".page-frame main");
-    if (main) main.inert = isTagsOpen && (window.matchMedia("(min-width: 961px)").matches || document.body.dataset.pageKind === "memos");
+    if (main) main.inert = target === "memo-filters" || (target === "tags" && (window.matchMedia("(min-width: 961px)").matches || document.body.dataset.pageKind === "memos"));
 
-    if (isDrawerOpen || isTagsOpen || isSearchOpen) {
+    if (isDrawerOpen || target) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";
@@ -55,18 +61,18 @@
   }
 
   function openOverlay(overlayTarget: string) {
-    var overlayClass = "is-" + overlayTarget + "-overlay-open";
-    
-    document.body.classList.remove("is-tags-overlay-open", "is-search-overlay-open");
-    document.body.classList.add(overlayClass);
+    const panel = document.getElementById(`mobile-${overlayTarget}-overlay`);
+    if (!panel) return;
+    document.body.classList.remove(...overlayClasses);
+    document.body.classList.add(overlayClass(overlayTarget));
     updateScrollLock();
 
-    if (overlayTarget === "tags") {
+    if (overlayTarget !== "search") {
       // Reduced-motion CSS gives even visibility a 1ms transition. The first
       // frame can still be hidden, so focus only after the sheet is visible.
       const focusVisibleSheet = () => {
-        if (!document.body.classList.contains("is-tags-overlay-open")) return;
-        const close = document.querySelector<HTMLElement>("#mobile-tags-overlay [data-overlay-close]");
+        if (!panel.isConnected || activeOverlay() !== overlayTarget) return;
+        const close = panel.querySelector<HTMLElement>("[data-overlay-close]");
         if (!close) return;
         if (getComputedStyle(close).visibility !== "visible") {
           requestAnimationFrame(focusVisibleSheet);
@@ -87,7 +93,7 @@
   }
 
   function closeOverlays() {
-    document.body.classList.remove("is-tags-overlay-open", "is-search-overlay-open");
+    document.body.classList.remove(...overlayClasses);
     updateScrollLock();
     if (overlayOpener?.isConnected) {
       const returnTarget = document.body.dataset.pageKind === "memos" && overlayOpener.closest("#mobile-drawer") && !document.body.classList.contains("is-mobile-drawer-open") ? getDrawerToggle() : overlayOpener;
@@ -97,8 +103,9 @@
   }
 
   document.addEventListener("keydown", function (event: KeyboardEvent) {
-    if (event.key === "Tab" && document.body.dataset.pageKind === "memos" && document.body.classList.contains("is-tags-overlay-open")) {
-      const panel = document.getElementById("mobile-tags-overlay");
+    const target = activeOverlay();
+    if (event.key === "Tab" && document.body.dataset.pageKind === "memos" && (target === "tags" || target === "memo-filters")) {
+      const panel = document.getElementById(`mobile-${target}-overlay`);
       const controls = Array.from(panel?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]') || []).filter(el => el.getClientRects().length > 0);
       const first = controls[0];
       const last = controls[controls.length - 1];
@@ -110,7 +117,7 @@
     }
     if (event.key !== "Escape") return;
     
-    if (document.body.classList.contains("is-tags-overlay-open") || document.body.classList.contains("is-search-overlay-open")) {
+    if (target) {
       closeOverlays();
       return;
     }
@@ -152,7 +159,7 @@
       }
       var target = overlayBtn.dataset.mobileOverlayTarget;
       if (!target) return;
-      if (document.body.classList.contains("is-" + target + "-overlay-open")) {
+      if (activeOverlay() === target) {
         closeOverlays();
         return;
       }
@@ -202,7 +209,7 @@
   });
 
   window.addEventListener("resize", () => {
-    if (document.body.classList.contains("is-tags-overlay-open") || document.body.classList.contains("is-search-overlay-open")) {
+    if (activeOverlay()) {
       updateScrollLock();
     }
   });

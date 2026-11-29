@@ -57,7 +57,7 @@ const reference = '/notes/reference/';
 try {
   await write('daybook.yaml', 'site:\n  url: https://example.com\ngithub:\n  username: ""\nprofile:\n  author:\n    logoText: Memos Test\nstats:\n  enabled: true\ncomment:\n  enabled: true\n  provider: giscus\n  giscus:\n    repo: Test/comments\n    repoId: R_test\n    category: Announcements\n    categoryId: DIC_test\n');
   await write('vault/pages/about.md', '---\ntitle: About\n---\nMemos browser fixture.\n');
-  await write('vault/notes/reference.md', '---\ndate: 2026-10-01\n---\nA reference note linking to [[memos/alpha-record]].\n\nThe sharedsignal appears in the article body.\n');
+  await write('vault/notes/reference.md', '---\ndate: 2026-10-01\ntags: [notebook, shared]\n---\nA reference note linking to [[memos/alpha-record]].\n\nThe sharedsignal appears in the article body.\n');
   await write('vault/memos/alpha-record.md', `---
 date: 2026-10-02T18:30:00+08:00
 updated: 2026-10-03T10:15:00+08:00
@@ -498,7 +498,17 @@ A portrait between paragraphs.
   await page.waitForFunction(() => document.querySelector('[data-memo-url="/memos/gamma-record/"] [data-memo-views]')?.textContent === '42');
   assert.equal(await page.locator(`[data-memo-url="${gamma}"] [data-comment-count]`).textContent(), '—', 'Failed comment counts stay unknown');
 
-  console.log('Checking mobile shared overlay focus, close controls and filter state...');
+  const navOrder = ['/graph/', '/memos/', '/about/'];
+  for (const selector of ['.site-nav .nav-link', '.mobile-drawer-nav .drawer-nav-link']) {
+    assert.deepEqual(await page.locator(selector).evaluateAll(links => links.slice(-3).map(link => link.getAttribute('href'))), navOrder);
+  }
+  const globalTags = page.locator('#mobile-tags-overlay');
+  await page.locator('.site-tools [data-mobile-overlay-target="tags"]').click();
+  await globalTags.waitFor({ state: 'visible' });
+  assert.deepEqual(await globalTags.locator('[data-mobile-tag]').evaluateAll(links => links.map(link => link.dataset.mobileTag)), ['notebook', 'shared']);
+  await globalTags.locator('[data-overlay-close]').click();
+
+  console.log('Checking mobile note tags and independent memo filters...');
   await page.setViewportSize({ width: 390, height: 844 });
   // Let the responsive grid and its container-query units settle after resize.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -525,12 +535,22 @@ A portrait between paragraphs.
   await page.waitForFunction(() => document.querySelector('[data-memo-url="/memos/alpha-record/"] .md-gallery').scrollLeft > 50, null, { timeout: 4000 });
   assert.equal(new URL(page.url()).pathname, '/memos/', 'Swiping the carousel stays on the feed');
   const opener = page.locator('.memos-filter-toggle');
-  const overlay = page.locator('#mobile-tags-overlay');
+  const overlay = page.locator('#mobile-memo-filters-overlay');
+  await page.locator('#mobile-menu-toggle').click();
+  await page.locator('#drawer-tags-btn').click();
+  await globalTags.waitFor({ state: 'visible' });
+  assert.equal(await opener.getAttribute('aria-expanded'), 'false');
+  assert.equal(await overlay.isVisible(), false);
+  await globalTags.locator('[data-mobile-tag="shared"]').click();
+  await settled(page, 'tag');
+  assert.deepEqual(await page.locator('.notes-list .notes-month .notes-item-title a').evaluateAll(links => links.map(link => link.getAttribute('href'))), [reference]);
+  await page.goBack();
+  await settled(page, 'memos');
   await opener.click();
-  await page.waitForFunction(() => document.body.classList.contains('is-tags-overlay-open'));
+  await page.waitForFunction(() => document.body.classList.contains('is-memo-filters-overlay-open'));
   assert.equal(await page.locator('#mobile-overlay-container').getAttribute('aria-hidden'), 'false');
   assert.equal(await opener.getAttribute('aria-expanded'), 'true');
-  await page.waitForFunction(() => document.activeElement === document.querySelector('#mobile-tags-overlay [data-overlay-close]'), null, { timeout: 2000 });
+  await page.waitForFunction(() => document.activeElement === document.querySelector('#mobile-memo-filters-overlay [data-overlay-close]'), null, { timeout: 2000 });
   assert(await page.locator('.page-frame main').evaluate(element => element.inert), 'An open mobile memo overlay makes background content inert');
   await page.keyboard.press('Shift+Tab');
   assert(await overlay.evaluate(element => element.contains(document.activeElement) && document.activeElement !== element.querySelector('[data-overlay-close]')), 'Reverse Tab wraps to the last overlay control');
@@ -538,7 +558,7 @@ A portrait between paragraphs.
   assert(await overlay.locator('[data-overlay-close]').evaluate(element => document.activeElement === element), 'Tab wraps back to the first overlay control');
   await overlay.locator('[data-memo-tag="walking"]').click();
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.body.classList.contains('is-tags-overlay-open'));
+  await page.waitForFunction(() => !document.body.classList.contains('is-memo-filters-overlay-open'));
   assert(await opener.evaluate(element => document.activeElement === element), 'Escape returns focus to the opener');
   assert.equal(await page.locator('#mobile-overlay-container').getAttribute('aria-hidden'), 'true');
   assert.equal(await opener.getAttribute('aria-expanded'), 'false');
@@ -548,7 +568,7 @@ A portrait between paragraphs.
   await opener.click();
   assert.equal(await overlay.locator('[data-memo-tag="walking"]').getAttribute('aria-pressed'), 'true', 'Reopening preserves the selected filter');
   await overlay.locator('[data-overlay-close]').click();
-  await page.waitForFunction(() => !document.body.classList.contains('is-tags-overlay-open'));
+  await page.waitForFunction(() => !document.body.classList.contains('is-memo-filters-overlay-open'));
   assert(await opener.evaluate(element => document.activeElement === element), 'The close button restores opener focus');
   assert.equal(await page.evaluate(() => document.body.style.overflow), '', 'Closing unlocks page scrolling');
   await page.locator('[data-memos-reset]').click();

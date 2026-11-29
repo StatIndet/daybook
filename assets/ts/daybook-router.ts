@@ -210,6 +210,7 @@ interface DaybookTransitionFinishedDetail {
     document.body.classList.remove("is-mobile-drawer-open");
     document.body.classList.remove("is-search-overlay-open");
     document.body.classList.remove("is-tags-overlay-open");
+    document.body.classList.remove("is-memo-filters-overlay-open");
     document.body.classList.remove("is-media-overlay-open");
     document.body.classList.remove("is-mobile-scroll-locked");
     document.getElementById("daybook-media-manager")?.classList.remove("is-mobile-active");

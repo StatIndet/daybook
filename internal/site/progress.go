@@ -72,7 +72,10 @@ func pageCount(groups []*content.ArticleGroup, langs []string, tags *content.Tag
 	tagCounts := make(map[string]int)
 	for _, group := range groups {
 		for _, note := range group.PublishedVersions() {
-			if note.Section != "memos" && !note.Pinned {
+			if note.Section == "memos" {
+				continue
+			}
+			if !note.Pinned {
 				regular++
 			}
 			seen := make(map[string]bool)
@@ -98,8 +101,8 @@ func pageCount(groups []*content.ArticleGroup, langs []string, tags *content.Tag
 				}
 			}
 		}
-		for _, tag := range collectTagLinksForLang(groups, lang, tags) {
-			total += max(1, (tagCounts[tag.Name]+PageSize-1)/PageSize) + 1
+		for _, count := range tagCounts {
+			total += max(1, (count+PageSize-1)/PageSize) + 1
 		}
 	}
 	return total
