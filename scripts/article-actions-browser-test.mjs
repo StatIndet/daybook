@@ -364,12 +364,8 @@ try {
   await ready(aboutLike, true, 1);
   await page.reload();
   await ready(aboutLike, true, 1);
-  await page.locator('.about-content .bilingual-toggle-btn').hover();
-  assert(await page.locator('.about-content .bilingual-toggle-btn').evaluate(el => {
-    const actual = getComputedStyle(el).color;
-    el.style.color = 'var(--color-hover-text)';
-    return actual === getComputedStyle(el).color;
-  }), 'About translation uses the shared hover highlight');
+  assert.equal(await page.locator('.about-content .bilingual-toggle-btn').count(), 0,
+    'The About title has no translation button');
 
   const homeMeta = page.locator('.home-page .article-page-meta');
   const homeLike = homeMeta.locator('[data-like-path]');
