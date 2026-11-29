@@ -164,10 +164,10 @@ func TestSocialHeadIncludesGeneratedImageMetadata(t *testing.T) {
 }
 
 func TestSocialHeadDoesNotGiveHomeAvatarCardDimensions(t *testing.T) {
-	data := seo.BuildForHome(seo.BuilderArgs{Config: socialConfig(), Lang: "zh_CN", Title: "首页", Image: "https://example.com/avatar.jpg"})
+	data := seo.BuildForHome(seo.BuilderArgs{Config: socialConfig(), Lang: "zh_CN", Image: "https://example.com/avatar.jpg"})
 	head := renderSocialHead(t, data, "home")
-	if !strings.Contains(head, `property="og:title" content="首页"`) || !strings.Contains(head, `name="twitter:title" content="首页"`) {
-		t.Fatal("home must retain its existing title")
+	if !strings.Contains(head, `property="og:title" content="首页 | Daybook"`) || !strings.Contains(head, `name="twitter:title" content="首页 | Daybook"`) {
+		t.Fatal("home social titles must use the localized page label and site name")
 	}
 	for _, property := range []string{"og:image:width", "og:image:height", "og:image:type"} {
 		if strings.Contains(head, property) {

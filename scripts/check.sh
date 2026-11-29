@@ -69,6 +69,7 @@ HOME
 cat << 'HOME' > "$VAULT_DIR/vault/pages/home-en.md"
 ---
 title: "English Smoke Test Home"
+summary: "An English homepage summary."
 ---
 
 An English homepage.
@@ -145,15 +146,24 @@ const manifest = JSON.parse(readFileSync('public/assets-manifest.json', 'utf8'))
 const home = readFileSync('public/index.html', 'utf8');
 const homeEnglish = readFileSync('public/en_US/index.html', 'utf8');
 const homeArticle = home.match(/<article class="home-page">([\s\S]*?)<\/article>/)?.[1] || '';
-if (!home.includes('<title>Smoke Test Home</title>') ||
-    !home.includes('name="description" content="A homepage written in Markdown."') ||
-    !homeArticle.includes('<h1>Smoke Test Home</h1>') ||
+for (const [html, title, summary] of [
+  [home, '首页 | Smoke Test Vault', 'A homepage written in Markdown.'],
+  [homeEnglish, 'Home | Smoke Test Vault', 'An English homepage summary.'],
+]) {
+  if (!html.includes(`<title>${title}</title>`) ||
+      !html.includes(`name="description" content="${summary}"`) ||
+      !html.includes(`property="og:description" content="${summary}"`) ||
+      !html.includes(`name="twitter:description" content="${summary}"`)) {
+    throw new Error(`Homepage metadata does not match the language and article summary: ${title}`);
+  }
+}
+if (!homeArticle.includes('<h1>Smoke Test Home</h1>') ||
     !homeArticle.includes('<p class="home-summary">A homepage written in Markdown.</p>') ||
     !homeArticle.includes('<strong>smoke fixture</strong>') || !homeArticle.includes('href="/notes/smoke-test/"') ||
     !homeArticle.includes('<time datetime="2026-11-24">2026-11-24</time>') ||
     !homeArticle.includes('<time datetime="2026-11-26">2026-11-26</time>') ||
     /bilingual-toggle|data-page-views|data-like-path/.test(homeArticle) ||
-    !homeEnglish.includes('<title>English Smoke Test Home</title>') ||
+    !homeEnglish.includes('<h1>English Smoke Test Home</h1>') ||
     !homeEnglish.includes('An English homepage.') || homeEnglish.includes('article-page-meta') ||
     existsSync('public/github-profile.json')) {
   throw new Error('The generated homepages must come from the vault Markdown files');

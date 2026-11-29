@@ -19,8 +19,8 @@ func TestSEOBuilder(t *testing.T) {
 	}
 
 	data := seo.BuildForHome(argsZH)
-	if data.Title != "中文首页完整标题" {
-		t.Errorf("expected Title to be '中文首页完整标题', got '%s'", data.Title)
+	if data.Title != "首页 | My Blog" {
+		t.Errorf("expected Title to be '首页 | My Blog', got '%s'", data.Title)
 	}
 	if data.SiteName != "My Blog" {
 		t.Errorf("expected SiteName to be 'My Blog', got '%s'", data.SiteName)
@@ -32,8 +32,8 @@ func TestSEOBuilder(t *testing.T) {
 		Title:  "English Full Home Title",
 	}
 	data = seo.BuildForHome(argsEN)
-	if data.Title != "English Full Home Title" {
-		t.Errorf("expected Title to be 'English Full Home Title', got '%s'", data.Title)
+	if data.Title != "Home | My Blog" {
+		t.Errorf("expected Title to be 'Home | My Blog', got '%s'", data.Title)
 	}
 	if data.SiteName != "My Blog" {
 		t.Errorf("expected SiteName to be 'My Blog', got '%s'", data.SiteName)

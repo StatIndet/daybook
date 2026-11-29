@@ -593,7 +593,6 @@ func Build(options Options) (BuildResult, error) {
 		homeSEOArgs := seo.BuilderArgs{
 			Config:      options.Config,
 			Lang:        lang,
-			Title:       homePage.Title,
 			Description: homePage.Summary,
 			PageURL:     homeURL,
 			Alternates:  homeAlternates,

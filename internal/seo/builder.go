@@ -100,6 +100,7 @@ func imageURL(cfg config.Config, image string) string {
 
 func BuildForHome(args BuilderArgs) SEOData {
 	siteName := args.Config.GetSiteName(args.Lang)
+	title := i18n.T(args.Lang, "nav.home") + " | " + siteName
 	for i := range args.Alternates {
 		args.Alternates[i].URL = absURL(args.Config, args.Alternates[i].URL)
 	}
@@ -119,7 +120,7 @@ func BuildForHome(args BuilderArgs) SEOData {
 			Type:        "WebSite",
 			ID:          url + "#website",
 			URL:         url,
-			Name:        args.Title,
+			Name:        title,
 			Description: desc,
 			Author: &Person{
 				ID: absURL(args.Config, "/#person"),
@@ -134,7 +135,7 @@ func BuildForHome(args BuilderArgs) SEOData {
 	}
 
 	return SEOData{
-		Title:        args.Title,
+		Title:        title,
 		Description:  desc,
 		CanonicalURL: url,
 		PageURL:      url,
