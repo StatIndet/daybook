@@ -17,7 +17,7 @@ func socialConfig() config.Config {
 	return config.Config{
 		Site: config.SiteConfig{URL: "https://example.com/"},
 		Profile: config.ProfileConfig{Author: config.AuthorConfig{
-			Name: "史帙", NameEn: "Shizhi", LogoText: "Daybook",
+			Name: "史帙", LogoText: "Daybook",
 		}},
 	}
 }
@@ -62,10 +62,10 @@ func TestPostImagesUseAbsoluteURLs(t *testing.T) {
 
 func TestMemoSocialMetadataUsesPostSemantics(t *testing.T) {
 	for _, tc := range []struct {
-		lang, prefix, author, collection string
+		lang, prefix, collection string
 	}{
-		{"zh_CN", "", "史帙", "随记"},
-		{"en_US", "/en_US", "Shizhi", "Memos"},
+		{"zh_CN", "", "随记"},
+		{"en_US", "/en_US", "Memos"},
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
 			data := seo.BuildForMemo(seo.BuilderArgs{
@@ -73,7 +73,7 @@ func TestMemoSocialMetadataUsesPostSemantics(t *testing.T) {
 				Description: "  正文\n\t" + strings.Repeat("中文内容", 80),
 				Published:   "2026-10-04T12:30:00+08:00", PageURL: tc.prefix + "/memos/中文/",
 			})
-			wantTitle := tc.author + " · 2026-10-04"
+			wantTitle := "史帙 · 2026-10-04"
 			if data.SocialTitle != wantTitle || data.Title != wantTitle+" | Daybook" {
 				t.Fatalf("unexpected titles: social=%q browser=%q", data.SocialTitle, data.Title)
 			}

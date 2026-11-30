@@ -23,7 +23,6 @@ type SocialLink struct {
 
 type AuthorConfig struct {
 	Name     string `yaml:"name"`
-	NameEn   string `yaml:"nameEn"`
 	LogoText string `yaml:"logoText"`
 }
 
@@ -53,9 +52,6 @@ func (p ProfileConfig) HasSignatureFont() bool {
 func (p ProfileConfig) GetLogoText() string {
 	if p.Author.LogoText != "" {
 		return p.Author.LogoText
-	}
-	if p.Author.NameEn != "" {
-		return p.Author.NameEn
 	}
 	if p.Author.Name != "" {
 		return p.Author.Name

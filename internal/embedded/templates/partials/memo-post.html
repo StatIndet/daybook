@@ -6,7 +6,7 @@
 <div class="memo-entry">
   <header class="memo-entry-header">
     <div class="memo-author">
-      <span>{{if and (eq .Lang "en_US") .Config.Profile.Author.NameEn}}{{.Config.Profile.Author.NameEn}}{{else}}{{.Config.Profile.Author.Name}}{{end}}</span>
+      <span>{{.Config.Profile.Author.Name}}</span>
       {{if .Item.Pinned}}<span class="notes-item-pin" role="img" aria-label="{{T .Lang "memos.pinned"}}" data-ui-aria="memos.pinned"></span>{{end}}
     </div>
     <div class="memo-dates">

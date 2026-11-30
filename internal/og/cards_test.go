@@ -16,7 +16,7 @@ import (
 
 func testConfig() config.Config {
 	return config.Config{Profile: config.ProfileConfig{Author: config.AuthorConfig{
-		Name: "史帙", NameEn: "Stat Indet", LogoText: "Daybook",
+		Name: "史帙", LogoText: "Daybook",
 	}}}
 }
 
@@ -90,12 +90,8 @@ func TestNoteCardBrandAndEnglishMetadataInBothLanguages(t *testing.T) {
 						t.Fatal("note brand must use the configured GitHub avatar")
 					}
 				} else {
-					initial := "史"
-					if lang == "en_US" {
-						initial = "S"
-					}
-					if classText(root, "brand-avatar brand-avatar-fallback") != initial || strings.Contains(card.HTML, `<img class="brand-avatar"`) {
-						t.Fatal("note brand must fall back to the existing localized author initial")
+					if classText(root, "brand-avatar brand-avatar-fallback") != "史" || strings.Contains(card.HTML, `<img class="brand-avatar"`) {
+						t.Fatal("note brand must fall back to the configured author initial")
 					}
 				}
 			})
@@ -141,7 +137,7 @@ func TestMemoCardShowsPostBodyAndImageOverflow(t *testing.T) {
 		}
 		return decoded
 	})
-	for _, expected := range []string{`class="images images-4"`, `class="more">+2`, "Stat Indet", `src="https://github.com/daybook-author.png?size=128"`, "../attachments/窗 边.png", "#随记"} {
+	for _, expected := range []string{`class="images images-4"`, `class="more">+2`, `class="author">史帙</span>`, `src="https://github.com/daybook-author.png?size=128"`, "../attachments/窗 边.png", "#随记"} {
 		if !strings.Contains(decodedHTML, expected) {
 			t.Errorf("memo missing %q", expected)
 		}

@@ -36,14 +36,13 @@ type SEOData struct {
 }
 
 type Person struct {
-	Description   string   `json:"description,omitempty"`
-	Image         string   `json:"image,omitempty"`
-	SameAs        []string `json:"sameAs,omitempty"`
-	Type          string   `json:"@type,omitempty"`
-	ID            string   `json:"@id"`
-	Name          string   `json:"name,omitempty"`
-	AlternateName string   `json:"alternateName,omitempty"`
-	URL           string   `json:"url,omitempty"`
+	Description string   `json:"description,omitempty"`
+	Image       string   `json:"image,omitempty"`
+	SameAs      []string `json:"sameAs,omitempty"`
+	Type        string   `json:"@type,omitempty"`
+	ID          string   `json:"@id"`
+	Name        string   `json:"name,omitempty"`
+	URL         string   `json:"url,omitempty"`
 }
 
 type JSONLDGraph struct {

@@ -82,7 +82,7 @@ func TestBuildStaticOpenGraph(t *testing.T) {
 	cfg := config.Config{
 		Site: config.SiteConfig{URL: "https://blog.example/"},
 		Profile: config.ProfileConfig{Author: config.AuthorConfig{
-			Name: "史帙", NameEn: "Shizhi", LogoText: "Daybook",
+			Name: "史帙", LogoText: "Daybook",
 		}},
 	}
 	var log bytes.Buffer

@@ -107,7 +107,7 @@ func BuildForHome(args BuilderArgs) SEOData {
 
 	url := absURL(args.Config, args.PageURL)
 	desc := CleanDescription(args.Description)
-	person := Person{Type: "Person", ID: absURL(args.Config, "/#person"), Name: args.Config.Profile.Author.Name, AlternateName: args.Config.Profile.Author.NameEn, URL: absURL(args.Config, "/")}
+	person := Person{Type: "Person", ID: absURL(args.Config, "/#person"), Name: args.Config.Profile.Author.Name, URL: absURL(args.Config, "/")}
 	for _, link := range args.Config.Profile.ParsedSocial {
 		if link.URL != "" && link.Type != "email" {
 			person.SameAs = append(person.SameAs, link.URL)
@@ -158,9 +158,6 @@ func BuildForNote(args BuilderArgs) SEOData {
 // the caller supplies a plain-text excerpt of the memo body as Description.
 func BuildForMemo(args BuilderArgs) SEOData {
 	author := args.Config.Profile.Author.Name
-	if (args.Lang == "en_US" || author == "") && args.Config.Profile.Author.NameEn != "" {
-		author = args.Config.Profile.Author.NameEn
-	}
 	if author == "" {
 		author = args.Config.GetSiteName(args.Lang)
 	}
@@ -256,11 +253,10 @@ func BuildForAbout(args BuilderArgs) SEOData {
 
 	graph := []any{
 		Person{
-			Type:          "Person",
-			ID:            absURL(args.Config, "/#person"),
-			Name:          args.Config.Profile.Author.Name,
-			AlternateName: args.Config.Profile.Author.NameEn,
-			URL:           absURL(args.Config, "/about/"),
+			Type: "Person",
+			ID:   absURL(args.Config, "/#person"),
+			Name: args.Config.Profile.Author.Name,
+			URL:  absURL(args.Config, "/about/"),
 		},
 		AboutPage{
 			Type:             "AboutPage",

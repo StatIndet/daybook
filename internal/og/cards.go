@@ -87,9 +87,6 @@ func NewCard(note content.Note, renderedHTML string, cfg config.Config, tags []s
 	}
 
 	author := strings.TrimSpace(cfg.Profile.Author.Name)
-	if (note.Lang == "en_US" || author == "") && strings.TrimSpace(cfg.Profile.Author.NameEn) != "" {
-		author = strings.TrimSpace(cfg.Profile.Author.NameEn)
-	}
 	if author == "" {
 		author = cfg.GetSiteName(note.Lang)
 	}
