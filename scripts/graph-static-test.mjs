@@ -29,7 +29,7 @@ try {
   assert.equal(await page.locator('.graph-timeline-date').getAttribute('datetime'), '2026-08-24');
   await timeline.click();
   await page.waitForFunction(count => document.querySelectorAll('.graph-node').length === count, count);
-  assert.equal(await page.locator('#graph-timeline').isHidden(), true);
+  await page.locator('#graph-timeline').waitFor({ state: 'hidden' });
   await page.locator('#graph-settings-btn').click();
   await page.locator('#graph-defaults').click();
   await page.waitForFunction(count => document.querySelectorAll('.graph-node').length === count, count);

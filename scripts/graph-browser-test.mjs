@@ -434,6 +434,47 @@ try {
   const february = ['note-0', 'note-1', 'note-2', 'note-3'];
   const fullArticleIDs = dated.graph.nodes.filter(node => node.exists).map(node => node.id);
   assert.equal(await timeline.locator('#graph-timeline').isHidden(), true);
+  const presentation = await timeline.locator('#graph-timeline').evaluate(element => {
+    const button = document.querySelector('#graph-timeline-btn');
+    const pose = () => {
+      const style = getComputedStyle(element);
+      return { opacity: Number(style.opacity), y: style.transform === 'none' ? 0 : new DOMMatrixReadOnly(style.transform).m42 };
+    };
+    const sample = (animation, fraction) => {
+      animation.pause();
+      animation.currentTime = animation.effect.getTiming().duration * fraction;
+      return pose();
+    };
+    button.click();
+    const [enter] = element.getAnimations();
+    const start = sample(enter, 0);
+    const entering = sample(enter, 0.5);
+    enter.finish();
+    button.click();
+    const [exit] = element.getAnimations();
+    const exiting = sample(exit, 0.5);
+    const closed = {
+      displayed: getComputedStyle(element).display !== 'none', inert: element.inert,
+      expanded: button.getAttribute('aria-expanded'), returnedFocus: document.activeElement === button,
+    };
+    button.click();
+    const [reopen] = element.getAnimations();
+    const reversing = sample(reopen, 0);
+    reopen.finish();
+    return { start, entering, exiting, closed, reversing, resting: pose() };
+  });
+  assert.equal(presentation.start.opacity, 0);
+  assert.ok(presentation.start.y > 0);
+  assert.ok(presentation.entering.y > 0 && presentation.entering.y < presentation.start.y / 2 && presentation.entering.opacity > 0.5,
+    'The timeline rises and fades in with an eased arrival');
+  assert.ok(presentation.exiting.y > 0 && presentation.exiting.y < presentation.start.y / 2 && presentation.exiting.opacity < 1,
+    'The timeline accelerates downward while fading out');
+  assert.deepEqual(presentation.closed, { displayed: true, inert: true, expanded: 'false', returnedFocus: true });
+  assert.ok(Math.abs(presentation.exiting.y - presentation.reversing.y) < 0.02 &&
+    Math.abs(presentation.exiting.opacity - presentation.reversing.opacity) < 0.02, 'Reopening continues from the visible pose');
+  assert.deepEqual(presentation.resting, { opacity: 1, y: 0 });
+  await timelineButton.click();
+  await timeline.locator('#graph-timeline').waitFor({ state: 'hidden' });
   await timelineButton.click();
   assert.equal(await timelineButton.getAttribute('aria-expanded'), 'true');
   assert.equal(await timelineDate(timeline), '2025-01-15', 'Opening starts at the last dated article');

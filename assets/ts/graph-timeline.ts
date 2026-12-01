@@ -52,6 +52,8 @@ const TICKS_PER_WIDTH = 28;
 const TICK_BUFFER = 20;
 const TICK_SHOULDER = 0.07;
 const TICK_SLOPE = Math.hypot(1, TICK_SHOULDER) - TICK_SHOULDER;
+const TIMELINE_IN = { opacity: 1, transform: "translateY(0)" };
+const TIMELINE_OUT = { opacity: 0, transform: "translateY(18px)" };
 const keySteps = new Map([
   ["ArrowLeft", -1], ["ArrowDown", -1], ["ArrowRight", 1], ["ArrowUp", 1],
   ["PageDown", -10], ["PageUp", 10],
@@ -158,6 +160,7 @@ export function createGraphTimeline(
   element.id = "graph-timeline";
   element.className = "graph-timeline";
   element.hidden = true;
+  element.inert = true;
   button.disabled = true;
   button.setAttribute("aria-controls", element.id);
   button.setAttribute("aria-expanded", "false");
@@ -181,6 +184,7 @@ export function createGraphTimeline(
   let range: TimelineRange | null = null;
   let firstPeriod = 0, lastPeriod = 0;
   let position = 0, spacing = 1, width = 0, frame = 0;
+  let presentation: Animation | undefined;
 
   function paintTicks() {
     const anchor = Math.floor(position);
@@ -267,10 +271,48 @@ export function createGraphTimeline(
     animateTicks(target, finer ? 0.25 : -0.23);
   }
 
-  function showSelection() {
-    element.hidden = selection.cutoff === null;
-    button.setAttribute("aria-expanded", String(!element.hidden));
-    if (element.hidden) return;
+  function stopPresentation() {
+    if (!presentation) return;
+    presentation.onfinish = null;
+    presentation.cancel();
+    presentation = undefined;
+  }
+
+  function present(open: boolean, animate: boolean) {
+    element.inert = !open;
+    button.setAttribute("aria-expanded", String(open));
+    if (!animate || motion.matches) {
+      stopPresentation();
+      element.hidden = !open;
+      return;
+    }
+
+    let from = open ? TIMELINE_OUT : TIMELINE_IN;
+    if (presentation) {
+      const style = getComputedStyle(element);
+      from = { opacity: Number(style.opacity), transform: style.transform };
+      stopPresentation();
+    }
+    element.hidden = false;
+    const to = open ? TIMELINE_IN : TIMELINE_OUT;
+    const remaining = Math.max(0.25, Math.abs(to.opacity - from.opacity));
+    const animation = element.animate([from, to], {
+      duration: (open ? 290 : 210) * remaining,
+      easing: open ? "cubic-bezier(0.19, 0.82, 0.28, 1)" : "cubic-bezier(0.4, 0, 0.76, 0.76)",
+      fill: "both",
+    });
+    presentation = animation;
+    animation.onfinish = () => {
+      if (presentation !== animation) return;
+      element.hidden = !open;
+      stopPresentation();
+    };
+  }
+
+  function showSelection(animate = false) {
+    const open = selection.cutoff !== null;
+    present(open, animate);
+    if (!open) return;
     updateUnits();
     scale.reset(units.indexOf(selection.unit!));
     width = track.clientWidth;
@@ -376,7 +418,9 @@ export function createGraphTimeline(
   }
 
   function motionChanged() {
-    if (!motion.matches || selection.cutoff === null) return;
+    if (!motion.matches) return;
+    if (presentation) present(selection.cutoff !== null, false);
+    if (selection.cutoff === null) return;
     stopMotion();
     animateTicks(periodAt(selection.cutoff, selection.unit!));
   }
@@ -388,7 +432,7 @@ export function createGraphTimeline(
     clearPinDrag();
     scale.stop();
     selection.cutoff = null;
-    showSelection();
+    showSelection(true);
     button.focus({ preventScroll: true });
     change();
   }
@@ -396,18 +440,19 @@ export function createGraphTimeline(
   return {
     element,
     setRange,
-    get open() { return !element.hidden; },
+    get open() { return selection.cutoff !== null; },
     close,
     toggle() {
       if (selection.cutoff !== null) close();
       else if (range) {
         selection.cutoff = range.last;
-        showSelection();
+        showSelection(true);
         track.focus({ preventScroll: true });
         change();
       }
     },
     destroy() {
+      stopPresentation();
       stopMotion();
       clearPinDrag();
       scale.destroy();
