@@ -77,9 +77,8 @@ const setQuery = (page, value) => page.locator('#graph-search-input').evaluate((
 const waitIDs = (page, expected) => page.waitForFunction(expected => JSON.stringify(window.__graphNodes.data().map(node => node.id).sort()) === JSON.stringify([...expected].sort()), expected);
 const setValue = (page, selector, value) => page.locator(selector).evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, value);
 const timelineDate = page => page.locator('.graph-timeline-date').getAttribute('datetime');
-const timelineUnit = page => page.locator('.graph-timeline-units button[aria-pressed="true"]').textContent();
-const waitTimelineUnit = (page, unit) => page.waitForFunction(unit =>
-  document.querySelector('.graph-timeline-units [aria-pressed="true"]').textContent === unit, unit);
+const unitSlider = page => page.getByRole('slider', { name: 'Timeline unit' });
+const timelineUnit = page => unitSlider(page).getAttribute('aria-valuetext');
 
 async function settledTicks(page) {
   const settled = await page.locator('.graph-timeline-track').evaluate(async track => {
@@ -497,28 +496,85 @@ try {
   await waitIDs(timeline, february);
   assert.equal(await timelineDate(timeline), '2024-02-29', 'Month stepping includes the leap day');
 
-  const box = await track.boundingBox();
-  const x = box.x + box.width / 2, y = box.y + box.height * 0.62;
-  await timeline.mouse.move(x, y);
-  await timeline.mouse.wheel(0, 120);
-  await waitTimelineUnit(timeline, 'Year');
-  assert.equal(await timelineDate(timeline), '2024-02-29', 'Zooming keeps the exact cutoff');
+  const unit = unitSlider(timeline);
+  await unit.press('Home');
+  assert.equal(await timelineUnit(timeline), 'Year');
+  assert.equal(await timelineDate(timeline), '2024-02-29', 'Changing unit keeps the exact cutoff');
   await track.press('ArrowRight');
   assert.equal(await timelineDate(timeline), '2025-01-15', 'The last partial year stops at the last article');
   await track.press('ArrowLeft');
   assert.equal(await timelineDate(timeline), '2024-12-31');
-  await timeline.waitForTimeout(180);
-  await settledTicks(timeline);
-  await timeline.mouse.wheel(0, -120);
-  await waitTimelineUnit(timeline, 'Month');
+  await unit.press('ArrowRight');
+  assert.equal(await timelineUnit(timeline), 'Month');
   await track.press('Home');
   await track.press('ArrowRight');
   await track.press('ArrowLeft');
-  await timeline.waitForTimeout(180);
-  await timeline.mouse.wheel(0, -120);
-  await waitTimelineUnit(timeline, 'Day');
-  await settledTicks(timeline);
+  const unitBox = await unit.boundingBox();
+  const unitX = unitBox.x + unitBox.width / 2, unitY = unitBox.y + unitBox.height / 2;
+  const sliderGeometry = () => unit.evaluate(element => {
+    const box = selector => {
+      const r = element.querySelector(selector).getBoundingClientRect();
+      return { center: r.x + r.width / 2, width: r.width, height: r.height, right: r.right };
+    };
+    const glyph = element.querySelector('.graph-timeline-unit-magnified .graph-timeline-unit-label');
+    return {
+      bed: box('.graph-timeline-unit-bed'),
+      thumb: box('.graph-timeline-unit-thumb'),
+      labelScale: new DOMMatrixReadOnly(getComputedStyle(glyph).transform).m11,
+    };
+  });
+  await timeline.waitForFunction(() => {
+    const view = document.querySelector('.graph-timeline-unit-visual');
+    const thumb = view.querySelector('.graph-timeline-unit-thumb').getBoundingClientRect();
+    const bed = view.getBoundingClientRect();
+    return Math.abs((thumb.x + thumb.width / 2) - (bed.x + bed.width / 2)) < 0.12 &&
+      Math.abs(thumb.height - (bed.height - 8)) < 0.05;
+  });
+  const resting = await sliderGeometry();
+  await timeline.mouse.move(unitX, unitY);
+  await timeline.mouse.down();
+  await timeline.waitForFunction(() => Number(document.querySelector('.graph-timeline-unit-visual').style.getPropertyValue('--unit-lift')) > 0.98);
+  const held = await sliderGeometry();
+  assert.ok(held.thumb.height > resting.thumb.height + 9 && held.labelScale > 1.15,
+    'Pressing raises the lens and magnifies the label inside it');
+  const deformed = timeline.waitForFunction(({ width, height }) => {
+    const thumb = document.querySelector('.graph-timeline-unit-thumb').getBoundingClientRect();
+    return thumb.width > width + 3 && thumb.height < height - 1;
+  }, { width: held.thumb.width, height: held.thumb.height });
+  await timeline.mouse.move(unitX + (unitBox.width - 12) / 3, unitY);
+  await deformed;
+  await timeline.mouse.move(unitBox.x + unitBox.width + 70, unitY, { steps: 4 });
+  await timeline.waitForFunction(() => {
+    const view = document.querySelector('.graph-timeline-unit-visual');
+    return parseFloat(view.style.getPropertyValue('--unit-pull')) > 5 &&
+      view.querySelector('.graph-timeline-unit-thumb').getBoundingClientRect().right > view.getBoundingClientRect().right;
+  });
+  const pulled = await sliderGeometry();
+  assert.ok(pulled.bed.center > resting.bed.center + 5 && pulled.bed.width > held.bed.width,
+    'Pulling past the edge moves and stretches the unit slider bed');
+  assert.ok(pulled.thumb.right > pulled.bed.right, 'The lens can overhang the bed while dragged');
+  assert.equal(await timelineUnit(timeline), 'Month', 'The unit commits on release');
+  await timeline.mouse.up();
+  assert.equal(await timelineUnit(timeline), 'Day');
+  await timeline.waitForFunction(() => document.querySelector('.graph-timeline-unit-visual').style.getPropertyValue('--unit-pull') === '0px');
   assert.equal(await timelineDate(timeline), '2024-02-29');
+
+  const box = await track.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height * 0.65;
+  await timeline.mouse.move(x + 85, y);
+  await timeline.mouse.wheel(0, -120);
+  await waitIDs(timeline, ['note-0', 'note-1']);
+  assert.equal(await timelineDate(timeline), '2024-02-28', 'Wheel up scrolls to the previous tick');
+  await timeline.mouse.wheel(0, 120);
+  await waitIDs(timeline, february);
+  assert.equal(await timelineUnit(timeline), 'Day', 'Wheel scrolling leaves the unit selected');
+  await timeline.mouse.click(x + 85, y);
+  await timeline.mouse.down();
+  await timeline.mouse.move(x + 140, y, { steps: 4 });
+  await timeline.mouse.up();
+  await timeline.waitForTimeout(280);
+  await settledTicks(timeline);
+  assert.equal(await timelineDate(timeline), '2024-02-29', 'Clicking or dragging ticks does not move the cutoff');
 
   const profile = () => track.evaluate(element => {
     const bounds = element.getBoundingClientRect();
@@ -557,6 +613,10 @@ try {
   await setQuery(timeline, '');
   await waitIDs(timeline, februaryWithRelated);
   await timeline.emulateMedia({ reducedMotion: 'reduce' });
+  await unit.press('ArrowLeft');
+  assert.equal(await timelineUnit(timeline), 'Month');
+  assert.equal(await unit.evaluate(element => element.firstElementChild.style.getPropertyValue('--unit-lift')), '0');
+  await unit.press('End');
   await track.press('ArrowLeft');
   assert.equal(await track.evaluate(element => element.getAnimations({ subtree: true }).length), 0, 'Reduced motion skips the rolling glyphs');
   await track.press('Escape');
@@ -571,36 +631,41 @@ try {
   const undated = await openGraph(noDates);
   assert.equal(await undated.locator('#graph-timeline-btn').isDisabled(), true);
   await undated.close();
-  console.log('Graph timeline passed: date boundaries, year/month/day wheel zoom, drag, tick deformation, rolling numerals and combined filters.');
+  console.log('Graph timeline passed: date boundaries, wheel scrolling, the elastic unit slider, pin drag, rolling numerals and combined filters.');
 
   const mobile = await openGraph(fixture(), { viewport: { width: 390, height: 844 }, storageUnavailable: true, touch: true });
   await mobile.locator('#graph-timeline-btn').tap();
   assert.equal(await timelineUnit(mobile), 'Day');
+  const mobileUnit = unitSlider(mobile);
+  const mobileUnitBox = await mobileUnit.boundingBox();
+  const scaleX = mobileUnitBox.x + mobileUnitBox.width / 2;
+  const scaleY = mobileUnitBox.y + mobileUnitBox.height / 2;
+  await mobileUnit.tap({ position: { x: mobileUnitBox.width / 2, y: mobileUnitBox.height / 2 } });
+  assert.equal(await timelineUnit(mobile), 'Month', 'Tapping a label selects that stop');
+  const touch = await mobile.context().newCDPSession(mobile);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: scaleX, y: scaleY, id: 0 }] });
+  for (const dx of [21, 44, 65])
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: scaleX + dx, y: scaleY, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await mobile.waitForFunction(() => document.querySelector('.graph-timeline-unit-slider').getAttribute('aria-valuenow') === '2');
+  assert.equal(await timelineDate(mobile), '2026-01-03', 'Sliding to another unit keeps the cutoff');
+
   const mobileTrack = mobile.getByRole('slider', { name: 'Article cutoff date' });
   const touchBox = await mobileTrack.boundingBox();
   const touchCenter = touchBox.x + touchBox.width / 2, touchY = touchBox.y + touchBox.height * 0.65;
-  const fingers = span => [
-    { x: touchCenter - span / 2, y: touchY, id: 0 },
-    { x: touchCenter + span / 2, y: touchY, id: 1 },
-  ];
-  const touch = await mobile.context().newCDPSession(mobile);
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(132) });
-  for (const [distance, unit] of [[88, 'Month'], [54, 'Year'], [82, 'Month'], [126, 'Day']]) {
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(distance) });
-    await waitTimelineUnit(mobile, unit);
-  }
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  assert.equal(await timelineDate(mobile), '2026-01-03', 'Pinching retains the cutoff');
-  await mobile.getByRole('button', { name: 'Month', exact: true }).tap();
-  assert.equal(await timelineUnit(mobile), 'Month');
-  await mobile.getByRole('button', { name: 'Day', exact: true }).tap();
   await settledTicks(mobile);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchCenter - 70, y: touchY, id: 0 }] });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchCenter - 70 + 2 * touchBox.width / 28, y: touchY, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await timelineDate(mobile), '2026-01-03', 'Swiping over ticks does not move the cutoff');
+  const mobilePin = await mobile.locator('.graph-timeline-date').boundingBox();
+  const mobilePinY = mobilePin.y + mobilePin.height / 2;
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchCenter, y: mobilePinY, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchCenter - 2 * touchBox.width / 28, y: mobilePinY, id: 0 }] });
   await waitIDs(mobile, ['note-0', 'note-1']);
   await mobile.waitForTimeout(100); // Hold the selected date before lifting the finger.
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  assert.equal(await timelineDate(mobile), '2026-01-01', 'Dragging the scale scrolls dates beneath the stationary pin');
+  assert.equal(await timelineDate(mobile), '2026-01-01', 'Dragging the pin scrolls the dates');
   await mobile.locator('#graph-timeline-btn').tap();
   await mobile.locator('#graph-timeline').waitFor({ state: 'hidden' });
   await mobile.locator('#graph-settings-btn').click();

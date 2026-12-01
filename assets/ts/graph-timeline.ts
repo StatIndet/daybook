@@ -1,3 +1,5 @@
+import { createTimelineScale } from "./graph-timeline-scale";
+
 const DAY_MS = 86_400_000;
 const units = ["year", "month", "day"] as const;
 type Unit = (typeof units)[number];
@@ -173,19 +175,8 @@ export function createGraphTimeline(
   const date = createDateReadout();
   pin.append(date.element, span("graph-timeline-stem"));
   track.append(marks, pin);
-  const scale = document.createElement("div");
-  scale.className = "graph-timeline-units";
-  scale.setAttribute("role", "group");
-  scale.setAttribute("aria-label", copy.scale);
-  const scaleButtons = units.map((unit) => {
-    const control = document.createElement("button");
-    control.type = "button";
-    control.textContent = copy[unit];
-    control.onclick = () => setUnit(unit);
-    return control;
-  });
-  scale.append(...scaleButtons);
-  element.append(track, scale);
+  const scale = createTimelineScale(copy.scale, units.map(unit => copy[unit]), motion, index => setUnit(units[index]!));
+  element.append(track, scale.element);
 
   let range: TimelineRange | null = null;
   let firstPeriod = 0, lastPeriod = 0;
@@ -212,7 +203,7 @@ export function createGraphTimeline(
   });
   resize.observe(track);
 
-  function animateTicks(target: number, zoom = 0) {
+  function animateTicks(target: number, zoom = 0, duration = 260) {
     cancelAnimationFrame(frame);
     frame = 0;
     if (motion.matches || (position === target && spacing === 1 && zoom === 0)) {
@@ -225,7 +216,7 @@ export function createGraphTimeline(
     const from = position;
     const fromSpacing = spacing;
     function update(time: number) {
-      const progress = clamp((time - start) / 260, 0, 1);
+      const progress = clamp((time - start) / duration, 0, 1);
       const remaining = (1 - progress) ** 3;
       position = target + (from - target) * remaining;
       const zoomOffset = zoom * Math.sin(Math.PI * progress) ** 2;
@@ -246,9 +237,6 @@ export function createGraphTimeline(
     const unit = selection.unit!;
     firstPeriod = periodAt(range!.first, unit);
     lastPeriod = periodAt(range!.last, unit);
-    scaleButtons.forEach((control, index) =>
-      control.setAttribute("aria-pressed", String(units[index] === unit)),
-    );
   }
 
   function select(day: number) {
@@ -272,15 +260,11 @@ export function createGraphTimeline(
     const offset = clamp(position - periodAt(selection.cutoff, selection.unit!), -0.5, 0.5);
     selection.unit = unit;
     updateUnits();
-    drag = null;
+    clearWheel();
+    clearPinDrag();
     const target = periodAt(selection.cutoff, unit);
     position = target + offset;
     animateTicks(target, finer ? 0.25 : -0.23);
-  }
-
-  function changeUnit(direction: number) {
-    const index = units.indexOf(selection.unit!);
-    setUnit(units[clamp(index + direction, 0, units.length - 1)]!);
   }
 
   function showSelection() {
@@ -288,6 +272,7 @@ export function createGraphTimeline(
     button.setAttribute("aria-expanded", String(!element.hidden));
     if (element.hidden) return;
     updateUnits();
+    scale.reset(units.indexOf(selection.unit!));
     width = track.clientWidth;
     position = periodAt(selection.cutoff!, selection.unit!);
     spacing = 1;
@@ -307,83 +292,66 @@ export function createGraphTimeline(
     showSelection();
   }
 
-  interface Contact { x: number; y: number }
-  const contacts = new Map<number, Contact>();
-  let drag: { id: number; x: number; from: number; direction: number; moved: boolean } | null = null;
-  let pinch = 0;
-  const pitch = () => Math.max(1, width) * spacing / TICKS_PER_WIDTH;
-  function pinchDistance() {
-    const [a, b] = contacts.values();
-    return a && b ? Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)) : 0;
-  }
-
-  track.onpointerdown = (event) => {
-    if (event.button !== 0 || contacts.size === 2) return;
+  let drag: { id: number; x: number; from: number; moved: boolean } | null = null;
+  pin.onpointerdown = (event) => {
+    if (event.button !== 0 || !event.isPrimary || drag) return;
     event.preventDefault();
-    track.setPointerCapture(event.pointerId);
-    contacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (contacts.size === 2) {
-      drag = null;
-      pinch = pinchDistance();
-      animateTicks(periodAt(selection.cutoff!, selection.unit!));
-      return;
-    }
+    pin.setPointerCapture(event.pointerId);
     track.focus({ preventScroll: true });
+    clearWheel();
     cancelAnimationFrame(frame);
     frame = 0;
-    const fromPin = pin.contains(event.target as Node);
-    drag = { id: event.pointerId, x: event.clientX, from: position, direction: fromPin ? 1 : -1, moved: false };
+    drag = { id: event.pointerId, x: event.clientX, from: position, moved: false };
   };
-  track.onpointermove = (event) => {
-    if (!contacts.has(event.pointerId)) return;
-    contacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pinch) {
-      const distance = pinchDistance();
-      const ratio = distance / pinch;
-      if (ratio > 1.3 || ratio < 1 / 1.3) {
-        changeUnit(ratio > 1 ? 1 : -1);
-        pinch = distance;
-      }
-      return;
-    }
+  pin.onpointermove = (event) => {
     if (!drag || drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x;
     if (!drag.moved && Math.abs(dx) < 3) return;
     drag.moved = true;
-    position = clamp(drag.from + drag.direction * dx / pitch(), firstPeriod, lastPeriod);
+    const pitch = Math.max(1, width) * spacing / TICKS_PER_WIDTH;
+    position = clamp(drag.from + dx / pitch, firstPeriod, lastPeriod);
     paintTicks();
     selectPeriod(Math.round(position));
   };
   function endPointer(event: PointerEvent) {
-    if (!contacts.delete(event.pointerId)) return;
-    if (pinch) {
-      pinch = 0;
-      return;
-    }
     if (!drag || drag.id !== event.pointerId) return;
-    if (!drag.moved && drag.direction === -1 && event.type === "pointerup") {
-      const offset = event.clientX - track.getBoundingClientRect().left - width / 2;
-      selectPeriod(clamp(Math.round(position + offset / pitch()), firstPeriod, lastPeriod));
-    }
     drag = null;
     animateTicks(periodAt(selection.cutoff!, selection.unit!));
   }
-  track.onpointerup = endPointer;
-  track.onpointercancel = endPointer;
-  track.onlostpointercapture = endPointer;
+  pin.onpointerup = endPointer;
+  pin.onpointercancel = endPointer;
+  pin.onlostpointercapture = endPointer;
 
-  let wheelDelta = 0, lastWheel = -Infinity, lastStep = -Infinity;
-  element.addEventListener("wheel", (event) => {
-    if (!event.deltaY || event.ctrlKey || event.metaKey) return;
+  function clearPinDrag() {
+    const pointer = drag?.id;
+    drag = null;
+    if (pointer !== undefined && pin.hasPointerCapture(pointer)) pin.releasePointerCapture(pointer);
+  }
+
+  let wheelPosition: number | null = null;
+  let wheelTimer = 0;
+  function clearWheel() {
+    window.clearTimeout(wheelTimer);
+    wheelPosition = null;
+    wheelTimer = 0;
+  }
+
+  track.addEventListener("wheel", (event) => {
+    if (selection.cutoff === null || drag || event.ctrlKey || event.metaKey) return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (!delta) return;
     event.preventDefault();
-    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1);
-    if (event.timeStamp - lastWheel > 180 || Math.sign(wheelDelta) !== Math.sign(delta)) wheelDelta = 0;
-    lastWheel = event.timeStamp;
-    wheelDelta += delta;
-    if (Math.abs(wheelDelta) < 32 || lastWheel - lastStep < 180) return;
-    changeUnit(delta < 0 ? 1 : -1);
-    wheelDelta = 0;
-    lastStep = lastWheel;
+    const steps = event.deltaMode === 1 ? delta / 3 : event.deltaMode === 2 ? delta * 5 : delta / 120;
+    const start = wheelPosition ?? periodAt(selection.cutoff, selection.unit!);
+    wheelPosition = clamp(start + steps, firstPeriod, lastPeriod);
+    const nearest = Math.round(wheelPosition);
+    selectPeriod(nearest);
+    animateTicks(motion.matches ? nearest : wheelPosition, 0, 135);
+    window.clearTimeout(wheelTimer);
+    wheelTimer = window.setTimeout(() => {
+      clearWheel();
+      if (selection.cutoff !== null) animateTicks(periodAt(selection.cutoff, selection.unit!), 0, 155);
+    }, 115);
   }, { passive: false });
 
   track.onkeydown = (event) => {
@@ -395,22 +363,16 @@ export function createGraphTimeline(
     else if (step !== undefined) selectPeriod(clamp(period + step, firstPeriod, lastPeriod));
     else return;
     event.preventDefault();
+    clearWheel();
+    clearPinDrag();
     animateTicks(periodAt(selection.cutoff, unit));
   };
 
   function stopMotion() {
     cancelAnimationFrame(frame);
     frame = 0;
+    clearWheel();
     date.settle();
-  }
-
-  function clearPointers() {
-    const ids = [...contacts.keys()];
-    contacts.clear();
-    drag = null;
-    pinch = 0;
-    for (const id of ids)
-      if (track.hasPointerCapture(id)) track.releasePointerCapture(id);
   }
 
   function motionChanged() {
@@ -423,7 +385,8 @@ export function createGraphTimeline(
   function close() {
     if (selection.cutoff === null) return;
     stopMotion();
-    clearPointers();
+    clearPinDrag();
+    scale.stop();
     selection.cutoff = null;
     showSelection();
     button.focus({ preventScroll: true });
@@ -446,7 +409,8 @@ export function createGraphTimeline(
     },
     destroy() {
       stopMotion();
-      clearPointers();
+      clearPinDrag();
+      scale.destroy();
       resize.disconnect();
       motion.removeEventListener("change", motionChanged);
     },

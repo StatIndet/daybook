@@ -100,6 +100,11 @@ try {
   await timeline.click();
   const timelineBox = await page.locator('#graph-timeline').boundingBox();
   assert.ok(timelineBox.x >= 0 && timelineBox.x + timelineBox.width <= 320 && timelineBox.y + timelineBox.height <= 844);
+  const unit = page.getByRole('slider', { name: 'Timeline unit' });
+  const date = await page.locator('.graph-timeline-date').getAttribute('datetime');
+  await unit.press('Home');
+  assert.equal(await unit.getAttribute('aria-valuetext'), 'Year');
+  assert.equal(await page.locator('.graph-timeline-date').getAttribute('datetime'), date);
   await timeline.click();
   await page.locator('#graph-search-btn').click();
   await page.locator('#graph-search-input').fill('path:notes');
