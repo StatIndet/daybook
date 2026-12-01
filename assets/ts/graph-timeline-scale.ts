@@ -1,4 +1,5 @@
 const INSET = 6;
+const THUMB_GAP = 4;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const rubber = (distance: number, limit: number) => limit * distance / (2 * limit + Math.abs(distance));
 
@@ -65,8 +66,8 @@ export function createTimelineScale(
   function thumbBox() {
     const raised = clamp(lift.value, 0, 1.1);
     const stretch = clamp(jelly.value, -0.19, 0.24);
-    const w = (pitch + 4 + 10 * raised) * (1 + stretch);
-    const h = (height - 8 + 13 * raised) * (1 - 1.18 * stretch);
+    const w = (pitch + 2 * (INSET - THUMB_GAP) + 10 * raised) * (1 + stretch);
+    const h = (height - 2 * THUMB_GAP + 13 * raised) * (1 - 1.18 * stretch);
     return { left: INSET + (thumb.value + 0.5) * pitch - w / 2, w, h, raised };
   }
 
@@ -83,14 +84,15 @@ export function createTimelineScale(
     style.setProperty("--unit-bed-y", String(1 + box.raised * 0.045));
   }
 
-  function measure() {
-    width = element.clientWidth;
-    height = element.clientHeight;
+  function measure(size: { width: number; height: number }) {
+    width = size.width;
+    height = size.height;
     pitch = (width - 2 * INSET) / labels.length;
   }
 
-  const resize = new ResizeObserver(() => {
-    measure();
+  const resize = new ResizeObserver(([entry]) => {
+    if (!entry) return;
+    measure(entry.contentRect);
     paint();
   });
   resize.observe(element);
@@ -251,7 +253,7 @@ export function createTimelineScale(
     element,
     reset(index: number) {
       select(index);
-      measure();
+      measure(element.getBoundingClientRect());
       stop();
     },
     stop,

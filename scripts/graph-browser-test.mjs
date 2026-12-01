@@ -616,7 +616,37 @@ try {
   await unit.press('ArrowLeft');
   assert.equal(await timelineUnit(timeline), 'Month');
   assert.equal(await unit.evaluate(element => element.firstElementChild.style.getPropertyValue('--unit-lift')), '0');
-  await unit.press('End');
+  const unitEnd = key => unit.press(key).then(() => unit.evaluate(element => {
+    const bed = element.querySelector('.graph-timeline-unit-bed');
+    const thumb = element.querySelector('.graph-timeline-unit-thumb');
+    const selected = element.querySelectorAll('.graph-timeline-unit-magnified .graph-timeline-unit-label')[Number(element.getAttribute('aria-valuenow'))];
+    const b = bed.getBoundingClientRect(), t = thumb.getBoundingClientRect(), label = selected.getBoundingClientRect();
+    const start = element.getAttribute('aria-valuenow') === '0';
+    return {
+      top: t.top - b.top, bottom: b.bottom - t.bottom,
+      side: start ? t.left - b.left : b.right - t.right,
+      labelOffset: label.x + label.width / 2 - (t.x + t.width / 2),
+      bedShadow: getComputedStyle(bed).boxShadow,
+    };
+  }));
+  for (const end of ['Home', 'End']) {
+    const shape = await unitEnd(end);
+    assert.ok(shape.top > 0 && Math.abs(shape.top - shape.bottom) < 0.06 && Math.abs(shape.top - shape.side) < 0.06);
+    assert.ok(Math.abs(shape.labelOffset) < 0.06, 'The selected label and thumb align at either end');
+    assert.equal(shape.bedShadow, 'none', 'The bed has no inset outline');
+  }
+  const colors = await unit.evaluate(element => {
+    const thumb = element.querySelector('.graph-timeline-unit-thumb');
+    const ink = element.querySelector('.graph-timeline-unit-magnified');
+    const read = () => [getComputedStyle(thumb).backgroundColor, getComputedStyle(ink).color];
+    const before = read();
+    element.style.setProperty('--color-accent', '#008900');
+    const after = read();
+    element.style.removeProperty('--color-accent');
+    return { before, after };
+  });
+  assert.equal(colors.after[0], colors.before[0], 'The thumb fill uses a neutral surface');
+  assert.notEqual(colors.after[1], colors.before[1], 'The highlighted labels follow the accent');
   await track.press('ArrowLeft');
   assert.equal(await track.evaluate(element => element.getAnimations({ subtree: true }).length), 0, 'Reduced motion skips the rolling glyphs');
   await track.press('Escape');

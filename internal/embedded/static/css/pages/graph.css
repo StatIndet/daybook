@@ -568,13 +568,13 @@ html[data-theme="dark"] .graph-timeline {
   inset: 0;
 }
 .graph-timeline-unit-visual {
+  --unit-thumb-top: calc((100% - var(--unit-thumb-height)) / 2);
   transform: translateX(var(--unit-pull, 0px)) scale(var(--unit-bed-x, 1), var(--unit-bed-y, 1));
   pointer-events: none;
 }
 .graph-timeline-unit-bed {
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-text) 7%, var(--timeline-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 .graph-timeline-unit-labels {
   position: absolute;
@@ -587,20 +587,17 @@ html[data-theme="dark"] .graph-timeline {
 .graph-timeline-unit-thumb {
   position: absolute;
   left: var(--unit-thumb-left);
-  top: 50%;
+  top: var(--unit-thumb-top);
   width: var(--unit-thumb-width);
   height: var(--unit-thumb-height);
-  transform: translateY(-50%);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-accent) 19%, var(--timeline-surface));
-  box-shadow:
-    0 2px calc(3px + 6px * var(--unit-lift, 0)) color-mix(in srgb, var(--color-text) 18%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--timeline-surface) 54%, transparent);
+  background: color-mix(in srgb, var(--color-text) 14%, var(--timeline-surface));
+  box-shadow: 0 0 calc(8px * var(--unit-lift, 0))
+    color-mix(in srgb, var(--color-text) calc(18% * var(--unit-lift, 0)), transparent);
 }
 .graph-timeline-unit-magnified {
-  --unit-clip-block: calc((100% - var(--unit-thumb-height)) / 2);
   --unit-clip-right: calc(100% - var(--unit-thumb-left) - var(--unit-thumb-width));
-  clip-path: inset(var(--unit-clip-block) var(--unit-clip-right) var(--unit-clip-block) var(--unit-thumb-left) round 999px);
+  clip-path: inset(var(--unit-thumb-top) var(--unit-clip-right) var(--unit-thumb-top) var(--unit-thumb-left) round 999px);
   color: var(--color-accent);
 }
 .graph-timeline-unit-magnified .graph-timeline-unit-label {
