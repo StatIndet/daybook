@@ -90,7 +90,7 @@ export function createGraphPanel(
     control.append(symbol, el("span", "graph-action-text", graphText(label)));
     return control;
   };
-  const toggle = iconButton("settings", "tune", () => setOpen(!panel.open));
+  const toggle = iconButton("settings", "tune", () => setOpen(panel.inert));
   toggle.id = "graph-settings-btn";
   toggle.setAttribute("aria-controls", panel.id);
   toggle.setAttribute("aria-expanded", "false");
@@ -275,6 +275,7 @@ export function createGraphPanel(
   toolbar.append(searchPanel);
   host.append(toolbar, panel, status);
   const narrow = window.matchMedia("(max-width: 960px)");
+  let exitAnimation: Animation | undefined;
   function presentPanel() {
     const focused = panel.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
     panel.close();
@@ -283,8 +284,14 @@ export function createGraphPanel(
     document.body.classList.toggle("graph-modal-open", narrow.matches);
     focused?.focus({ preventScroll: true });
   }
+  function finishClosing() {
+    exitAnimation = undefined;
+    panel.close();
+    document.body.classList.remove("graph-modal-open");
+  }
   const resizedPanel = () => {
-    if (panel.open) presentPanel();
+    if (panel.inert) finishClosing();
+    else presentPanel();
   };
   narrow.addEventListener("change", resizedPanel);
   disposers.push(() => narrow.removeEventListener("change", resizedPanel));
@@ -293,18 +300,29 @@ export function createGraphPanel(
     setOpen(false);
   };
   function setOpen(open: boolean) {
+    if (open === !panel.inert) return;
     toggle.setAttribute("aria-expanded", String(open));
+    panel.inert = !open;
     if (open) {
+      exitAnimation = undefined;
       if (!searchPanel.inert) setSearchOpen(false);
-      panel.inert = false;
-      presentPanel();
+      if (!panel.open) presentPanel();
       closeButton.focus({ preventScroll: true });
-    } else {
-      panel.close();
-      panel.inert = true;
-      document.body.classList.remove("graph-modal-open");
-      toggle.focus({ preventScroll: true });
+      return;
     }
+
+    // Keep the dialog rendered while its exit transition is running.
+    const animation = narrow.matches ? undefined : panel.getAnimations().find(
+      (animation) => "transitionProperty" in animation && animation.transitionProperty === "transform",
+    );
+    if (animation) {
+      exitAnimation = animation;
+      const finish = () => {
+        if (exitAnimation === animation) finishClosing();
+      };
+      void animation.finished.then(finish, finish);
+    } else finishClosing();
+    toggle.focus({ preventScroll: true });
   }
   function setSearchOpen(open: boolean) {
     searchPanel.inert = !open;
@@ -312,7 +330,7 @@ export function createGraphPanel(
     toolbar.classList.toggle("is-search-open", open);
     search.setAttribute("aria-expanded", String(open));
     if (open) {
-      if (panel.open) setOpen(false);
+      if (!panel.inert) setOpen(false);
       query.focus();
     } else search.focus();
   }
@@ -321,7 +339,7 @@ export function createGraphPanel(
     if (!searchPanel.inert) {
       event.stopPropagation();
       setSearchOpen(false);
-    } else if (panel.open) {
+    } else if (!panel.inert) {
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
@@ -370,8 +388,7 @@ export function createGraphPanel(
         state === "playing" ? "stop" : "play_arrow";
     },
     destroy() {
-      panel.close();
-      document.body.classList.remove("graph-modal-open");
+      finishClosing();
       disposers.forEach((d) => d());
       host.replaceChildren();
     },

@@ -29,7 +29,23 @@ try {
   await page.locator('#graph-play').click();
   assert.equal(await page.locator('#graph-play').getAttribute('aria-pressed'), 'false');
   assert.equal(await page.locator('#graph-settings-panel #graph-play, #graph-settings-panel progress, .graph-animation').count(), 0);
-  await page.locator('.graph-close').click();
+  // Exercise browsers that cannot transition a dialog's display property.
+  await page.addStyleTag({ content: '.graph-panel { transition-behavior: normal !important; }' });
+  const exit = await page.locator('#graph-settings-panel').evaluate(async panel => {
+    const start = panel.getBoundingClientRect().left;
+    const edge = panel.closest('.graph-shell').getBoundingClientRect().right;
+    let slidRight = false;
+    panel.querySelector('.graph-close').click();
+    const deadline = performance.now() + 1000;
+    do {
+      await new Promise(requestAnimationFrame);
+      if (getComputedStyle(panel).display === 'none') return { slidRight, hidden: true };
+      const left = panel.getBoundingClientRect().left;
+      slidRight ||= left > start + 1 && left < edge - 1;
+    } while (performance.now() < deadline);
+    return { slidRight, hidden: false };
+  });
+  assert.deepEqual(exit, { slidRight: true, hidden: true }, 'Clicking Close slides the visible panel right before hiding it');
   await page.reload();
   await page.waitForSelector('.graph-node');
   await page.locator('#graph-settings-btn').click();

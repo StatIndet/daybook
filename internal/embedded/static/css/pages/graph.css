@@ -157,16 +157,14 @@
     /* Move the panel and its shadow past the graph edge. */
     --graph-panel-closed-transform: translateX(calc(100% + 48px));
     transform: var(--graph-panel-closed-transform);
-    transition:
-      transform 240ms cubic-bezier(0.4, 0, 1, 1),
-      display 240ms allow-discrete;
+    transition: transform 240ms cubic-bezier(0.4, 0, 1, 1);
   }
-  .graph-panel[open] {
+  .graph-panel[open]:not([inert]) {
     transform: none;
     transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   @starting-style {
-    .graph-panel[open] {
+    .graph-panel[open]:not([inert]) {
       transform: var(--graph-panel-closed-transform);
     }
   }
