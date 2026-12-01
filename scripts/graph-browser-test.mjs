@@ -611,12 +611,15 @@ try {
   await waitIDs(timeline, february);
   assert.equal(await timelineUnit(timeline), 'Day', 'Wheel scrolling leaves the unit selected');
   await timeline.mouse.click(x + 85, y);
+  const pin = await timeline.locator('.graph-timeline-date').boundingBox();
+  const pinY = pin.y + pin.height / 2, pitch = box.width / 28;
+  await timeline.mouse.move(x, pinY);
   await timeline.mouse.down();
-  await timeline.mouse.move(x + 140, y, { steps: 4 });
+  await timeline.mouse.move(x + 55, pinY, { steps: 4 });
   await timeline.mouse.up();
   await timeline.waitForTimeout(280);
   await settledTicks(timeline);
-  assert.equal(await timelineDate(timeline), '2024-02-29', 'Clicking or dragging ticks does not move the cutoff');
+  assert.equal(await timelineDate(timeline), '2024-02-29', 'Clicking ticks or dragging the date readout leaves the cutoff in place');
 
   const profile = () => track.evaluate(element => {
     const bounds = element.getBoundingClientRect();
@@ -629,17 +632,17 @@ try {
   const before = await profile();
   assert.ok(before.center > before.left && before.center > before.right && before.sameBaseline);
   assert.ok(Math.abs(before.left - before.right) < 0.2, `Both sides share the same tapered profile: ${JSON.stringify(before)}`);
-  const pin = await timeline.locator('.graph-timeline-date').boundingBox();
-  const pinY = pin.y + pin.height / 2, pitch = box.width / 28;
-  await timeline.mouse.move(x, pinY);
+  const grabX = x + 85;
+  await timeline.mouse.move(grabX, y);
   await timeline.mouse.down();
-  await timeline.mouse.move(x - pitch * 0.3, pinY);
+  await timeline.mouse.move(grabX + pitch * 0.3, y);
   assert.equal(await timelineDate(timeline), '2024-02-29');
   assert.ok((await profile()).nearRight < before.nearRight - 0.25, 'Ticks deform before crossing a whole day');
-  await timeline.mouse.move(x - pitch, pinY, { steps: 4 });
+  await timeline.mouse.move(grabX + pitch, y, { steps: 4 });
   await waitIDs(timeline, ['note-0', 'note-1']);
+  assert.deepEqual(await timeline.locator('.graph-timeline-date').boundingBox(), pin, 'The date pointer stays fixed while the ticks move');
   assert.equal(await timelineDate(timeline), '2024-02-28', 'The cutoff uses the authored day in both time zones');
-  await timeline.mouse.move(x, pinY, { steps: 4 });
+  await timeline.mouse.move(grabX, y, { steps: 4 });
   await waitIDs(timeline, february);
   await timeline.mouse.up();
   assert.equal(await timelineDate(timeline), '2024-02-29');
@@ -703,7 +706,7 @@ try {
   const undated = await openGraph(noDates);
   assert.equal(await undated.locator('#graph-timeline-btn').isDisabled(), true);
   await undated.close();
-  console.log('Graph timeline passed: date boundaries, wheel scrolling, the elastic unit slider, pin drag, rolling numerals and combined filters.');
+  console.log('Graph timeline passed: date boundaries, wheel scrolling, the elastic unit slider, tick dragging, rolling numerals and combined filters.');
 
   const mobile = await openGraph(fixture(), { viewport: { width: 390, height: 844 }, storageUnavailable: true, touch: true });
   await mobile.locator('#graph-timeline-btn').tap();
@@ -726,18 +729,18 @@ try {
   const touchBox = await mobileTrack.boundingBox();
   const touchCenter = touchBox.x + touchBox.width / 2, touchY = touchBox.y + touchBox.height * 0.65;
   await settledTicks(mobile);
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchCenter - 70, y: touchY, id: 0 }] });
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchCenter - 70 + 2 * touchBox.width / 28, y: touchY, id: 0 }] });
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  assert.equal(await timelineDate(mobile), '2026-01-03', 'Swiping over ticks does not move the cutoff');
   const mobilePin = await mobile.locator('.graph-timeline-date').boundingBox();
   const mobilePinY = mobilePin.y + mobilePin.height / 2;
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchCenter, y: mobilePinY, id: 0 }] });
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchCenter - 2 * touchBox.width / 28, y: mobilePinY, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchCenter + 2 * touchBox.width / 28, y: mobilePinY, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await timelineDate(mobile), '2026-01-03', 'Swiping over the date readout leaves the cutoff in place');
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchCenter - 70, y: touchY, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchCenter - 70 + 2 * touchBox.width / 28, y: touchY, id: 0 }] });
   await waitIDs(mobile, ['note-0', 'note-1']);
   await mobile.waitForTimeout(100); // Hold the selected date before lifting the finger.
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  assert.equal(await timelineDate(mobile), '2026-01-01', 'Dragging the pin scrolls the dates');
+  assert.equal(await timelineDate(mobile), '2026-01-01', 'Dragging the ticks right scrolls to earlier dates');
   await mobile.locator('#graph-timeline-btn').tap();
   await mobile.locator('#graph-timeline').waitFor({ state: 'hidden' });
   await mobile.locator('#graph-settings-btn').click();

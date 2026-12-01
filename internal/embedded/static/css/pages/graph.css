@@ -454,8 +454,13 @@ html[data-theme="dark"] .graph-timeline {
   inset: var(--timeline-cap-height) 0 27%;
   overflow: hidden;
   contain: layout paint;
-  pointer-events: none;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
   mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+.graph-timeline-ticks:active {
+  cursor: grabbing;
 }
 .graph-timeline-tick {
   position: absolute;
@@ -472,20 +477,7 @@ html[data-theme="dark"] .graph-timeline {
   transform: translateX(-50%);
   filter: drop-shadow(6px 9px 7px rgb(0 0 0 / 0.22));
   pointer-events: none;
-  touch-action: none;
   user-select: none;
-  cursor: grab;
-}
-.graph-timeline-pin::before {
-  content: "";
-  position: absolute;
-  inset: var(--timeline-cap-height) auto 0 50%;
-  width: 32px;
-  transform: translateX(-50%);
-  pointer-events: auto;
-}
-.graph-timeline-pin:active {
-  cursor: grabbing;
 }
 .graph-timeline-date {
   display: flex;
@@ -498,7 +490,6 @@ html[data-theme="dark"] .graph-timeline {
   color: var(--color-paper);
   font: 650 clamp(17px, 3.5vw, 23px)/1 ui-rounded, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
-  pointer-events: auto;
 }
 .graph-timeline-digit,
 .graph-timeline-dash {
@@ -527,7 +518,6 @@ html[data-theme="dark"] .graph-timeline {
   transform: translateX(-50%);
   border-radius: 0 0 999px 999px;
   background: var(--timeline-ink);
-  pointer-events: auto;
 }
 .graph-timeline-stem::before,
 .graph-timeline-stem::after {

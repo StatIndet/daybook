@@ -263,7 +263,7 @@ export function createGraphTimeline(
     selection.unit = unit;
     updateUnits();
     clearWheel();
-    clearPinDrag();
+    clearTickDrag();
     const target = periodAt(selection.cutoff, unit);
     position = target + offset;
     animateTicks(target, finer ? 0.25 : -0.23);
@@ -332,23 +332,23 @@ export function createGraphTimeline(
   }
 
   let drag: { id: number; x: number; from: number; moved: boolean } | null = null;
-  pin.onpointerdown = (event) => {
+  marks.onpointerdown = (event) => {
     if (event.button !== 0 || !event.isPrimary || drag) return;
     event.preventDefault();
-    pin.setPointerCapture(event.pointerId);
+    marks.setPointerCapture(event.pointerId);
     track.focus({ preventScroll: true });
     clearWheel();
     cancelAnimationFrame(frame);
     frame = 0;
     drag = { id: event.pointerId, x: event.clientX, from: position, moved: false };
   };
-  pin.onpointermove = (event) => {
+  marks.onpointermove = (event) => {
     if (!drag || drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x;
     if (!drag.moved && Math.abs(dx) < 3) return;
     drag.moved = true;
     const pitch = Math.max(1, width) * spacing / TICKS_PER_WIDTH;
-    position = clamp(drag.from + dx / pitch, firstPeriod, lastPeriod);
+    position = clamp(drag.from - dx / pitch, firstPeriod, lastPeriod);
     paintTicks();
     selectPeriod(Math.round(position));
   };
@@ -357,14 +357,14 @@ export function createGraphTimeline(
     drag = null;
     animateTicks(periodAt(selection.cutoff!, selection.unit!));
   }
-  pin.onpointerup = endPointer;
-  pin.onpointercancel = endPointer;
-  pin.onlostpointercapture = endPointer;
+  marks.onpointerup = endPointer;
+  marks.onpointercancel = endPointer;
+  marks.onlostpointercapture = endPointer;
 
-  function clearPinDrag() {
+  function clearTickDrag() {
     const pointer = drag?.id;
     drag = null;
-    if (pointer !== undefined && pin.hasPointerCapture(pointer)) pin.releasePointerCapture(pointer);
+    if (pointer !== undefined && marks.hasPointerCapture(pointer)) marks.releasePointerCapture(pointer);
   }
 
   let wheelPosition: number | null = null;
@@ -403,7 +403,7 @@ export function createGraphTimeline(
     else return;
     event.preventDefault();
     clearWheel();
-    clearPinDrag();
+    clearTickDrag();
     animateTicks(periodAt(selection.cutoff, unit));
   };
 
@@ -426,7 +426,7 @@ export function createGraphTimeline(
   function close() {
     if (selection.cutoff === null) return;
     stopMotion();
-    clearPinDrag();
+    clearTickDrag();
     scale.stop();
     selection.cutoff = null;
     showSelection(true);
@@ -451,7 +451,7 @@ export function createGraphTimeline(
     destroy() {
       stopPresentation();
       stopMotion();
-      clearPinDrag();
+      clearTickDrag();
       scale.destroy();
       resize.disconnect();
       motion.removeEventListener("change", motionChanged);
