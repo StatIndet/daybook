@@ -451,15 +451,49 @@ try {
   assert.equal(await timelineDate(timeline), '2024-03-31');
   const roll = await track.evaluate(async element => {
     await Promise.allSettled(element.getAnimations({ subtree: true }).map(animation => animation.finished));
-    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
-    return element.querySelector('time').getAnimations({ subtree: true }).map(animation => ({
+    const step = key => element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    const pose = glyph => {
+      const style = getComputedStyle(glyph);
+      return {
+        opacity: Number(style.opacity),
+        blur: Number.parseFloat(style.filter.slice(5)) || 0,
+        y: style.transform === 'none' ? 0 : new DOMMatrixReadOnly(style.transform).m42,
+      };
+    };
+    step('ArrowLeft');
+    const readout = element.querySelector('time');
+    const animations = readout.getAnimations({ subtree: true });
+    const timing = animations.map(animation => ({
       easing: animation.effect.getTiming().easing,
       frames: animation.effect.getKeyframes().map(frame => frame.transform),
     }));
+    for (const animation of animations) {
+      animation.pause();
+      animation.currentTime = 88;
+    }
+    const slot = readout.lastElementChild;
+    const [oldGlyph, newGlyph] = slot.children;
+    const overlap = [pose(oldGlyph), pose(newGlyph)];
+
+    step('ArrowRight');
+    const returning = slot.lastElementChild;
+    const [resume] = returning.getAnimations();
+    resume.pause();
+    resume.currentTime = 0;
+    const reversal = { sameGlyph: returning === oldGlyph, pose: pose(returning) };
+    step('ArrowLeft');
+    readout.getAnimations({ subtree: true }).forEach(animation => animation.finish());
+    return { timing, overlap, reversal };
   });
-  assert.equal(roll.length, 6, 'Three changed numerals roll, with an incoming and outgoing glyph each');
-  assert.ok(roll.every(animation => animation.easing.startsWith('cubic-bezier') && animation.frames.some(transform => transform.includes('translateY'))));
-  assert.ok(roll.some(animation => animation.frames.includes('translateY(7%)')), 'The roll settles from a small overshoot');
+  assert.equal(roll.timing.length, 6, 'Three changed numerals roll, with an incoming and outgoing glyph each');
+  assert.ok(roll.timing.every(animation => animation.easing.startsWith('cubic-bezier') && animation.frames.some(transform => transform?.includes('translateY'))));
+  assert.ok(roll.timing.some(animation => animation.frames.includes('translateY(7%)')), 'The roll settles from a small overshoot');
+  assert.ok(roll.overlap.every(glyph => glyph.blur > 2 && glyph.opacity > 0.12 && glyph.opacity < 0.85),
+    'Both glyphs visibly blur and fade through the middle of the roll');
+  assert.ok(roll.overlap[0].y > 0 && roll.overlap[1].y < 0, 'The glyphs pass through the mask in the selected direction');
+  assert.equal(roll.reversal.sameGlyph, true, 'Reversing reuses the fading numeral');
+  for (const property of ['opacity', 'blur', 'y'])
+    assert.ok(Math.abs(roll.reversal.pose[property] - roll.overlap[0][property]) < 0.02, 'Reversing continues from the on-screen pose');
   await waitIDs(timeline, february);
   assert.equal(await timelineDate(timeline), '2024-02-29', 'Month stepping includes the leap day');
 

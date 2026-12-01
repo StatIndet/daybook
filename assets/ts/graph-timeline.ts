@@ -73,8 +73,20 @@ function createDateReadout() {
     return { slot, glyph };
   });
 
+  function stopRolls(container: HTMLElement) {
+    for (const animation of container.getAnimations({ subtree: true })) {
+      animation.onfinish = null;
+      animation.cancel();
+    }
+  }
+
+  function snapshot(glyph: HTMLSpanElement) {
+    const { transform, opacity, filter } = getComputedStyle(glyph);
+    return { glyph, pose: { transform, opacity: Number(opacity), filter } };
+  }
+
   function settle() {
-    element.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
+    stopRolls(element);
     for (const { slot, glyph } of slots)
       if (slot.childElementCount > 1) slot.replaceChildren(glyph);
   }
@@ -91,23 +103,38 @@ function createDateReadout() {
         return;
       }
 
-      const outgoing = digit.glyph;
-      const computed = getComputedStyle(outgoing);
-      const start = { transform: computed.transform, opacity: computed.opacity, filter: computed.filter };
-      digit.slot.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
-      const incoming = span("graph-timeline-glyph", value);
+      const current = snapshot(digit.glyph);
+      const previousGlyph = digit.glyph.previousElementSibling as HTMLSpanElement | null;
+      const previous = previousGlyph ? snapshot(previousGlyph) : null;
+      const returning = previous?.glyph.textContent === value ? previous : null;
+      // Reuse a returning numeral's painted position during a reversal.
+      const outgoing = !returning && previous && previous.pose.opacity > current.pose.opacity
+        ? previous : current;
+      const incoming = returning?.glyph ?? span("graph-timeline-glyph", value);
+      stopRolls(digit.slot);
       digit.glyph = incoming;
-      digit.slot.replaceChildren(outgoing, incoming);
-      outgoing.animate([
-        start,
-        { transform: `translateY(${-direction * 86}%)`, opacity: 0, filter: "blur(1.6px)" },
-      ], { duration: 170, easing: "cubic-bezier(0.37, 0, 0.28, 1)", fill: "forwards" })
-        .onfinish = () => outgoing.remove();
+      digit.slot.replaceChildren(outgoing.glyph, incoming);
+      outgoing.glyph.animate([
+        outgoing.pose,
+        { opacity: outgoing.pose.opacity * 0.64, filter: "blur(0.16em)", offset: 0.38 },
+        { opacity: outgoing.pose.opacity * 0.24, filter: "blur(0.21em)", offset: 0.67 },
+        { transform: `translateY(${-direction * 53}%)`, opacity: 0, filter: "blur(0.23em)" },
+      ], { duration: 210, easing: "cubic-bezier(0.36, 0.06, 0.34, 1)", fill: "forwards" })
+        .onfinish = () => outgoing.glyph.remove();
+
+      const sharp = { transform: "translateY(0)", opacity: 1, filter: "blur(0)" };
+      const easing = "cubic-bezier(0.25, 0.12, 0.34, 1)";
+      if (returning) {
+        incoming.animate([returning.pose, sharp], { duration: 190, easing });
+        return;
+      }
       incoming.animate([
-        { transform: `translateY(${direction * 85}%)`, opacity: 0, filter: "blur(1.8px)" },
-        { transform: `translateY(${-direction * 7}%)`, opacity: 1, filter: "blur(0)", offset: 0.74, easing: "ease-out" },
-        { transform: "translateY(0)", opacity: 1, filter: "blur(0)" },
-      ], { duration: 230, easing: "cubic-bezier(0.2, 0.78, 0.29, 1)" });
+        { transform: `translateY(${direction * 55}%)`, opacity: 0, filter: "blur(0.23em)" },
+        { opacity: 0.36, filter: "blur(0.17em)", offset: 0.4 },
+        { opacity: 0.83, filter: "blur(0.064em)", offset: 0.68 },
+        { transform: `translateY(${-direction * 7}%)`, opacity: 1, filter: "blur(0.012em)", offset: 0.84 },
+        sharp,
+      ], { duration: 260, easing });
     });
   }
 
