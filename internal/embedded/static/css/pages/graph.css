@@ -420,6 +420,7 @@
   width: min(580px, calc(100% - 24px));
   margin-inline: auto;
   isolation: isolate;
+  transform-origin: center bottom;
 }
 html[data-theme="dark"] .graph-timeline {
   --timeline-ink: color-mix(in srgb, var(--color-text) 90%, black);

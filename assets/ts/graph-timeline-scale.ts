@@ -59,7 +59,7 @@ export function createTimelineScale(
   let selected = 0, target = 0, width = 0, height = 0, pitch = 0;
   let frame = 0, previousTime = 0, settling = false;
   let drag: {
-    id: number; left: number; start: number; lastX: number; lastTime: number;
+    id: number; left: number; scale: number; start: number; lastX: number; lastTime: number;
     offset: number; speed: number; moved: boolean;
   } | null = null;
 
@@ -132,7 +132,7 @@ export function createTimelineScale(
       step(jelly, stretch - squash, 225, 15, dt);
       step(lift, raised, 680, 43, dt);
       if (following && drag) {
-        const pointer = drag.lastX - drag.left;
+        const pointer = (drag.lastX - drag.left) / drag.scale;
         const box = thumbBox();
         const left = Math.min(0, pointer, box.left);
         const right = Math.max(0, pointer - width, box.left + box.w - width);
@@ -178,11 +178,12 @@ export function createTimelineScale(
 
   element.onpointerdown = (event) => {
     if (event.button !== 0 || !event.isPrimary || drag || pitch <= 0) return;
-    const left = element.getBoundingClientRect().left;
-    const point = position(event.clientX - left);
+    const bounds = element.getBoundingClientRect();
+    const scale = bounds.width / width;
+    const point = position((event.clientX - bounds.left) / scale);
     const offset = point - thumb.value;
     drag = {
-      id: event.pointerId, left, start: event.clientX, lastX: event.clientX,
+      id: event.pointerId, left: bounds.left, scale, start: event.clientX, lastX: event.clientX,
       lastTime: event.timeStamp, offset: Math.abs(offset) < 0.52 ? offset : 0, speed: 0, moved: false,
     };
     element.focus({ preventScroll: true });
@@ -197,11 +198,11 @@ export function createTimelineScale(
     if (!drag.moved && Math.abs(event.clientX - drag.start) < 4) return;
     drag.moved = true;
     const dt = Math.max(1, event.timeStamp - drag.lastTime);
-    const speed = (event.clientX - drag.lastX) * 1000 / (pitch * dt);
+    const speed = (event.clientX - drag.lastX) * 1000 / (pitch * drag.scale * dt);
     drag.speed = dt > 100 ? 0 : drag.speed * 0.43 + clamp(speed, -14, 14) * 0.57;
     drag.lastX = event.clientX;
     drag.lastTime = event.timeStamp;
-    const raw = position(event.clientX - drag.left) - drag.offset;
+    const raw = position((event.clientX - drag.left) / drag.scale) - drag.offset;
     const bounded = clamp(raw, 0, last);
     target = bounded + rubber(raw - bounded, 0.34);
     update();
@@ -253,7 +254,8 @@ export function createTimelineScale(
     element,
     reset(index: number) {
       select(index);
-      measure(element.getBoundingClientRect());
+      const style = getComputedStyle(element);
+      measure({ width: parseFloat(style.width), height: parseFloat(style.height) });
       stop();
     },
     stop,

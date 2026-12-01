@@ -52,6 +52,8 @@ const TICKS_PER_WIDTH = 28;
 const TICK_BUFFER = 20;
 const TICK_SHOULDER = 0.07;
 const TICK_SLOPE = Math.hypot(1, TICK_SHOULDER) - TICK_SHOULDER;
+const TIMELINE_SHOWN = { opacity: 1, transform: "translateY(0) scale(1)" };
+const TIMELINE_DISMISSED = { opacity: 0, transform: "translateY(14px) scale(0.96)" };
 const keySteps = new Map([
   ["ArrowLeft", -1], ["ArrowDown", -1], ["ArrowRight", 1], ["ArrowUp", 1],
   ["PageDown", -10], ["PageUp", 10],
@@ -285,16 +287,17 @@ export function createGraphTimeline(
       return;
     }
 
-    let from = open ? 0 : 1;
+    let from = open ? TIMELINE_DISMISSED : TIMELINE_SHOWN;
     if (presentation) {
-      from = Number(getComputedStyle(element).opacity);
+      const style = getComputedStyle(element);
+      from = { opacity: Number(style.opacity), transform: style.transform };
       stopPresentation();
     }
     element.hidden = false;
-    const to = open ? 1 : 0;
-    const remaining = Math.max(0.25, Math.abs(to - from));
-    const animation = element.animate([{ opacity: from }, { opacity: to }], {
-      duration: (open ? 180 : 140) * remaining,
+    const to = open ? TIMELINE_SHOWN : TIMELINE_DISMISSED;
+    const remaining = Math.max(0.25, Math.abs(to.opacity - from.opacity));
+    const animation = element.animate([from, to], {
+      duration: (open ? 240 : 175) * remaining,
       easing: open ? "ease-out" : "ease-in",
       fill: "both",
     });
@@ -331,7 +334,7 @@ export function createGraphTimeline(
     showSelection();
   }
 
-  let drag: { id: number; x: number; from: number; moved: boolean } | null = null;
+  let drag: { id: number; x: number; from: number; pitch: number; moved: boolean } | null = null;
   marks.onpointerdown = (event) => {
     if (event.button !== 0 || !event.isPrimary || drag) return;
     event.preventDefault();
@@ -340,15 +343,15 @@ export function createGraphTimeline(
     clearWheel();
     cancelAnimationFrame(frame);
     frame = 0;
-    drag = { id: event.pointerId, x: event.clientX, from: position, moved: false };
+    const pitch = Math.max(1, track.getBoundingClientRect().width) * spacing / TICKS_PER_WIDTH;
+    drag = { id: event.pointerId, x: event.clientX, from: position, pitch, moved: false };
   };
   marks.onpointermove = (event) => {
     if (!drag || drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x;
     if (!drag.moved && Math.abs(dx) < 3) return;
     drag.moved = true;
-    const pitch = Math.max(1, width) * spacing / TICKS_PER_WIDTH;
-    position = clamp(drag.from - dx / pitch, firstPeriod, lastPeriod);
+    position = clamp(drag.from - dx / drag.pitch, firstPeriod, lastPeriod);
     paintTicks();
     selectPeriod(Math.round(position));
   };
