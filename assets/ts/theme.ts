@@ -1,5 +1,10 @@
+import { mountElasticSlider } from "./elastic-slider";
+
 (function () {
   const root = document.documentElement;
+  const mobileThemeModes = ["light", "system", "dark"] as const;
+  let mobileThemeSlider: ReturnType<typeof mountElasticSlider> | undefined;
+  let isTransitioning = false;
 
   // Polyfill translation lookup on client-side for dynamic updates
   // Since we don't have a JS i18n bundle, we'll derive translation from language
@@ -151,22 +156,58 @@
       }
     });
 
-    // Mobile Radiogroup
-    const modes = ["light", "system", "dark"];
-    document.querySelectorAll<HTMLElement>(".mobile-theme-selector").forEach(function(selector) {
-      const previous = selector.dataset['mode'];
-      if (previous && previous !== mode) {
-        selector.dataset['direction'] = modes.indexOf(mode) > modes.indexOf(previous) ? "right" : "left";
-      }
-      selector.dataset['mode'] = mode;
-    });
-    document.querySelectorAll(".theme-selector-btn").forEach(function(btn) {
-      if (btn.getAttribute("data-mode") === mode) {
-        btn.setAttribute("aria-checked", "true");
-      } else {
-        btn.setAttribute("aria-checked", "false");
-      }
-    });
+    syncMobileThemeSlider(mode);
+  }
+
+  function syncMobileThemeSlider(mode: string) {
+    const element = document.getElementById("mobile-theme-selector");
+    if (mobileThemeSlider && mobileThemeSlider.element !== element) {
+      mobileThemeSlider.destroy();
+      mobileThemeSlider = undefined;
+    }
+    if (!element) return;
+
+    if (!mobileThemeSlider) {
+      const icons = element.querySelector("template")?.content.querySelectorAll("svg");
+      if (icons?.length !== mobileThemeModes.length) return;
+      const options = mobileThemeModes.map((option, index) => ({ icon: icons[index]!, label: () => T(`theme.${option}`) }));
+      mobileThemeSlider = mountElasticSlider(element, options, window.matchMedia("(prefers-reduced-motion: reduce)"), selectMobileTheme);
+    }
+    const index = mobileThemeModes.findIndex(option => option === mode);
+    mobileThemeSlider.sync(index < 0 ? mobileThemeModes.indexOf("system") : index);
+  }
+
+  function selectMobileTheme(index: number) {
+    const mode = mobileThemeModes[index]!;
+    if (isTransitioning) {
+      syncMobileThemeSlider(root.dataset['themeMode'] || "system");
+      return;
+    }
+
+    const nextResolved = mode === "system" ? getSystemPreferredTheme() : mode;
+    if (nextResolved === root.dataset['theme'] || !shouldAnimateTheme()) {
+      applyThemeMode(mode, true);
+      return;
+    }
+
+    isTransitioning = true;
+    root.dataset['themeMode'] = mode;
+    storeThemeMode(mode);
+    syncThemeButtons();
+
+    // Let the elastic thumb settle into its new position before revealing the theme.
+    setTimeout(function () {
+      root.style.setProperty("view-transition-name", "theme-toggle-transition");
+      root.dataset['themeChanging'] = "true";
+      const transition = document.startViewTransition!(function () {
+        applyThemeMode(mode, false);
+      });
+      const finish = () => {
+        clearThemeTransition("themeChanging");
+        isTransitioning = false;
+      };
+      transition.finished.then(finish, finish);
+    }, 350);
   }
 
   function applyPalette(palette: string, remember: boolean) {
@@ -177,17 +218,17 @@
       storePalette(nextPalette);
     }
 
+    const checked = String(nextPalette === "warm");
     document.querySelectorAll(".palette-toggle").forEach(function (button) {
-      button.setAttribute("aria-pressed", nextPalette === "warm" ? "true" : "false");
-      
+      if (button.getAttribute("role") === "switch") {
+        button.setAttribute("aria-checked", checked);
+        return;
+      }
+      button.setAttribute("aria-pressed", checked);
       if (button.hasAttribute("data-tooltip")) {
         button.setAttribute("data-tooltip", T(nextPalette === "warm" ? 'palette.warm' : 'palette.cool'));
       }
       button.setAttribute("aria-label", T(nextPalette === "warm" ? 'palette.warm' : 'palette.cool'));
-
-      if (button.getAttribute("role") === "switch") {
-        button.setAttribute("aria-checked", nextPalette === "warm" ? "true" : "false");
-      }
     });
   }
 
@@ -216,6 +257,7 @@
     syncThemeButtons();
     applyPalette(root.dataset['palette'] || "default", false);
   };
+  document.addEventListener("DOMContentLoaded", window.daybookSyncThemeButtons, { once: true });
 
   // Deprecated usage, but mapping for legacy callers
   window.daybookSetTheme = function(theme: string, remember: boolean) {
@@ -275,52 +317,11 @@
   document.addEventListener("pointerup", removePressedState);
   document.addEventListener("pointercancel", removePressedState);
 
-  let isTransitioning = false;
-
   document.addEventListener("click", function (event: MouseEvent) {
     if (isTransitioning) return;
 
     const target = event.target as HTMLElement | null;
     if (!target) return;
-
-    // Mobile radio buttons
-    const selectorBtn = target.closest(".theme-selector-btn");
-    if (selectorBtn) {
-      const mode = selectorBtn.getAttribute("data-mode");
-      if (mode && mode !== root.dataset['themeMode']) {
-        const nextResolved = mode === "system" ? getSystemPreferredTheme() : mode;
-        const currentResolved = root.dataset['theme'];
-        
-        if (nextResolved === currentResolved || !shouldAnimateTheme()) {
-          applyThemeMode(mode, true);
-          return;
-        }
-
-        isTransitioning = true;
-        // 1. Move the indicator immediately
-        root.dataset['themeMode'] = mode;
-        storeThemeMode(mode);
-        syncThemeButtons();
-        
-        // 2. Wait for indicator animation to complete before changing theme
-        setTimeout(function() {
-          root.style.setProperty("view-transition-name", "theme-toggle-transition");
-          root.dataset['themeChanging'] = "true";
-          const transition = document.startViewTransition!(function() {
-            root.dataset['theme'] = nextResolved;
-            syncThemeButtons();
-          });
-          transition.finished.then(function() {
-            clearThemeTransition("themeChanging");
-            isTransitioning = false;
-          }, function() {
-            clearThemeTransition("themeChanging");
-            isTransitioning = false;
-          });
-        }, 350); 
-      }
-      return;
-    }
 
     // Desktop toggle button
     const themeButton = target.closest(".theme-toggle");

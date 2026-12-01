@@ -9,6 +9,61 @@ async function settled(page) {
   await page.waitForFunction(() => !document.documentElement.classList.contains('is-transitioning'));
 }
 
+async function checkMobileDrawerThemes(browser) {
+  const phone = await browser.newPage({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    colorScheme: 'light', reducedMotion: 'reduce',
+  });
+  try {
+    await phone.goto(`${serverUrl}/en_US/`);
+    const drawerToggle = phone.locator('#mobile-menu-toggle');
+    await drawerToggle.tap();
+    const palette = phone.getByRole('switch', { name: 'Warm theme' });
+    assert.equal(await palette.getAttribute('aria-checked'), 'false');
+    assert.equal(await palette.locator('.switch-thumb').evaluate(thumb => getComputedStyle(thumb, '::after').opacity), '0');
+    await palette.tap();
+    await phone.waitForFunction(() => {
+      const thumb = document.querySelector('.drawer-palette-toggle .switch-thumb');
+      return getComputedStyle(thumb, '::after').opacity === '1';
+    });
+    assert.equal(await palette.getAttribute('aria-checked'), 'true');
+
+    const theme = phone.getByRole('slider', { name: 'Theme', exact: true });
+    assert.equal(await theme.getAttribute('aria-valuetext'), 'System');
+    await theme.scrollIntoViewIfNeeded();
+    const bounds = await theme.boundingBox();
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    const touch = await phone.context().newCDPSession(phone);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + bounds.width / 3, y }] });
+    assert.equal(await theme.getAttribute('aria-valuetext'), 'System', 'Theme selection waits for touch release');
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await phone.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    assert.equal(await theme.getAttribute('aria-valuetext'), 'Dark');
+
+    await phone.locator('#mobile-drawer .lang-toggle').press('Enter');
+    await phone.waitForURL(`${serverUrl}/`);
+    await settled(phone);
+    await drawerToggle.press('Enter');
+    const localizedTheme = phone.getByRole('slider', { name: '切换主题' });
+    assert.equal(await localizedTheme.getAttribute('aria-valuetext'), '深色');
+    assert.equal(await phone.getByRole('switch', { name: '暖色主题' }).getAttribute('aria-checked'), 'true');
+    await localizedTheme.press('ArrowLeft');
+    assert.equal(await localizedTheme.getAttribute('aria-valuetext'), '跟随系统');
+    assert.equal(await phone.locator('html').getAttribute('data-theme'), 'light');
+    await phone.setViewportSize({ width: 320, height: 844 });
+    const lines = await phone.locator('#mobile-theme-label').evaluate(label => {
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      return text.getClientRects().length;
+    });
+    assert.equal(lines, 1, 'The narrow drawer keeps the theme label on one line');
+  } finally {
+    await phone.close();
+  }
+}
+
 async function run() {
   console.log('Starting Playwright smoke test...');
   const browser = await chromium.launch({ headless: true });
@@ -93,6 +148,9 @@ async function run() {
     await narrow.locator('.persistent-logo').click();
     await narrow.waitForURL(`${serverUrl}/en_US/`);
     await settled(narrow);
+
+    console.log('Checking mobile drawer theme controls...');
+    await checkMobileDrawerThemes(browser);
 
     console.log('Checking mobile outline jumps below the sticky logo bar...');
     await narrow.setViewportSize({ width: 390, height: 844 });

@@ -54,6 +54,7 @@ async function openGraph(data, { reducedMotion = 'no-preference', viewport = { w
       </style></head><body><div class="graph-shell"><div id="graph-controls"></div><div id="graph-container"></div></div></body></html>` });
   });
   await page.goto('https://daybook.test/graph/');
+  await page.addStyleTag({ path: path.join(root, 'internal/embedded/static/css/components/elastic-slider.css') });
   await page.addStyleTag({ path: path.join(root, 'internal/embedded/static/css/pages/graph.css') });
   await page.addScriptTag({ path: path.join(root, 'internal/embedded/static/js/vendor/d3.min.js') });
   await page.evaluate(() => {
@@ -454,8 +455,8 @@ try {
       const box = node.getBoundingClientRect();
       return box.x + box.width / 2;
     };
-    const thumb = element.querySelector('.graph-timeline-unit-thumb');
-    const month = element.querySelectorAll('.graph-timeline-unit-magnified .graph-timeline-unit-label')[1];
+    const thumb = element.querySelector('.elastic-slider-thumb');
+    const month = element.querySelectorAll('.elastic-slider-magnified .elastic-slider-label')[1];
     const labelOffset = center(thumb) - center(month);
     const entering = sample(enter, 0.5);
     enter.finish();
@@ -570,16 +571,16 @@ try {
       const r = element.querySelector(selector).getBoundingClientRect();
       return { center: r.x + r.width / 2, width: r.width, height: r.height, right: r.right };
     };
-    const glyph = element.querySelector('.graph-timeline-unit-magnified .graph-timeline-unit-label');
+    const glyph = element.querySelector('.elastic-slider-magnified .elastic-slider-label');
     return {
-      bed: box('.graph-timeline-unit-bed'),
-      thumb: box('.graph-timeline-unit-thumb'),
+      bed: box('.elastic-slider-bed'),
+      thumb: box('.elastic-slider-thumb'),
       labelScale: new DOMMatrixReadOnly(getComputedStyle(glyph).transform).m11,
     };
   });
   await timeline.waitForFunction(() => {
-    const view = document.querySelector('.graph-timeline-unit-visual');
-    const thumb = view.querySelector('.graph-timeline-unit-thumb').getBoundingClientRect();
+    const view = document.querySelector('.elastic-slider-visual');
+    const thumb = view.querySelector('.elastic-slider-thumb').getBoundingClientRect();
     const bed = view.getBoundingClientRect();
     return Math.abs((thumb.x + thumb.width / 2) - (bed.x + bed.width / 2)) < 0.12 &&
       Math.abs(thumb.height - (bed.height - 8)) < 0.05;
@@ -587,21 +588,21 @@ try {
   const resting = await sliderGeometry();
   await timeline.mouse.move(unitX, unitY);
   await timeline.mouse.down();
-  await timeline.waitForFunction(() => Number(document.querySelector('.graph-timeline-unit-visual').style.getPropertyValue('--unit-lift')) > 0.98);
+  await timeline.waitForFunction(() => Number(document.querySelector('.elastic-slider-visual').style.getPropertyValue('--slider-lift')) > 0.98);
   const held = await sliderGeometry();
   assert.ok(held.thumb.height > resting.thumb.height + 9 && held.labelScale > 1.15,
     'Pressing raises the lens and magnifies the label inside it');
   const deformed = timeline.waitForFunction(({ width, height }) => {
-    const thumb = document.querySelector('.graph-timeline-unit-thumb').getBoundingClientRect();
+    const thumb = document.querySelector('.elastic-slider-thumb').getBoundingClientRect();
     return thumb.width > width + 3 && thumb.height < height - 1;
   }, { width: held.thumb.width, height: held.thumb.height });
   await timeline.mouse.move(unitX + (unitBox.width - 12) / 3, unitY);
   await deformed;
   await timeline.mouse.move(unitBox.x + unitBox.width + 70, unitY, { steps: 4 });
   await timeline.waitForFunction(() => {
-    const view = document.querySelector('.graph-timeline-unit-visual');
-    return parseFloat(view.style.getPropertyValue('--unit-pull')) > 5 &&
-      view.querySelector('.graph-timeline-unit-thumb').getBoundingClientRect().right > view.getBoundingClientRect().right;
+    const view = document.querySelector('.elastic-slider-visual');
+    return parseFloat(view.style.getPropertyValue('--slider-pull')) > 5 &&
+      view.querySelector('.elastic-slider-thumb').getBoundingClientRect().right > view.getBoundingClientRect().right;
   });
   const pulled = await sliderGeometry();
   assert.ok(pulled.bed.center > resting.bed.center + 5 && pulled.bed.width > held.bed.width,
@@ -610,7 +611,7 @@ try {
   assert.equal(await timelineUnit(timeline), 'Month', 'The unit commits on release');
   await timeline.mouse.up();
   assert.equal(await timelineUnit(timeline), 'Day');
-  await timeline.waitForFunction(() => document.querySelector('.graph-timeline-unit-visual').style.getPropertyValue('--unit-pull') === '0px');
+  await timeline.waitForFunction(() => document.querySelector('.elastic-slider-visual').style.getPropertyValue('--slider-pull') === '0px');
   assert.equal(await timelineDate(timeline), '2024-02-29');
 
   const box = await track.boundingBox();
@@ -672,11 +673,11 @@ try {
   await timeline.emulateMedia({ reducedMotion: 'reduce' });
   await unit.press('ArrowLeft');
   assert.equal(await timelineUnit(timeline), 'Month');
-  assert.equal(await unit.evaluate(element => element.firstElementChild.style.getPropertyValue('--unit-lift')), '0');
+  assert.equal(await unit.evaluate(element => element.firstElementChild.style.getPropertyValue('--slider-lift')), '0');
   const unitEnd = key => unit.press(key).then(() => unit.evaluate(element => {
-    const bed = element.querySelector('.graph-timeline-unit-bed');
-    const thumb = element.querySelector('.graph-timeline-unit-thumb');
-    const selected = element.querySelectorAll('.graph-timeline-unit-magnified .graph-timeline-unit-label')[Number(element.getAttribute('aria-valuenow'))];
+    const bed = element.querySelector('.elastic-slider-bed');
+    const thumb = element.querySelector('.elastic-slider-thumb');
+    const selected = element.querySelectorAll('.elastic-slider-magnified .elastic-slider-label')[Number(element.getAttribute('aria-valuenow'))];
     const b = bed.getBoundingClientRect(), t = thumb.getBoundingClientRect(), label = selected.getBoundingClientRect();
     const start = element.getAttribute('aria-valuenow') === '0';
     return {
@@ -693,8 +694,8 @@ try {
     assert.equal(shape.bedShadow, 'none', 'The bed has no inset outline');
   }
   const colors = await unit.evaluate(element => {
-    const thumb = element.querySelector('.graph-timeline-unit-thumb');
-    const ink = element.querySelector('.graph-timeline-unit-magnified');
+    const thumb = element.querySelector('.elastic-slider-thumb');
+    const ink = element.querySelector('.elastic-slider-magnified');
     const read = () => [getComputedStyle(thumb).backgroundColor, getComputedStyle(ink).color];
     const before = read();
     element.style.setProperty('--color-accent', '#008900');

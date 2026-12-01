@@ -1,4 +1,4 @@
-import { createTimelineScale } from "./graph-timeline-scale";
+import { mountElasticSlider } from "./elastic-slider";
 
 const DAY_MS = 86_400_000;
 const units = ["year", "month", "day"] as const;
@@ -178,8 +178,11 @@ export function createGraphTimeline(
   const date = createDateReadout();
   pin.append(date.element, span("graph-timeline-stem"));
   track.append(marks, pin);
-  const scale = createTimelineScale(copy.scale, units.map(unit => copy[unit]), motion, index => setUnit(units[index]!));
-  element.append(track, scale.element);
+  const unitSlider = document.createElement("div");
+  unitSlider.className = "graph-timeline-unit-slider";
+  unitSlider.setAttribute("aria-label", copy.scale);
+  const scale = mountElasticSlider(unitSlider, units.map(unit => copy[unit]), motion, index => setUnit(units[index]!));
+  element.append(track, unitSlider);
 
   let range: TimelineRange | null = null;
   let firstPeriod = 0, lastPeriod = 0;

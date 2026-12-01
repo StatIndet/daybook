@@ -17,39 +17,43 @@ function atRest(spring: Spring, target: number, tolerance = 0.002): boolean {
   return Math.abs(spring.value - target) < tolerance && Math.abs(spring.speed) < tolerance * 10;
 }
 
-function layer(className: string, text?: string): HTMLSpanElement {
+function layer(className: string): HTMLSpanElement {
   const element = document.createElement("span");
   element.className = className;
-  if (text) element.textContent = text;
   return element;
 }
 
-export function createTimelineScale(
-  name: string,
-  labels: readonly string[],
+type SliderOption = string | { icon: SVGElement; label: () => string };
+
+export function mountElasticSlider(
+  element: HTMLElement,
+  options: readonly SliderOption[],
   motion: MediaQueryList,
   change: (index: number) => void,
 ) {
-  const last = labels.length - 1;
-  const element = document.createElement("div");
-  element.className = "graph-timeline-unit-slider";
+  const last = options.length - 1;
+  element.classList.add("elastic-slider");
   element.tabIndex = 0;
   element.setAttribute("role", "slider");
-  element.setAttribute("aria-label", name);
   element.setAttribute("aria-valuemin", "0");
   element.setAttribute("aria-valuemax", String(last));
-  element.style.setProperty("--unit-inset", `${INSET}px`);
+  element.style.setProperty("--slider-inset", `${INSET}px`);
 
-  const visual = layer("graph-timeline-unit-visual");
+  const visual = layer("elastic-slider-visual");
   visual.setAttribute("aria-hidden", "true");
   const makeLabels = () => {
-    const row = layer("graph-timeline-unit-labels");
-    row.append(...labels.map(label => layer("graph-timeline-unit-label", label)));
+    const row = layer("elastic-slider-labels");
+    for (const option of options) {
+      const label = layer("elastic-slider-label");
+      if (typeof option === "string") label.textContent = option;
+      else label.append(option.icon.cloneNode(true));
+      row.append(label);
+    }
     return row;
   };
-  const magnified = layer("graph-timeline-unit-magnified");
+  const magnified = layer("elastic-slider-magnified");
   magnified.append(makeLabels());
-  visual.append(layer("graph-timeline-unit-bed"), makeLabels(), layer("graph-timeline-unit-thumb"), magnified);
+  visual.append(layer("elastic-slider-bed"), makeLabels(), layer("elastic-slider-thumb"), magnified);
   element.append(visual);
 
   const thumb: Spring = { value: 0, speed: 0 };
@@ -75,19 +79,19 @@ export function createTimelineScale(
     if (!width) return;
     const box = thumbBox();
     const style = visual.style;
-    style.setProperty("--unit-thumb-left", `${box.left}px`);
-    style.setProperty("--unit-thumb-width", `${box.w}px`);
-    style.setProperty("--unit-thumb-height", `${box.h}px`);
-    style.setProperty("--unit-lift", String(box.raised));
-    style.setProperty("--unit-pull", `${pull.value}px`);
-    style.setProperty("--unit-bed-x", String(1 + box.raised * 0.045 + Math.abs(pull.value) / width * 0.85));
-    style.setProperty("--unit-bed-y", String(1 + box.raised * 0.045));
+    style.setProperty("--slider-thumb-left", `${box.left}px`);
+    style.setProperty("--slider-thumb-width", `${box.w}px`);
+    style.setProperty("--slider-thumb-height", `${box.h}px`);
+    style.setProperty("--slider-lift", String(box.raised));
+    style.setProperty("--slider-pull", `${pull.value}px`);
+    style.setProperty("--slider-bed-x", String(1 + box.raised * 0.045 + Math.abs(pull.value) / width * 0.85));
+    style.setProperty("--slider-bed-y", String(1 + box.raised * 0.045));
   }
 
   function measure(size: { width: number; height: number }) {
     width = size.width;
     height = size.height;
-    pitch = (width - 2 * INSET) / labels.length;
+    pitch = (width - 2 * INSET) / options.length;
   }
 
   const resize = new ResizeObserver(([entry]) => {
@@ -158,11 +162,16 @@ export function createTimelineScale(
     else if (!frame) frame = requestAnimationFrame(advance);
   }
 
+  function updateValueText(index: number) {
+    const option = options[index]!;
+    element.setAttribute("aria-valuetext", typeof option === "string" ? option : option.label());
+  }
+
   function select(index: number) {
     selected = index;
     target = index;
     element.setAttribute("aria-valuenow", String(index));
-    element.setAttribute("aria-valuetext", labels[index]!);
+    updateValueText(index);
   }
 
   function commit(index: number) {
@@ -245,18 +254,25 @@ export function createTimelineScale(
     snap(selected);
   }
 
+  function reset(index: number) {
+    select(index);
+    const style = getComputedStyle(element);
+    measure({ width: parseFloat(style.width), height: parseFloat(style.height) });
+    stop();
+  }
+
   function motionChanged() {
     if (motion.matches) update();
   }
   motion.addEventListener("change", motionChanged);
+  select(0);
 
   return {
     element,
-    reset(index: number) {
-      select(index);
-      const style = getComputedStyle(element);
-      measure({ width: parseFloat(style.width), height: parseFloat(style.height) });
-      stop();
+    reset,
+    sync(index: number) {
+      if (selected === index) updateValueText(index);
+      else reset(index);
     },
     stop,
     destroy() {

@@ -79,7 +79,6 @@
     "pin",
     "play_arrow",
     "priority_high",
-    "radio",
     "refresh",
     "report",
     "resize",
@@ -123,5 +122,5 @@
     }
   },
   "originalBytes": 5397756,
-  "subsetBytes": 13956
+  "subsetBytes": 13816
 }
