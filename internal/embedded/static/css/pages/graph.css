@@ -145,6 +145,32 @@
   color: var(--color-text);
   font: 14px/1.5 var(--font-ui);
 }
+.graph-panel:not([open]) {
+  display: none;
+}
+@media (width > 960px) and (prefers-reduced-motion: no-preference) {
+  .graph-shell {
+    /* Keep dialog autofocus from scrolling the graph during the slide. */
+    overflow: clip;
+  }
+  .graph-panel {
+    /* Move the panel and its shadow past the graph edge. */
+    --graph-panel-closed-transform: translateX(calc(100% + 48px));
+    transform: var(--graph-panel-closed-transform);
+    transition:
+      transform 240ms cubic-bezier(0.4, 0, 1, 1),
+      display 240ms allow-discrete;
+  }
+  .graph-panel[open] {
+    transform: none;
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @starting-style {
+    .graph-panel[open] {
+      transform: var(--graph-panel-closed-transform);
+    }
+  }
+}
 .graph-panel-header {
   position: sticky;
   top: 0;

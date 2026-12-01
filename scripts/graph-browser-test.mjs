@@ -99,6 +99,57 @@ try {
   await page.locator('#graph-local-search-panel').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#graph-search-btn').evaluate(button => button === document.activeElement), true);
 
+  const panelMotion = await page.evaluate(() => {
+    const shell = document.querySelector('.graph-shell');
+    const panel = document.querySelector('#graph-settings-panel');
+    const toggle = document.querySelector('#graph-settings-btn');
+    const close = panel.querySelector('.graph-close');
+    const slide = () => panel.getAnimations().find(animation => animation.transitionProperty === 'transform');
+    const left = () => panel.getBoundingClientRect().left;
+    const midpoint = animation => {
+      animation.pause();
+      animation.currentTime = animation.effect.getTiming().duration / 2;
+      return left();
+    };
+
+    toggle.click();
+    const enter = slide();
+    enter.currentTime = 0;
+    const start = left();
+    const entering = midpoint(enter);
+    enter.finish();
+    const resting = left();
+
+    close.click();
+    const leaving = midpoint(slide());
+    const closed = {
+      inert: panel.inert,
+      expanded: toggle.getAttribute('aria-expanded'),
+      focusRestored: document.activeElement === toggle,
+    };
+    toggle.click();
+    const reopen = slide();
+    reopen.currentTime = 0;
+    const reversing = left();
+    reopen.finish();
+    return { start, entering, resting, leaving, closed, reversing, edge: shell.getBoundingClientRect().right };
+  });
+  assert.ok(panelMotion.start >= panelMotion.edge, `The whole panel starts outside the graph at the right: ${JSON.stringify(panelMotion)}`);
+  const linearMidpoint = (panelMotion.start + panelMotion.resting) / 2;
+  assert.ok(panelMotion.entering > panelMotion.resting && panelMotion.entering < linearMidpoint, 'The panel decelerates as it slides in');
+  assert.ok(panelMotion.leaving > panelMotion.resting && panelMotion.leaving < linearMidpoint, 'The panel accelerates as it slides out');
+  assert.deepEqual(panelMotion.closed, { inert: true, expanded: 'false', focusRestored: true });
+  assert.ok(Math.abs(panelMotion.reversing - panelMotion.leaving) < 1, 'Reopening mid-exit reverses from the current position');
+  await page.keyboard.press('Escape');
+  await page.locator('#graph-settings-panel').waitFor({ state: 'hidden' });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#graph-settings-btn').click();
+  assert.equal(await page.locator('#graph-settings-panel').evaluate(panel => panel.getAnimations().length), 0, 'Reduced motion skips the desktop slide');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#graph-settings-panel').isHidden(), true);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
   const initialTransform = await page.evaluate(() => ({ ...window.d3.zoomTransform(document.querySelector('#graph-container svg')) }));
 
   const hoverMotion = await page.evaluate(async () => {
@@ -399,11 +450,12 @@ try {
   await animated.close();
   console.log('Date animation regression passed: same-day batches, placeholders, toggle start/stop/restart, completion, filter cancellation and reduced motion.');
 
-  const mobile = await openGraph(fixture(), { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', storageUnavailable: true });
+  const mobile = await openGraph(fixture(), { viewport: { width: 390, height: 844 }, storageUnavailable: true });
   await mobile.locator('#graph-settings-btn').click();
   const panelBox = await mobile.locator('#graph-settings-panel').boundingBox();
   assert.deepEqual(panelBox, { x: 0, y: 0, width: 390, height: 844 }, 'Mobile settings cover the viewport');
   assert.equal(await mobile.locator('#graph-settings-panel').evaluate(panel => panel.matches(':modal')), true, 'Mobile settings use a modal layer');
+  assert.equal(await mobile.locator('#graph-settings-panel').evaluate(panel => panel.getAnimations().length), 0, 'Mobile settings open without a slide');
   await mobile.locator('#graph-arrows').focus();
   await mobile.keyboard.press('Space');
   assert.equal((await mobile.locator('#graph-arrows').getAttribute('aria-checked')) === 'true', true, 'Switch supports keyboard interaction without localStorage');

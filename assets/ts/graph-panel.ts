@@ -75,7 +75,7 @@ export function createGraphPanel(
   const toolbar = el("div", "graph-toolbar");
   const panel = el("dialog", "graph-panel");
   panel.id = "graph-settings-panel";
-  panel.hidden = true;
+  panel.inert = true;
   panel.setAttribute("aria-label", graphText("settings"));
   const iconButton = (
     label: keyof typeof words,
@@ -90,7 +90,7 @@ export function createGraphPanel(
     control.append(symbol, el("span", "graph-action-text", graphText(label)));
     return control;
   };
-  const toggle = iconButton("settings", "tune", () => setOpen(!!panel.hidden));
+  const toggle = iconButton("settings", "tune", () => setOpen(!panel.open));
   toggle.id = "graph-settings-btn";
   toggle.setAttribute("aria-controls", panel.id);
   toggle.setAttribute("aria-expanded", "false");
@@ -284,7 +284,7 @@ export function createGraphPanel(
     focused?.focus({ preventScroll: true });
   }
   const resizedPanel = () => {
-    if (!panel.hidden) presentPanel();
+    if (panel.open) presentPanel();
   };
   narrow.addEventListener("change", resizedPanel);
   disposers.push(() => narrow.removeEventListener("change", resizedPanel));
@@ -293,14 +293,15 @@ export function createGraphPanel(
     setOpen(false);
   };
   function setOpen(open: boolean) {
-    panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     if (open) {
       if (!searchPanel.inert) setSearchOpen(false);
+      panel.inert = false;
       presentPanel();
       closeButton.focus({ preventScroll: true });
     } else {
       panel.close();
+      panel.inert = true;
       document.body.classList.remove("graph-modal-open");
       toggle.focus({ preventScroll: true });
     }
@@ -311,7 +312,7 @@ export function createGraphPanel(
     toolbar.classList.toggle("is-search-open", open);
     search.setAttribute("aria-expanded", String(open));
     if (open) {
-      if (!panel.hidden) setOpen(false);
+      if (panel.open) setOpen(false);
       query.focus();
     } else search.focus();
   }
@@ -320,7 +321,7 @@ export function createGraphPanel(
     if (!searchPanel.inert) {
       event.stopPropagation();
       setSearchOpen(false);
-    } else if (!panel.hidden) {
+    } else if (panel.open) {
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
