@@ -94,7 +94,6 @@
     "share",
     "sort",
     "start",
-    "stop",
     "storage",
     "style",
     "subject",
@@ -103,6 +102,7 @@
     "table",
     "tag",
     "target",
+    "timeline",
     "title",
     "toc",
     "tooltip",
@@ -123,5 +123,5 @@
     }
   },
   "originalBytes": 5397756,
-  "subsetBytes": 13876
+  "subsetBytes": 13956
 }

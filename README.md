@@ -241,7 +241,7 @@ Chinese and English article versions both appear in Notes, Archive, tags, search
 
 ### Interactive graph
 
-The upper-left toolbar on `/graph/` provides search, orphans, tags, attachments, existing notes only, growth animation, recentering and graph settings. Search opens a compact query field below the toolbar; Graph settings opens the always-expanded Display and Forces sections. On narrow screens the toolbar uses two rows and settings open as a fullscreen layer. Settings stay in the current browser and are shared across interface languages; they do not change the vault or other visitors’ settings. Recenter only moves the camera. Restore defaults clears queries and tuning while keeping a local graph’s scope; use Full graph to leave that scope.
+The upper-left toolbar on `/graph/` provides search, orphans, tags, attachments, existing notes only, a timeline, recentering and graph settings. Search opens a compact query field below the toolbar. Graph settings opens the always-expanded Display and Forces sections. On narrow screens the toolbar uses two rows and settings open as a fullscreen layer. Settings stay in the current browser and are shared across interface languages. Recenter only moves the camera. Restore defaults clears queries and tuning while keeping a local graph’s scope. Use Full graph to leave that scope.
 
 Use the search field for plain text or the query syntax below. Matching is case-insensitive; an empty query shows all nodes allowed by the toolbar filters.
 
@@ -263,7 +263,9 @@ Regular expressions, numeric comparisons, task and block operators are not suppo
 
 Tags and attachments are added for matching notes; attachments can also match filename/path queries directly. Orphans are determined after filtering, using the currently visible links. Missing-note placeholders can be displayed but cannot create files. Arrows preserve both citation directions while reciprocal citations contribute only one physical link.
 
-Animation reveals notes in `date` order, grouping the authored calendar day, over 8 seconds. Tags, attachments and missing targets appear with related notes. The toolbar animation button toggles playback: click to start, then click again to stop and restore all filtered nodes. Completion resets the button; the next play starts from the beginning. Changing a filter stops playback. Display settings and forces can change during playback. Reduced-motion preferences replace moving layouts with settled batches. Force values are multipliers of Daybook’s defaults; link distance is measured in graph coordinates. SVG is retained for this first version and is not intended as a guarantee of smooth graphs with tens of thousands of nodes.
+Open Timeline to start at the most recent authored date. Drag the center pointer or slide the tick marks beneath it to include articles published through the displayed date. Use the wheel, pinch on touchscreens, or choose Year, Month or Day to change the tick interval while keeping the current date. The arrow keys move one tick, and Home and End jump to the first and last dates. Year and month steps include articles through the end of the selected year or month. The cutoff combines with the search and toolbar filters, and tags, attachments and missing targets appear with their dated articles. Close the timeline to restore the complete filtered graph.
+
+Force values are multipliers of Daybook’s defaults. Link distance is measured in graph coordinates. SVG is retained for this first version and is not intended as a guarantee of smooth graphs with tens of thousands of nodes.
 
 ### Graph search data
 

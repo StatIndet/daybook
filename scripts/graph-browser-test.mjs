@@ -35,13 +35,9 @@ function fixture(count = 53, missing = true) {
   };
 }
 
-async function openGraph(data, { reducedMotion = 'no-preference', clock = false, viewport = { width: 1200, height: 850 }, storageUnavailable = false } = {}) {
-  const page = await browser.newPage({ viewport, reducedMotion });
+async function openGraph(data, { reducedMotion = 'no-preference', viewport = { width: 1200, height: 850 }, storageUnavailable = false, touch = false } = {}) {
+  const page = await browser.newPage({ viewport, reducedMotion, hasTouch: touch, isMobile: touch });
   page.on('pageerror', error => errors.push(error.message));
-  if (clock) {
-    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
-    await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
-  }
   if (storageUnavailable) await page.addInitScript(() => {
     for (const name of ['getItem', 'setItem']) Storage.prototype[name] = () => { throw new DOMException('Storage unavailable', 'SecurityError'); };
   });
@@ -80,6 +76,32 @@ const ids = page => page.evaluate(() => window.__graphNodes.data().map(node => n
 const setQuery = (page, value) => page.locator('#graph-search-input').evaluate((input, value) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); }, value);
 const waitIDs = (page, expected) => page.waitForFunction(expected => JSON.stringify(window.__graphNodes.data().map(node => node.id).sort()) === JSON.stringify([...expected].sort()), expected);
 const setValue = (page, selector, value) => page.locator(selector).evaluate((input, value) => { input.value = String(value); input.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+const timelineDate = page => page.locator('.graph-timeline-date').getAttribute('datetime');
+const timelineUnit = page => page.locator('.graph-timeline-units button[aria-pressed="true"]').textContent();
+const waitTimelineUnit = (page, unit) => page.waitForFunction(unit =>
+  document.querySelector('.graph-timeline-units [aria-pressed="true"]').textContent === unit, unit);
+
+async function settledTicks(page) {
+  const settled = await page.locator('.graph-timeline-track').evaluate(async track => {
+    const box = track.getBoundingClientRect();
+    const center = box.x + box.width / 2;
+    const deadline = performance.now() + 1500;
+    let centeredFrames = 0;
+    while (performance.now() < deadline) {
+      await new Promise(requestAnimationFrame);
+      const ticks = [...track.querySelectorAll('.graph-timeline-tick:not([hidden])')].map(mark => {
+        const bounds = mark.getBoundingClientRect();
+        return bounds.x + bounds.width / 2;
+      });
+      const centered = ticks.some(x => Math.abs(x - center) < 0.15);
+      const restingPitch = ticks.length < 2 || Math.abs(ticks[1] - ticks[0] - box.width / 28) < 0.25;
+      centeredFrames = centered && restingPitch ? centeredFrames + 1 : 0;
+      if (centeredFrames === 4) return true;
+    }
+    return false;
+  });
+  assert.ok(settled, 'Ticks settle at their resting pitch and align with the pointer');
+}
 
 try {
   const data = fixture();
@@ -89,7 +111,7 @@ try {
   assert.equal(await page.locator('#graph-settings-panel').isHidden(), true, 'Settings start collapsed');
   assert.equal(data.indexRequests, 0, 'No content index fetch for an empty query');
   assert.equal(await page.locator('#graph-settings-panel #graph-search-input, #graph-settings-panel .graph-help').count(), 0, 'Panel has no search field or query syntax');
-  assert.deepEqual(await page.locator('.graph-toolbar > button').evaluateAll(buttons => buttons.filter(button => !button.hidden).map(button => button.id)), ['graph-search-btn', 'graph-orphan-btn', 'graph-tags-btn', 'graph-attachments-btn', 'graph-existing-btn', 'graph-play', 'graph-reset', 'graph-settings-btn']);
+  assert.deepEqual(await page.locator('.graph-toolbar > button').evaluateAll(buttons => buttons.filter(button => !button.hidden).map(button => button.id)), ['graph-search-btn', 'graph-orphan-btn', 'graph-tags-btn', 'graph-attachments-btn', 'graph-existing-btn', 'graph-timeline-btn', 'graph-reset', 'graph-settings-btn']);
   await page.locator('#graph-search-btn').click();
   assert.equal(await page.locator('#graph-search-input').isVisible(), true);
   assert.equal(await page.locator('#graph-search-input').evaluate(input => input === document.activeElement), true);
@@ -402,55 +424,151 @@ try {
   await page.close();
   console.log(`Graph interaction regression passed: 12 filter changes, one simulation, drag error ${beforeZoom.toFixed(2)}px / ${afterZoom.toFixed(2)}px; filters, index retry, arrows, and persistence verified.`);
 
-  const animated = await openGraph(fixture(), { reducedMotion: 'reduce', clock: true });
-  await click(animated, '#graph-existing-btn');
-  await click(animated, '#graph-tags-btn');
-  await click(animated, '#graph-attachments-btn');
-  const fullIDs = await ids(animated);
-  await click(animated, '#graph-play');
-  assert.equal(await animated.locator('#graph-play').getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(await ids(animated), ['attachment-0', 'attachment-1', 'note-0', 'note-1', 'tag-0', 'tag-1']);
-  const firstBatchPositions = await animated.evaluate(() => window.__graphNodes.data().map(({ id, x, y }) => [id, x, y]));
-  await animated.clock.runFor(2800);
-  assert.ok((await ids(animated)).includes('note-2'));
-  assert.ok((await ids(animated)).includes('missing'), 'Undated placeholder appears with its first dated neighbor');
-  assert.ok(!(await ids(animated)).includes('note-4'));
-  const retainedBatchPositions = await animated.evaluate(first => {
-    const retained = new Set(first.map(([id]) => id));
-    return window.__graphNodes.data().filter(node => retained.has(node.id)).map(({ id, x, y }) => [id, x, y]);
-  }, firstBatchPositions);
-  assert.deepEqual(retainedBatchPositions, firstBatchPositions, 'Reduced-motion batches retain existing node coordinates');
-  await click(animated, '#graph-play');
-  assert.equal(await animated.locator('#graph-play').getAttribute('aria-pressed'), 'false');
-  assert.deepEqual(await ids(animated), fullIDs, 'Toggling off restores the complete filtered graph');
-  await animated.clock.runFor(5000);
-  assert.deepEqual(await ids(animated), fullIDs, 'Stopped playback does not leave a scheduled batch');
-  await click(animated, '#graph-play');
-  assert.deepEqual(await ids(animated), ['attachment-0', 'attachment-1', 'note-0', 'note-1', 'tag-0', 'tag-1'], 'Restart begins with the first date');
-  await animated.clock.runFor(8_100);
-  assert.equal(await animated.locator('#graph-play').getAttribute('aria-pressed'), 'false');
-  assert.deepEqual(await ids(animated), fullIDs);
-  await animated.clock.runFor(15_000);
-  assert.deepEqual(await ids(animated), fullIDs, 'Animation does not automatically loop');
-  await click(animated, '#graph-play');
-  await setQuery(animated, 'file:"Note 00.md"');
-  assert.equal(await animated.locator('#graph-play').getAttribute('aria-pressed'), 'false', 'Changing the filter stops the animation');
-  await animated.clock.runFor(250);
-  assert.deepEqual(await ids(animated), ['attachment-0', 'note-0', 'tag-0']);
-  assert.equal(await animated.evaluate(() => window.__graphSimulations.length), 1);
-  assert.equal(await animated.evaluate(() => window.__graphSimulations[0].ticks), 0, 'Reduced motion uses settled batches without a running force timer');
-  await setQuery(animated, 'file:.png');
-  await animated.clock.runFor(250);
-  assert.equal((await ids(animated)).length, 8);
-  assert.equal(await animated.locator('#graph-play').isDisabled(), true, 'An attachment-only selection has no dates to animate');
-  assert.equal(await animated.locator('#graph-play').getAttribute('data-tooltip'), 'No dated notes in this selection');
-  await animated.evaluate(() => window.DaybookGraph.destroy());
-  await animated.clock.runFor(20_000);
-  assert.equal(await animated.locator('#graph-container svg').count(), 0, 'Destroy cancels the animation frame');
-  await animated.close();
-  console.log('Date animation regression passed: same-day batches, placeholders, toggle start/stop/restart, completion, filter cancellation and reduced motion.');
+  const dated = fixture();
+  const dates = ['2024-02-01', '2024-02-28T23:40:00-08:00', '2024-02-29T00:30:00+08:00', '2024-02-29', '2024-03-12', '2025-01-15'];
+  dated.graph.nodes.filter(node => node.exists).forEach((node, index) => {
+    node.date = index < 52 ? dates[Math.min(index, dates.length - 1)] : '';
+  });
+  const timeline = await openGraph(dated);
+  const track = timeline.getByRole('slider', { name: 'Article cutoff date' });
+  const timelineButton = timeline.locator('#graph-timeline-btn');
+  const february = ['note-0', 'note-1', 'note-2', 'note-3'];
+  const fullArticleIDs = dated.graph.nodes.filter(node => node.exists).map(node => node.id);
+  assert.equal(await timeline.locator('#graph-timeline').isHidden(), true);
+  await timelineButton.click();
+  assert.equal(await timelineButton.getAttribute('aria-expanded'), 'true');
+  assert.equal(await timelineDate(timeline), '2025-01-15', 'Opening starts at the last dated article');
+  assert.equal(await timelineUnit(timeline), 'Month');
+  await waitIDs(timeline, fullArticleIDs.filter(id => id !== 'note-52'));
+  await track.press('Home');
+  await waitIDs(timeline, ['note-0']);
+  await click(timeline, '#graph-orphan-btn');
+  await waitIDs(timeline, []);
+  await click(timeline, '#graph-orphan-btn');
+  await waitIDs(timeline, ['note-0']);
+  await track.press('ArrowRight');
+  await waitIDs(timeline, [...february, 'note-4']);
+  assert.equal(await timelineDate(timeline), '2024-03-31');
+  const roll = await track.evaluate(async element => {
+    await Promise.allSettled(element.getAnimations({ subtree: true }).map(animation => animation.finished));
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    return element.querySelector('time').getAnimations({ subtree: true }).map(animation => ({
+      easing: animation.effect.getTiming().easing,
+      frames: animation.effect.getKeyframes().map(frame => frame.transform),
+    }));
+  });
+  assert.equal(roll.length, 6, 'Three changed numerals roll, with an incoming and outgoing glyph each');
+  assert.ok(roll.every(animation => animation.easing.startsWith('cubic-bezier') && animation.frames.some(transform => transform.includes('translateY'))));
+  assert.ok(roll.some(animation => animation.frames.includes('translateY(7%)')), 'The roll settles from a small overshoot');
+  await waitIDs(timeline, february);
+  assert.equal(await timelineDate(timeline), '2024-02-29', 'Month stepping includes the leap day');
 
-  const mobile = await openGraph(fixture(), { viewport: { width: 390, height: 844 }, storageUnavailable: true });
+  const box = await track.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height * 0.62;
+  await timeline.mouse.move(x, y);
+  await timeline.mouse.wheel(0, 120);
+  await waitTimelineUnit(timeline, 'Year');
+  assert.equal(await timelineDate(timeline), '2024-02-29', 'Zooming keeps the exact cutoff');
+  await track.press('ArrowRight');
+  assert.equal(await timelineDate(timeline), '2025-01-15', 'The last partial year stops at the last article');
+  await track.press('ArrowLeft');
+  assert.equal(await timelineDate(timeline), '2024-12-31');
+  await timeline.waitForTimeout(180);
+  await settledTicks(timeline);
+  await timeline.mouse.wheel(0, -120);
+  await waitTimelineUnit(timeline, 'Month');
+  await track.press('Home');
+  await track.press('ArrowRight');
+  await track.press('ArrowLeft');
+  await timeline.waitForTimeout(180);
+  await timeline.mouse.wheel(0, -120);
+  await waitTimelineUnit(timeline, 'Day');
+  await settledTicks(timeline);
+  assert.equal(await timelineDate(timeline), '2024-02-29');
+
+  const profile = () => track.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    const center = bounds.x + bounds.width / 2;
+    const marks = [...element.querySelectorAll('.graph-timeline-tick:not([hidden])')].map(mark => mark.getBoundingClientRect());
+    const nearest = x => marks.reduce((a, b) => Math.abs(a.x + a.width / 2 - x) < Math.abs(b.x + b.width / 2 - x) ? a : b);
+    const height = offset => nearest(center + offset * bounds.width / 28).height;
+    return { center: height(0), left: height(-10), right: height(10), nearRight: height(5), sameBaseline: nearest(center).bottom === nearest(center - bounds.width / 3).bottom };
+  });
+  const before = await profile();
+  assert.ok(before.center > before.left && before.center > before.right && before.sameBaseline);
+  assert.ok(Math.abs(before.left - before.right) < 0.2, `Both sides share the same tapered profile: ${JSON.stringify(before)}`);
+  const pin = await timeline.locator('.graph-timeline-date').boundingBox();
+  const pinY = pin.y + pin.height / 2, pitch = box.width / 28;
+  await timeline.mouse.move(x, pinY);
+  await timeline.mouse.down();
+  await timeline.mouse.move(x - pitch * 0.3, pinY);
+  assert.equal(await timelineDate(timeline), '2024-02-29');
+  assert.ok((await profile()).nearRight < before.nearRight - 0.25, 'Ticks deform before crossing a whole day');
+  await timeline.mouse.move(x - pitch, pinY, { steps: 4 });
+  await waitIDs(timeline, ['note-0', 'note-1']);
+  assert.equal(await timelineDate(timeline), '2024-02-28', 'The cutoff uses the authored day in both time zones');
+  await timeline.mouse.move(x, pinY, { steps: 4 });
+  await waitIDs(timeline, february);
+  await timeline.mouse.up();
+  assert.equal(await timelineDate(timeline), '2024-02-29');
+
+  await click(timeline, '#graph-existing-btn');
+  await click(timeline, '#graph-tags-btn');
+  await click(timeline, '#graph-attachments-btn');
+  const februaryWithRelated = [...february, 'missing', 'tag-0', 'tag-1', 'tag-2', 'tag-3', 'attachment-0', 'attachment-1', 'attachment-2', 'attachment-3'];
+  await waitIDs(timeline, februaryWithRelated);
+  await setQuery(timeline, 'file:"Note 04.md"');
+  await waitIDs(timeline, []);
+  assert.equal(await timelineDate(timeline), '2024-02-29', 'Search composes with the cutoff without moving it');
+  await setQuery(timeline, '');
+  await waitIDs(timeline, februaryWithRelated);
+  await timeline.emulateMedia({ reducedMotion: 'reduce' });
+  await track.press('ArrowLeft');
+  assert.equal(await track.evaluate(element => element.getAnimations({ subtree: true }).length), 0, 'Reduced motion skips the rolling glyphs');
+  await track.press('Escape');
+  assert.equal(await timeline.locator('#graph-timeline').isHidden(), true);
+  await timeline.waitForFunction(() => window.__graphNodes.data().some(node => node.id === 'note-52'));
+  assert.equal(await timelineButton.evaluate(button => button === document.activeElement), true);
+  assert.equal(await timeline.evaluate(() => window.__graphSimulations.length), 1);
+  await timeline.close();
+
+  const noDates = fixture(3, false);
+  noDates.graph.nodes.forEach(node => { node.date = ''; });
+  const undated = await openGraph(noDates);
+  assert.equal(await undated.locator('#graph-timeline-btn').isDisabled(), true);
+  await undated.close();
+  console.log('Graph timeline passed: date boundaries, year/month/day wheel zoom, drag, tick deformation, rolling numerals and combined filters.');
+
+  const mobile = await openGraph(fixture(), { viewport: { width: 390, height: 844 }, storageUnavailable: true, touch: true });
+  await mobile.locator('#graph-timeline-btn').tap();
+  assert.equal(await timelineUnit(mobile), 'Day');
+  const mobileTrack = mobile.getByRole('slider', { name: 'Article cutoff date' });
+  const touchBox = await mobileTrack.boundingBox();
+  const touchCenter = touchBox.x + touchBox.width / 2, touchY = touchBox.y + touchBox.height * 0.65;
+  const fingers = span => [
+    { x: touchCenter - span / 2, y: touchY, id: 0 },
+    { x: touchCenter + span / 2, y: touchY, id: 1 },
+  ];
+  const touch = await mobile.context().newCDPSession(mobile);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(132) });
+  for (const [distance, unit] of [[88, 'Month'], [54, 'Year'], [82, 'Month'], [126, 'Day']]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(distance) });
+    await waitTimelineUnit(mobile, unit);
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await timelineDate(mobile), '2026-01-03', 'Pinching retains the cutoff');
+  await mobile.getByRole('button', { name: 'Month', exact: true }).tap();
+  assert.equal(await timelineUnit(mobile), 'Month');
+  await mobile.getByRole('button', { name: 'Day', exact: true }).tap();
+  await settledTicks(mobile);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchCenter - 70, y: touchY, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchCenter - 70 + 2 * touchBox.width / 28, y: touchY, id: 0 }] });
+  await waitIDs(mobile, ['note-0', 'note-1']);
+  await mobile.waitForTimeout(100); // Hold the selected date before lifting the finger.
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await timelineDate(mobile), '2026-01-01', 'Dragging the scale scrolls dates beneath the stationary pin');
+  await mobile.locator('#graph-timeline-btn').tap();
+  await mobile.locator('#graph-timeline').waitFor({ state: 'hidden' });
   await mobile.locator('#graph-settings-btn').click();
   const panelBox = await mobile.locator('#graph-settings-panel').boundingBox();
   assert.deepEqual(panelBox, { x: 0, y: 0, width: 390, height: 844 }, 'Mobile settings cover the viewport');

@@ -13,6 +13,7 @@
   width: 100%;
 }
 .graph-shell {
+  --graph-timeline-pin-height: clamp(144px, 26vmin, 232px);
   flex: 1;
   display: flex;
   position: relative;
@@ -406,6 +407,160 @@
 .graph-error:empty {
   display: none;
 }
+.graph-timeline {
+  --timeline-ink: #080808;
+  --timeline-surface: var(--color-paper);
+  --timeline-cap-height: clamp(42px, 7vw, 63px);
+  --timeline-stem-width: clamp(5px, 0.8vw, 8px);
+  --timeline-tick-height: clamp(38px, 7.4vmin, 65px);
+  position: absolute;
+  inset: auto 0 10px;
+  z-index: 2;
+  width: min(580px, calc(100% - 24px));
+  margin-inline: auto;
+  isolation: isolate;
+}
+html[data-theme="dark"] .graph-timeline {
+  --timeline-ink: color-mix(in srgb, var(--color-text) 90%, black);
+}
+.graph-timeline::before {
+  content: "";
+  position: absolute;
+  inset: -14px -18px -10px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--timeline-surface);
+  mask-image:
+    linear-gradient(180deg, transparent, #000 25%, #000 79%, transparent),
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-composite: intersect;
+  opacity: 0.92;
+}
+.graph-timeline-track {
+  position: relative;
+  height: var(--graph-timeline-pin-height);
+  border-radius: 20px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.graph-timeline-track:active {
+  cursor: grabbing;
+}
+.graph-shell .graph-timeline-track:focus-visible {
+  outline: none;
+}
+.graph-timeline-track:focus-visible .graph-timeline-date {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.graph-timeline-ticks {
+  position: absolute;
+  inset: var(--timeline-cap-height) 0 27%;
+  overflow: hidden;
+  contain: layout paint;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+.graph-timeline-tick {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: clamp(3px, 0.7vw, 8px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 19%, var(--timeline-surface));
+}
+.graph-timeline-pin {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: max-content;
+  transform: translateX(-50%);
+  filter: drop-shadow(6px 9px 7px rgb(0 0 0 / 0.22));
+  pointer-events: none;
+}
+.graph-timeline-date {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 6.7em;
+  height: var(--timeline-cap-height);
+  border-radius: 999px;
+  background: var(--timeline-ink);
+  color: var(--color-paper);
+  font: 650 clamp(17px, 3.5vw, 23px)/1 ui-rounded, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+.graph-timeline-digit,
+.graph-timeline-dash {
+  position: relative;
+  width: 0.62em;
+  height: 1.42em;
+  overflow: hidden;
+}
+.graph-timeline-dash {
+  width: 0.41em;
+}
+.graph-timeline-digit {
+  mask-image: linear-gradient(transparent, #000 17%, #000 83%, transparent);
+}
+.graph-timeline-glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.graph-timeline-stem {
+  --stem-join: clamp(6px, 0.9vw, 10px);
+  position: absolute;
+  inset: calc(var(--timeline-cap-height) - 1px) auto 0 50%;
+  width: var(--timeline-stem-width);
+  transform: translateX(-50%);
+  border-radius: 0 0 999px 999px;
+  background: var(--timeline-ink);
+  pointer-events: auto;
+}
+.graph-timeline-stem::before,
+.graph-timeline-stem::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: calc(100% - 0.5px);
+  width: var(--stem-join);
+  height: var(--stem-join);
+  background: radial-gradient(circle var(--stem-join) at left bottom,
+    transparent calc(var(--stem-join) - 0.5px), var(--timeline-ink) var(--stem-join));
+}
+.graph-timeline-stem::after {
+  right: auto;
+  left: calc(100% - 0.5px);
+  transform: scaleX(-1);
+}
+.graph-timeline-units {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.graph-shell .graph-timeline-units button {
+  min-width: 50px;
+  min-height: 36px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  font: 500 12px/1 ui-rounded, system-ui, sans-serif;
+}
+.graph-shell .graph-timeline-units button:hover,
+.graph-shell .graph-timeline-units button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-text) 9%, var(--timeline-surface));
+  color: var(--color-text);
+}
+.graph-shell .graph-timeline-units button[aria-pressed="true"] {
+  font-weight: 650;
+}
 .graph-status {
   position: absolute;
   bottom: 12px;
@@ -418,6 +573,9 @@
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
+}
+.graph-status:has(+ .graph-timeline:not([hidden])) {
+  bottom: calc(var(--graph-timeline-pin-height) + 66px);
 }
 .graph-status button {
   pointer-events: auto;
@@ -567,6 +725,12 @@ body.graph-modal-open {
   }
   .graph-search-panel {
     width: 100%;
+  }
+  .graph-timeline {
+    --timeline-surface: var(--color-page);
+  }
+  .graph-shell .graph-timeline-units button {
+    min-height: 44px;
   }
   .graph-action-text {
     display: block;

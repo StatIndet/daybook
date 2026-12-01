@@ -1,4 +1,5 @@
 import type { GraphSettings } from "./graph-settings";
+import { createGraphTimeline, type TimelineSelection } from "./graph-timeline";
 
 const words = {
   settings: ["图谱设置", "Graph settings"],
@@ -22,7 +23,7 @@ const words = {
   repelForce: ["节点排斥力", "Repel force"],
   linkForce: ["连接吸引力", "Link force"],
   linkDistance: ["连线长度", "Link distance"],
-  play: ["播放生长动画", "Growth animation"],
+  timeline: ["时间轴", "Timeline"],
   retry: ["重试", "Retry"],
   empty: [
     "没有匹配的节点，请调整筛选。",
@@ -34,7 +35,6 @@ const words = {
     "Search index unavailable. Retry or use path/file/tag filters.",
   ],
   graphError: ["图谱加载失败，请重试。", "Unable to load graph. Please retry."],
-  noDates: ["当前筛选没有可用于动画的日期", "No dated notes in this selection"],
 } as const;
 export function graphText(key: keyof typeof words): string {
   return words[key][
@@ -46,11 +46,12 @@ export function createGraphPanel(
   host: HTMLElement,
   get: () => GraphSettings,
   change: (key: keyof GraphSettings) => void,
+  timelineSelection: TimelineSelection,
   actions: {
     center(): void;
     reset(): void;
     full(): void;
-    play(): void;
+    timeline(): void;
     retry(): void;
   },
 ) {
@@ -125,11 +126,10 @@ export function createGraphPanel(
     shortcuts.set(key, shortcut);
     toolbar.append(shortcut);
   }
-  const play = iconButton("play", "play_arrow", actions.play);
-  play.id = "graph-play";
-  play.setAttribute("aria-pressed", "false");
-  play.disabled = true;
-  toolbar.append(play, center, toggle, full);
+  const timelineButton = iconButton("timeline", "timeline", () => timeline.toggle());
+  timelineButton.id = "graph-timeline-btn";
+  const timeline = createGraphTimeline(timelineButton, timelineSelection, actions.timeline);
+  toolbar.append(timelineButton, center, toggle, full);
   const searchPanel = el("div", "graph-search-panel");
   searchPanel.id = "graph-local-search-panel";
   searchPanel.inert = true;
@@ -273,7 +273,7 @@ export function createGraphPanel(
   status.append(empty, error, retry);
   status.hidden = true;
   toolbar.append(searchPanel);
-  host.append(toolbar, panel, status);
+  host.append(toolbar, panel, status, timeline.element);
   const narrow = window.matchMedia("(max-width: 960px)");
   let exitAnimation: Animation | undefined;
   function presentPanel() {
@@ -336,7 +336,13 @@ export function createGraphPanel(
   }
   const escape = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
-    if (!searchPanel.inert) {
+    const closeTimeline = timeline.open &&
+      (timeline.element.contains(event.target as Node) || (searchPanel.inert && panel.inert));
+    if (closeTimeline) {
+      event.preventDefault();
+      event.stopPropagation();
+      timeline.close();
+    } else if (!searchPanel.inert) {
       event.stopPropagation();
       setSearchOpen(false);
     } else if (!panel.inert) {
@@ -365,6 +371,7 @@ export function createGraphPanel(
   return {
     sync,
     fullButton: full,
+    setTimelineRange: timeline.setRange,
     setEmpty(isEmpty: boolean) {
       empty.hidden = !isEmpty;
       status.hidden = !isEmpty && !error.textContent;
@@ -378,17 +385,9 @@ export function createGraphPanel(
       queryError.textContent = message;
       query.setAttribute("aria-invalid", String(!!message));
     },
-    animationAvailable(available: boolean) {
-      play.disabled = !available;
-      play.setAttribute("data-tooltip", graphText(available ? "play" : "noDates"));
-    },
-    animation(state: "idle" | "playing") {
-      play.setAttribute("aria-pressed", String(state === "playing"));
-      play.querySelector(".material-symbol")!.textContent =
-        state === "playing" ? "stop" : "play_arrow";
-    },
     destroy() {
       finishClosing();
+      timeline.destroy();
       disposers.forEach((d) => d());
       host.replaceChildren();
     },

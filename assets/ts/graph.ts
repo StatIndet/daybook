@@ -11,6 +11,7 @@ import {
   type GraphSettings,
 } from "./graph-settings";
 import { createGraphPanel, graphText, type Panel } from "./graph-panel";
+import { graphCalendarDay, type TimelineRange, type TimelineSelection } from "./graph-timeline";
 
 export interface TagNode {
   id: string;
@@ -64,7 +65,6 @@ interface GraphData {
   links: RawLink[];
   meta?: { layoutDiameter?: number; nodeCount?: number; linkCount?: number };
 }
-const ANIMATION_DURATION_MS = 8000;
 const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
 
 (() => {
@@ -94,12 +94,12 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
     fullLinks: GraphLink[] = [],
     currentNodes: GraphNode[] = [],
     currentLinks: GraphLink[] = [];
-  let animation: "idle" | "playing" = "idle",
-    frame = 0,
-    elapsed = 0,
-    started = 0,
-    days: string[] = [],
-    lastBatch = -1;
+  const articleDays = new Map<string, number>();
+  let timelineRange: TimelineRange | null = null,
+    timelineSelection: TimelineSelection = { cutoff: null, unit: null },
+    timelineFrame = 0,
+    filteredDays: number[] = [],
+    renderedThrough: number | null = null;
   const reduce = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const radius = (degree: number) =>
@@ -132,11 +132,11 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
     basePath = location.pathname.replace(/\/graph\/?$/, "");
     storageKey = settingsStorageKey(location.pathname);
     settings = loadSettings(storageKey);
-    panel = createGraphPanel(controls, () => settings, changed, {
+    panel = createGraphPanel(controls, () => settings, changed, timelineSelection, {
       center: recenter,
       reset: restore,
       full: fullGraph,
-      play: toggleAnimation,
+      timeline: scheduleTimelineRender,
       retry: () => {
         if (raw.nodes.length) void applyQuery();
         else void init(root);
@@ -153,6 +153,16 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
       if (!Array.isArray(data.nodes) || !Array.isArray(data.links))
         throw Error("graph");
       raw = data;
+      let first = Infinity, last = -Infinity;
+      for (const node of raw.nodes) {
+        const day = graphCalendarDay(node.date);
+        if (!node.exists || day === null) continue;
+        articleDays.set(node.id, day);
+        first = Math.min(first, day);
+        last = Math.max(last, day);
+      }
+      timelineRange = articleDays.size ? { first, last } : null;
+      panel?.setTimelineRange(timelineRange);
       activeQuery = compileQuery("");
       panel?.setError("");
       recompute();
@@ -180,8 +190,8 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
     abort?.abort();
     abort = null;
     window.clearTimeout(inputTimer);
-    cancelAnimationFrame(frame);
-    frame = 0;
+    cancelAnimationFrame(timelineFrame);
+    timelineFrame = 0;
     window.removeEventListener("popstate", routeChanged);
     document.removeEventListener("daybook:lang-change", languageChanged);
     resize?.disconnect();
@@ -215,29 +225,29 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
     currentLinks = [];
     index = null;
     indexPromise = null;
-    animation = "idle";
-    elapsed = 0;
-    days = [];
-    lastBatch = -1;
+    articleDays.clear();
+    timelineRange = null;
+    timelineSelection = { cutoff: null, unit: null };
+    filteredDays = [];
+    renderedThrough = null;
     appliedQuery = "";
     (window as any).__graphNodes = null;
   }
   function languageChanged() {
     if (!controls) return;
     panel?.destroy();
-    panel = createGraphPanel(controls, () => settings, changed, {
+    panel = createGraphPanel(controls, () => settings, changed, timelineSelection, {
       center: recenter,
       reset: restore,
       full: fullGraph,
-      play: toggleAnimation,
+      timeline: scheduleTimelineRender,
       retry: () => void applyQuery(),
     });
     panel.setEmpty(currentNodes.length === 0);
-    panel.animation(animation);
+    panel.setTimelineRange(timelineRange);
     void applyQuery();
   }
   function routeChanged() {
-    stopAnimation(false);
     recompute();
     if (panel)
       panel.fullButton.hidden = !new URLSearchParams(location.search).has(
@@ -274,7 +284,6 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
       .translate(-w / 2, -h / 2);
   }
   function restore() {
-    stopAnimation(false);
     window.clearTimeout(inputTimer);
     queryRevision++;
     settings = defaultSettings();
@@ -291,7 +300,6 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
     saveSettings(storageKey, settings);
     if (key === "query") {
       queryRevision++;
-      stopAnimation(true);
       window.clearTimeout(inputTimer);
       inputTimer = window.setTimeout(() => void applyQuery(), 180);
       return;
@@ -301,7 +309,6 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
         key,
       )
     ) {
-      stopAnimation(false);
       recompute();
       return;
     }
@@ -364,7 +371,6 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
     activeQuery = query;
     if (settings.query !== appliedQuery) {
       appliedQuery = settings.query;
-      stopAnimation(false);
       recompute();
     }
   }
@@ -463,24 +469,75 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
       if (l.source === a) edge.forward = true;
       else edge.reverse = true;
     }
-    const degrees = new Map<string, number>();
-    for (const l of pairs.values()) {
-      degrees.set(
-        endpoint(l.source),
-        (degrees.get(endpoint(l.source)) || 0) + 1,
-      );
-      degrees.set(
-        endpoint(l.target),
-        (degrees.get(endpoint(l.target)) || 0) + 1,
-      );
+    fullLinks = [...pairs.values()];
+    fullNodes = nodesWithDegrees([...visible.values()], fullLinks);
+    const days = new Set<number>();
+    for (const node of fullNodes) {
+      const day = articleDays.get(node.id);
+      if (day !== undefined) days.add(day);
     }
-    fullNodes = [...visible.values()]
+    filteredDays = [...days].sort((a, b) => a - b);
+    renderFilteredGraph(true);
+  }
+
+  function nodesWithDegrees(nodes: RawNode[], links: GraphLink[]): RawNode[] {
+    const degrees = new Map<string, number>();
+    for (const link of links) {
+      for (const node of [link.source, link.target]) {
+        const id = endpoint(node);
+        degrees.set(id, (degrees.get(id) || 0) + 1);
+      }
+    }
+    return nodes
       .filter((n) => settings.showOrphans || (degrees.get(n.id) || 0) > 0)
       .map((n) => ({ ...n, degree: degrees.get(n.id) || 0 }));
-    fullLinks = [...pairs.values()];
-    panel?.animationAvailable(fullNodes.some((n) => !!n.date));
-    showGraph(fullNodes, fullLinks, 0.12);
   }
+
+  function latestFilteredDay(cutoff: number): number {
+    let start = 0, end = filteredDays.length;
+    while (start < end) {
+      const middle = Math.floor((start + end) / 2);
+      if (filteredDays[middle]! <= cutoff) start = middle + 1;
+      else end = middle;
+    }
+    return filteredDays[start - 1] ?? -Infinity;
+  }
+
+  function scheduleTimelineRender() {
+    if (timelineFrame) return;
+    timelineFrame = requestAnimationFrame(() => {
+      timelineFrame = 0;
+      renderFilteredGraph();
+    });
+  }
+
+  function renderFilteredGraph(force = false) {
+    const cutoff = timelineSelection.cutoff;
+    const through = cutoff === null ? null : latestFilteredDay(cutoff);
+    if (!force && renderedThrough === through) return;
+    renderedThrough = through;
+    if (through === null) {
+      showGraph(fullNodes, fullLinks);
+      return;
+    }
+
+    const dated = new Set<string>();
+    const related = new Set<string>();
+    for (const node of fullNodes) {
+      const day = articleDays.get(node.id);
+      if (day !== undefined && day <= through) dated.add(node.id);
+      if (!node.exists || node.isTag || node.isAttachment) related.add(node.id);
+    }
+    const visible = new Set(dated);
+    for (const link of fullLinks) {
+      const a = endpoint(link.source), b = endpoint(link.target);
+      if (dated.has(a) && related.has(b)) visible.add(b);
+      if (dated.has(b) && related.has(a)) visible.add(a);
+    }
+    const links = fullLinks.filter((link) => visible.has(endpoint(link.source)) && visible.has(endpoint(link.target)));
+    showGraph(nodesWithDegrees(fullNodes.filter((node) => visible.has(node.id)), links), links);
+  }
+
   function showGraph(rawNodes: RawNode[], links: GraphLink[], alpha = 0.12) {
     if (!container) return;
     const { w, h } = dimensions();
@@ -796,69 +853,6 @@ const endpoint = (n: string | GraphNode) => (typeof n === "string" ? n : n.id);
     );
     updateNodeSize(resized, true);
     updateLabels();
-  }
-  function stopAnimation(restoreGraph: boolean) {
-    const wasActive = animation !== "idle";
-    cancelAnimationFrame(frame);
-    frame = 0;
-    animation = "idle";
-    elapsed = 0;
-    lastBatch = -1;
-    panel?.animation("idle");
-    if (restoreGraph && wasActive) showGraph(fullNodes, fullLinks);
-  }
-  function toggleAnimation() {
-    if (animation === "playing") {
-      stopAnimation(true);
-      return;
-    }
-    days = [
-      ...new Set(
-        fullNodes.filter((n) => n.date).map((n) => n.date!.slice(0, 10)),
-      ),
-    ].sort();
-    if (!days.length) return;
-    elapsed = 0;
-    lastBatch = -1;
-    animation = "playing";
-    started = performance.now();
-    panel?.animation(animation);
-    animationFrame();
-  }
-  function animationFrame() {
-    if (animation !== "playing") return;
-    elapsed = Math.min(ANIMATION_DURATION_MS, performance.now() - started);
-    const batch = Math.min(
-      days.length - 1,
-      Math.floor((elapsed / ANIMATION_DURATION_MS) * days.length),
-    );
-    if (batch !== lastBatch) {
-      lastBatch = batch;
-      const day = days[batch]!;
-      const ids = new Set(
-        fullNodes
-          .filter((n) => n.date && n.date.slice(0, 10) <= day)
-          .map((n) => n.id),
-      );
-      const dated = new Set(ids);
-      const byID = new Map(fullNodes.map((n) => [n.id, n]));
-      for (const l of fullLinks) {
-        const a = endpoint(l.source),
-          b = endpoint(l.target);
-        if (dated.has(a) && !byID.get(b)?.date) ids.add(b);
-        if (dated.has(b) && !byID.get(a)?.date) ids.add(a);
-      }
-      showGraph(
-        fullNodes.filter((n) => ids.has(n.id)),
-        fullLinks,
-      );
-    }
-    if (elapsed >= ANIMATION_DURATION_MS) {
-      animation = "idle";
-      showGraph(fullNodes, fullLinks);
-      panel?.animation("idle");
-      frame = 0;
-    } else frame = requestAnimationFrame(animationFrame);
   }
   window.DaybookGraph = { init, destroy };
 })();

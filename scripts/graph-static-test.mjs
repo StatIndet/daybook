@@ -17,6 +17,19 @@ try {
   assert.match(await page.locator('.graph-label').textContent(), /smoke-test/);
   await page.locator('#graph-search-input').fill('path:missing-no-match');
   await page.waitForFunction(() => document.querySelectorAll('.graph-node').length === 0);
+  await page.locator('#graph-search-input').fill('');
+  await page.waitForFunction(count => document.querySelectorAll('.graph-node').length === count, count);
+  const timeline = page.locator('#graph-timeline-btn');
+  await timeline.click();
+  assert.equal(await timeline.getAttribute('aria-expanded'), 'true');
+  assert.equal(await timeline.locator('.material-symbol').textContent(), 'timeline');
+  await page.getByRole('slider', { name: '文章截止日期' }).press('Home');
+  await page.waitForFunction(() => document.querySelectorAll('.graph-node').length === 1);
+  assert.match(await page.locator('.graph-label').textContent(), /smoke-test/);
+  assert.equal(await page.locator('.graph-timeline-date').getAttribute('datetime'), '2026-08-24');
+  await timeline.click();
+  await page.waitForFunction(count => document.querySelectorAll('.graph-node').length === count, count);
+  assert.equal(await page.locator('#graph-timeline').isHidden(), true);
   await page.locator('#graph-settings-btn').click();
   await page.locator('#graph-defaults').click();
   await page.waitForFunction(count => document.querySelectorAll('.graph-node').length === count, count);
@@ -25,10 +38,7 @@ try {
   assert.equal(await page.locator('#graph-linkDistance').isVisible(), true);
   await page.locator('#graph-nodeSize').fill('2');
   await page.locator('#graph-arrows').click();
-  await page.locator('#graph-play').click();
-  await page.locator('#graph-play').click();
-  assert.equal(await page.locator('#graph-play').getAttribute('aria-pressed'), 'false');
-  assert.equal(await page.locator('#graph-settings-panel #graph-play, #graph-settings-panel progress, .graph-animation').count(), 0);
+  assert.equal(await page.locator('#graph-play, .graph-animation').count(), 0);
   // Exercise browsers that cannot transition a dialog's display property.
   await page.addStyleTag({ content: '.graph-panel { transition-behavior: normal !important; }' });
   const exit = await page.locator('#graph-settings-panel').evaluate(async panel => {
@@ -85,10 +95,14 @@ try {
       assert.ok(Math.abs(shell.y + shell.height - (844 - 8)) < 2, 'Graph fills the space below the site header');
     }
   }
-  await page.setViewportSize({width:390, height:844});
+  await page.setViewportSize({width:320, height:844});
   await page.locator('#graph-full-btn').evaluate(button => { button.hidden = true; });
+  await timeline.click();
+  const timelineBox = await page.locator('#graph-timeline').boundingBox();
+  assert.ok(timelineBox.x >= 0 && timelineBox.x + timelineBox.width <= 320 && timelineBox.y + timelineBox.height <= 844);
+  await timeline.click();
   await page.locator('#graph-search-btn').click();
   await page.locator('#graph-search-input').fill('path:notes');
   assert.deepEqual(errors, []);
-  console.log('Graph static-vault regression passed (published index, toolbar, settings, animation, SPA, language and mobile).');
+  console.log('Graph static-vault regression passed (published index, toolbar, timeline, settings, SPA, language and mobile).');
 } finally { await browser.close(); }
