@@ -438,7 +438,7 @@ try {
     const button = document.querySelector('#graph-timeline-btn');
     const pose = () => {
       const style = getComputedStyle(element);
-      return { opacity: Number(style.opacity), y: style.transform === 'none' ? 0 : new DOMMatrixReadOnly(style.transform).m42 };
+      return { opacity: Number(style.opacity), transform: style.transform };
     };
     const sample = (animation, fraction) => {
       animation.pause();
@@ -447,11 +447,13 @@ try {
     };
     button.click();
     const [enter] = element.getAnimations();
+    const enterMs = enter.effect.getTiming().duration;
     const start = sample(enter, 0);
     const entering = sample(enter, 0.5);
     enter.finish();
     button.click();
     const [exit] = element.getAnimations();
+    const exitMs = exit.effect.getTiming().duration;
     const exiting = sample(exit, 0.5);
     const closed = {
       displayed: getComputedStyle(element).display !== 'none', inert: element.inert,
@@ -461,18 +463,17 @@ try {
     const [reopen] = element.getAnimations();
     const reversing = sample(reopen, 0);
     reopen.finish();
-    return { start, entering, exiting, closed, reversing, resting: pose() };
+    return { start, entering, exiting, closed, reversing, resting: pose(), enterMs, exitMs };
   });
+  assert.deepEqual([presentation.enterMs, presentation.exitMs], [180, 140]);
   assert.equal(presentation.start.opacity, 0);
-  assert.ok(presentation.start.y > 0);
-  assert.ok(presentation.entering.y > 0 && presentation.entering.y < presentation.start.y / 2 && presentation.entering.opacity > 0.5,
-    'The timeline rises and fades in with an eased arrival');
-  assert.ok(presentation.exiting.y > 0 && presentation.exiting.y < presentation.start.y / 2 && presentation.exiting.opacity < 1,
-    'The timeline accelerates downward while fading out');
+  assert.ok(presentation.entering.opacity > 0.5 && presentation.entering.opacity < 1, 'The timeline fades in with ease-out');
+  assert.ok(presentation.exiting.opacity > 0.5 && presentation.exiting.opacity < 1, 'The timeline fades out with ease-in');
+  for (const phase of ['start', 'entering', 'exiting', 'reversing', 'resting'])
+    assert.equal(presentation[phase].transform, 'none', 'Fading leaves the timeline at its resting position');
   assert.deepEqual(presentation.closed, { displayed: true, inert: true, expanded: 'false', returnedFocus: true });
-  assert.ok(Math.abs(presentation.exiting.y - presentation.reversing.y) < 0.02 &&
-    Math.abs(presentation.exiting.opacity - presentation.reversing.opacity) < 0.02, 'Reopening continues from the visible pose');
-  assert.deepEqual(presentation.resting, { opacity: 1, y: 0 });
+  assert.ok(Math.abs(presentation.exiting.opacity - presentation.reversing.opacity) < 0.02, 'Reopening continues from the visible opacity');
+  assert.equal(presentation.resting.opacity, 1);
   await timelineButton.click();
   await timeline.locator('#graph-timeline').waitFor({ state: 'hidden' });
   await timelineButton.click();

@@ -52,8 +52,6 @@ const TICKS_PER_WIDTH = 28;
 const TICK_BUFFER = 20;
 const TICK_SHOULDER = 0.07;
 const TICK_SLOPE = Math.hypot(1, TICK_SHOULDER) - TICK_SHOULDER;
-const TIMELINE_IN = { opacity: 1, transform: "translateY(0)" };
-const TIMELINE_OUT = { opacity: 0, transform: "translateY(18px)" };
 const keySteps = new Map([
   ["ArrowLeft", -1], ["ArrowDown", -1], ["ArrowRight", 1], ["ArrowUp", 1],
   ["PageDown", -10], ["PageUp", 10],
@@ -287,18 +285,17 @@ export function createGraphTimeline(
       return;
     }
 
-    let from = open ? TIMELINE_OUT : TIMELINE_IN;
+    let from = open ? 0 : 1;
     if (presentation) {
-      const style = getComputedStyle(element);
-      from = { opacity: Number(style.opacity), transform: style.transform };
+      from = Number(getComputedStyle(element).opacity);
       stopPresentation();
     }
     element.hidden = false;
-    const to = open ? TIMELINE_IN : TIMELINE_OUT;
-    const remaining = Math.max(0.25, Math.abs(to.opacity - from.opacity));
-    const animation = element.animate([from, to], {
-      duration: (open ? 290 : 210) * remaining,
-      easing: open ? "cubic-bezier(0.19, 0.82, 0.28, 1)" : "cubic-bezier(0.4, 0, 0.76, 0.76)",
+    const to = open ? 1 : 0;
+    const remaining = Math.max(0.25, Math.abs(to - from));
+    const animation = element.animate([{ opacity: from }, { opacity: to }], {
+      duration: (open ? 180 : 140) * remaining,
+      easing: open ? "ease-out" : "ease-in",
       fill: "both",
     });
     presentation = animation;
