@@ -37,7 +37,7 @@
     const panelHeading = panel.querySelector<HTMLElement>('[data-calendar-day-title]')!;
     const panelPosts = panel.querySelector<HTMLElement>('[data-calendar-posts]')!;
     const emptyDay = panel.querySelector<HTMLElement>('[data-calendar-empty-day]')!;
-    const emptyMonth = page.querySelector<HTMLElement>('[data-calendar-empty-month]')!;
+    const articlesByDay = new Map<string, CalendarArticle[]>();
 
     const lang = document.documentElement.lang;
     const monthLabel = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -90,7 +90,7 @@
       }
     }
 
-    function renderGrid(byDay: Map<string, CalendarArticle[]>) {
+    function renderGrid() {
       const first = utcDate(month + '-01');
       const date = new Date(first);
       date.setUTCMonth(first.getUTCMonth() + 1, 0);
@@ -102,18 +102,16 @@
         date.setTime(first.getTime());
         date.setUTCDate(day);
         const key = dayKey(date);
-        const posts = byDay.get(key) || [];
+        const posts = articlesByDay.get(key) || [];
         const button = document.createElement('button');
         button.className = 'calendar-day';
         button.type = 'button';
-        button.tabIndex = key === focusDay ? 0 : -1;
         button.disabled = key.length !== 10;
         button.dataset.calendarDay = key;
         button.toggleAttribute('data-outside-month', monthOf(key) !== month);
         button.toggleAttribute('data-has-articles', posts.length > 0);
         button.setAttribute('aria-label', dateLabel.format(date));
         button.setAttribute('aria-controls', panel.id);
-        button.setAttribute('aria-expanded', String(key === selectedDay));
         if (key === today) button.setAttribute('aria-current', 'date');
 
         const numeral = document.createElement('time');
@@ -128,7 +126,10 @@
           title.title = post.title;
           button.append(title);
         }
-        days.append(button);
+        const cell = document.createElement('div');
+        cell.className = 'calendar-cell';
+        cell.append(button);
+        days.append(cell);
 
         if (day < 8 - first.getUTCDay()) {
           const name = document.createElement('span');
@@ -167,21 +168,28 @@
       panelBody.scrollTop = 0;
     }
 
+    function renderSelection() {
+      for (const button of grid.querySelectorAll<HTMLButtonElement>('[data-calendar-day]')) {
+        button.setAttribute('aria-expanded', String(button.dataset.calendarDay === selectedDay));
+        button.tabIndex = button.dataset.calendarDay === focusDay ? 0 : -1;
+      }
+      renderPanel(articlesByDay.get(selectedDay) || []);
+    }
+
     function render() {
-      const byDay = new Map<string, CalendarArticle[]>();
+      articlesByDay.clear();
       const monthsWithArticles = new Set<string>();
       for (const article of articles) {
         if (tag && !article.tagIDs?.includes(tag)) continue;
-        const posts = byDay.get(article.date);
+        const posts = articlesByDay.get(article.date);
         if (posts) posts.push(article);
-        else byDay.set(article.date, [article]);
+        else articlesByDay.set(article.date, [article]);
         monthsWithArticles.add(monthOf(article.date));
       }
       for (const button of tagButtons) button.setAttribute('aria-pressed', String(button.dataset.calendarTag === tag));
-      emptyMonth.hidden = monthsWithArticles.has(month);
       renderPicker(monthsWithArticles);
-      renderGrid(byDay);
-      renderPanel(byDay.get(selectedDay) || []);
+      renderGrid();
+      renderSelection();
     }
 
     function findDay(key: string) {
@@ -197,11 +205,11 @@
     }
 
     function closePanel() {
-      const returnTo = selectedDay;
+      focusDay = selectedDay;
       selectedDay = '';
-      render();
+      renderSelection();
       saveState();
-      findDay(returnTo)?.focus({ preventScroll: true });
+      findDay(focusDay)?.focus({ preventScroll: true });
     }
 
     page.addEventListener('click', event => {
@@ -214,8 +222,13 @@
         saveState();
       } else if (calendarDay) {
         selectedDay = focusDay = calendarDay;
-        month = monthOf(calendarDay);
-        render();
+        const nextMonth = monthOf(calendarDay);
+        if (nextMonth === month) {
+          renderSelection();
+        } else {
+          month = nextMonth;
+          render();
+        }
         saveState();
         closeButton.focus({ preventScroll: true });
       } else if (calendarShift) {

@@ -37,12 +37,36 @@ try {
   assert.equal(await calendar.locator('[data-calendar-articles]').evaluate(script => JSON.parse(script.textContent).length), 3,
     'The calendar lists articles from notes, with memos excluded');
 
-  await publishedDay.click();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const lift = await publishedDay.evaluate(async day => {
+    const rise = () => day.parentElement.getBoundingClientRect().top - day.getBoundingClientRect().top;
+    const restingRise = rise();
+    day.click();
+    const transition = day.getAnimations().find(animation => animation.transitionProperty === 'transform');
+    await transition?.finished;
+    const style = getComputedStyle(day);
+    return { animated: Boolean(transition), rise: rise() - restingRise, easing: style.transitionTimingFunction, shadow: style.boxShadow };
+  });
+  assert.ok(lift.animated && lift.rise > 0, 'Selecting a date animates the cell upward');
+  assert.match(lift.easing, /cubic-bezier/);
+  assert.notEqual(lift.shadow, 'none');
+  assert.doesNotMatch(lift.shadow, /inset/);
   await panel.waitFor({ state: 'visible' });
   assert.deepEqual((await panelTitles()).sort(), expected);
   assert.match(await panel.textContent(), /A walk along the river\./);
   assert.match(await panel.textContent(), /Read three chapters in the morning\./);
   assert.equal(await panel.getByText('The walk began at the old bridge.', { exact: true }).count(), 0);
+  const panelLink = panel.getByRole('link', { name: 'calendar-reading' });
+  const restingColor = await panelLink.evaluate(link => getComputedStyle(link).color);
+  await panelLink.hover();
+  const hover = await panelLink.evaluate(async link => {
+    await Promise.all(link.getAnimations().map(animation => animation.finished));
+    const style = getComputedStyle(link);
+    return { color: style.color, marker: style.backgroundSize };
+  });
+  assert.notEqual(hover.color, restingColor);
+  assert.match(hover.marker, /^100% /);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const bounds = await panel.boundingBox();
   const grid = await calendar.locator('[data-calendar-grid]').boundingBox();
   assert.ok(bounds.x > grid.x + grid.width && bounds.x + bounds.width <= 1440);
@@ -73,6 +97,7 @@ try {
   await allArticles.click();
   await calendar.getByRole('button', { name: '上个月' }).click();
   assert.equal(await picker.inputValue(), '2026-11');
+  assert.equal(await calendar.getByText('本月没有符合筛选条件的文章。', { exact: true }).count(), 0);
   await picker.selectOption('2026-08');
   assert.equal(await calendar.locator('[data-calendar-day="2026-08-24"] .calendar-day-article').textContent(), 'smoke-test');
   await calendar.getByRole('button', { name: '今天' }).click();
