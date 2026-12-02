@@ -93,7 +93,7 @@ func pageCount(groups []*content.ArticleGroup, langs []string, tags *content.Tag
 		if lang == "en_US" {
 			prefix = lang
 		}
-		total += 5 + max(1, (regular+PageSize-1)/PageSize) + 1
+		total += 6 + max(1, (regular+PageSize-1)/PageSize) + 1
 		for _, group := range groups {
 			for _, note := range group.PublishedVersions() {
 				if note.Lang == lang || !canonical[joinURL("/", prefix, note.Section, note.Slug)] {

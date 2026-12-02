@@ -116,6 +116,16 @@
   font-size: 1.28rem;
 }
 
+.calendar-nav-link[aria-current="page"] {
+  color: var(--color-accent);
+}
+
+@media (width < 1200px) {
+  .calendar-nav-link {
+    display: none;
+  }
+}
+
 [data-tooltip] {
   position: relative;
 }

@@ -11,6 +11,7 @@ const isWatch = process.argv.includes('--watch');
 
 const classicEntries = [
   'archive',
+  'calendar',
   'code-copy',
   'daybook-router',
   'embeds',

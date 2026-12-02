@@ -39,11 +39,11 @@ func TestPageCountIncludesPublishedVersionsPaginationAndAliases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Two language passes: 5 fixed pages + 2 note pages + 1 pagination alias +
-	// (2 pages + alias for tag one) + (1 page + alias for tag two) = 13 each.
+	// Two language passes: 6 fixed pages + 2 note pages + 1 pagination alias +
+	// (2 pages + alias for tag one) + (1 page + alias for tag two) = 14 each.
 	// Published content produces two routes per unique slug; the translated 'a'
 	// shares the existing canonical routes instead of creating two extra aliases.
-	want := 26 + 2*(PageSize+3)
+	want := 28 + 2*(PageSize+3)
 	if got := pageCount(groups, []string{"zh_CN", "en_US"}, tags, canonical); got != want {
 		t.Fatalf("page count = %d, want %d", got, want)
 	}

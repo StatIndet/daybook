@@ -130,7 +130,7 @@ if (fixtures) {
       await page.goto(`${baseURL}/`, { waitUntil: 'networkidle' });
       for (const [route, kind] of [['/', 'home'], ['/notes/', 'notes'], ['/archive/', 'archive'], ['/graph/', 'graph'], ['/about/', 'about'], [fixtures.toc, 'note']]) {
         await navigate(page, route, kind);
-        assert.equal(await page.locator('.site-tools .notes-action-button').count(), 5);
+        assert.equal(await page.locator('.site-tools .notes-action-button').count(), 6);
         const tools = await page.locator('.site-tools').boundingBox();
         assert.ok(tools.y < 40 && tools.x > 1440 - 280);
         assert.equal(await page.locator('.notes-footer-links, .drawer-footer-row').count(), 0);

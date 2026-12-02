@@ -851,6 +851,27 @@ func Build(options Options) (BuildResult, error) {
 			return BuildResult{}, err
 		}
 
+		calendarPath := filepath.Join(langPublicDir, "calendar", "index.html")
+		calendarURL := joinURL("/", langPrefix, "calendar")
+		calendarData := render.CalendarData{
+			Site: siteData, Config: options.Config, Assets: assets,
+			PageKind: "calendar", BodyClass: "calendar-body page-body", Lang: lang,
+			AlternateURL: joinURL("/", altLangPrefix, "calendar"),
+			Tags:         tagLinks,
+			Articles:     buildCalendarArticles(archiveNotes, searchTextByURL),
+			SEO: seo.BuildForCollection(seo.BuilderArgs{
+				Config: options.Config, Lang: lang, Title: i18n.T(lang, "nav.calendar"),
+				Description: i18n.T(lang, "seo.calendar.description"), PageURL: calendarURL,
+				Alternates: []seo.Alternate{{Lang: "zh_CN", URL: "/calendar/"}, {Lang: "en_US", URL: "/en_US/calendar/"}},
+			}),
+		}
+		startPage(calendarPath)
+		if err := renderer.RenderCalendar(calendarPath, calendarData); err != nil {
+			return BuildResult{}, fmt.Errorf("生成日历页: %w", err)
+		}
+		finishPage()
+		allSiteURLs = append(allSiteURLs, sitemap.URL{Loc: calendarURL})
+
 		aboutPage := aboutPages.forLanguage(lang)
 		r.Task("Rendering pages", relativeSource(options.ContentDir, aboutPage.SourcePath)+" · "+lang)
 		processed := obsidian.Process(aboutPage.Body, obsidianIndex, aboutPage.SourcePath, aboutPage.BodyStartLine)
@@ -1213,6 +1234,25 @@ func buildArchiveRows(notes []render.NoteLink) []render.ArchiveRow {
 	return rows
 }
 
+func buildCalendarArticles(notes []render.NoteLink, textByURL map[string]string) []render.CalendarArticle {
+	articles := make([]render.CalendarArticle, 0, len(notes))
+	for _, note := range notes {
+		summary := note.Summary
+		if summary == "" {
+			summary = seo.CleanDescription(textByURL[note.URL])
+		}
+		articles = append(articles, render.CalendarArticle{
+			// Use the day as written in frontmatter, including for dates with an offset.
+			Date:    note.Date[:len(time.DateOnly)],
+			Title:   note.Title,
+			URL:     escapeURLPath(note.URL),
+			Summary: summary,
+			TagIDs:  note.TagIDs,
+		})
+	}
+	return articles
+}
+
 func monthGroups(notes []render.NoteLink) []render.MonthGroup {
 	groups := make([]render.MonthGroup, 0)
 	currentMonth := ""
@@ -1275,6 +1315,7 @@ func collectTagLinksForLang(groups []*content.ArticleGroup, lang string, tagRegi
 	for index, id := range canonicalIDs {
 		title := tagRegistry.GetTitle(id)
 		links = append(links, render.TagLink{
+			ID:           id,
 			Name:         title,
 			URL:          joinURL("/", langPrefix, "tags", seo.TagSlug(title)),
 			Index:        index,

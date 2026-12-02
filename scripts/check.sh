@@ -283,4 +283,26 @@ node scripts/memos-browser-test.mjs
 node scripts/article-actions-browser-test.mjs
 node scripts/graph-static-test.mjs
 
+echo "==> Calendar Browser Regression Test"
+cat << 'MD' > "$VAULT_DIR/vault/notes/calendar-reading.md"
+---
+date: "2026-12-02T00:30:00+08:00"
+updated: "2026-12-03"
+tags: [Books/Reading, books-reading]
+---
+Read three chapters in the morning.
+MD
+
+cat << 'MD' > "$VAULT_DIR/vault/notes/calendar-walk.md"
+---
+date: "2026-12-02"
+lang: en_US
+tags: [Walking]
+summary: "A walk along the river."
+---
+The walk began at the old bridge.
+MD
+(cd "$VAULT_DIR" && "$DAYBOOK_BIN" build)
+node scripts/calendar-browser-test.mjs
+
 echo "==> All checks passed successfully!"

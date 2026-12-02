@@ -82,7 +82,9 @@ func buildAssets(staticDir, publicDir string) (render.Assets, error) {
 func requireTemplateAssets(manifest map[string]string) error {
 	requiredPaths := []string{
 		"/css/global.css",
+		"/css/pages/calendar.css",
 		"/js/theme.js",
+		"/js/calendar.js",
 		"/js/code-copy.js",
 		"/js/toc.js",
 		"/js/heading-anchors.js",

@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const base = process.env.DAYBOOK_TEST_URL || 'http://localhost:1313';
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 960 },
+  timezoneId: 'America/Los_Angeles',
+  reducedMotion: 'reduce',
+});
+const errors = [];
+page.on('pageerror', error => errors.push(error.message));
+
+const calendar = page.locator('[data-calendar-ready]');
+const nav = page.locator('.calendar-nav-link');
+const picker = calendar.locator('[data-calendar-month]');
+const panel = calendar.locator('#calendar-day-panel');
+const publishedDay = calendar.locator('[data-calendar-day="2026-12-02"]');
+const updatedDay = calendar.locator('[data-calendar-day="2026-12-03"]');
+const readings = calendar.locator('[data-calendar-tag="books-reading"]');
+const allArticles = calendar.locator('[data-calendar-tag=""]');
+const titles = () => publishedDay.locator('.calendar-day-article').allTextContents();
+const panelTitles = () => panel.getByRole('link').allTextContents();
+const expected = ['calendar-reading', 'calendar-walk'];
+
+try {
+  await page.clock.setFixedTime(new Date('2026-12-02T20:00:00Z'));
+  await page.goto(base);
+  assert.equal(await nav.locator('.material-symbol').textContent(), 'calendar_month');
+  await nav.click();
+  await calendar.waitFor({ state: 'visible' });
+  assert.equal(await nav.getAttribute('aria-current'), 'page');
+  assert.equal(await picker.inputValue(), '2026-12');
+  assert.equal(await publishedDay.getAttribute('aria-current'), 'date');
+  assert.deepEqual((await titles()).sort(), expected, 'Publication day contains both language versions of the collection');
+  assert.equal(await updatedDay.locator('.calendar-day-article').count(), 0, 'Update date does not move the article');
+  assert.equal(await calendar.locator('[data-calendar-articles]').evaluate(script => JSON.parse(script.textContent).length), 3,
+    'The calendar lists articles from notes, with memos excluded');
+
+  await publishedDay.click();
+  await panel.waitFor({ state: 'visible' });
+  assert.deepEqual((await panelTitles()).sort(), expected);
+  assert.match(await panel.textContent(), /A walk along the river\./);
+  assert.match(await panel.textContent(), /Read three chapters in the morning\./);
+  assert.equal(await panel.getByText('The walk began at the old bridge.', { exact: true }).count(), 0);
+  const bounds = await panel.boundingBox();
+  const grid = await calendar.locator('[data-calendar-grid]').boundingBox();
+  assert.ok(bounds.x > grid.x + grid.width && bounds.x + bounds.width <= 1440);
+
+  assert.equal(await readings.locator('[data-calendar-tag-count]').textContent(), '1', 'Canonical tag aliases count once');
+  await readings.click();
+  assert.equal(await readings.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await titles(), ['calendar-reading']);
+  assert.deepEqual(await panelTitles(), ['calendar-reading'], 'The open panel follows the tag filter');
+  const filteredURL = page.url();
+  await panel.getByRole('link', { name: 'calendar-reading' }).click();
+  await page.waitForURL('**/notes/calendar-reading/');
+  await page.waitForSelector('body[data-page-kind="note"]');
+  await page.evaluate(() => history.back());
+  await page.waitForURL(filteredURL);
+  await calendar.waitFor({ state: 'visible' });
+  assert.deepEqual(await panelTitles(), ['calendar-reading'], 'Returning from the article restores the date and filter');
+
+  await panel.getByRole('button', { name: '关闭' }).click();
+  await panel.waitFor({ state: 'hidden' });
+  assert.equal(await publishedDay.evaluate(day => document.activeElement === day), true);
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await updatedDay.evaluate(day => document.activeElement === day), true);
+  await page.keyboard.press('Enter');
+  assert.equal(await panel.locator('[data-calendar-empty-day]').isVisible(), true);
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'hidden' });
+  await allArticles.click();
+  await calendar.getByRole('button', { name: '上个月' }).click();
+  assert.equal(await picker.inputValue(), '2026-11');
+  await picker.selectOption('2026-08');
+  assert.equal(await calendar.locator('[data-calendar-day="2026-08-24"] .calendar-day-article').textContent(), 'smoke-test');
+  await calendar.getByRole('button', { name: '今天' }).click();
+  assert.equal(await picker.inputValue(), '2026-12');
+
+  await page.locator('.site-tools .lang-toggle').click();
+  await page.waitForURL('**/en_US/calendar/');
+  await calendar.waitFor({ state: 'visible' });
+  assert.equal(await nav.getAttribute('aria-label'), 'Calendar');
+  assert.deepEqual((await titles()).sort(), expected);
+  await page.setViewportSize({ width: 1100, height: 960 });
+  assert.equal(await nav.isHidden(), true);
+  assert.equal(await calendar.isHidden(), true);
+  assert.equal(await page.locator('.calendar-desktop-message').isVisible(), true);
+  assert.deepEqual(errors, []);
+  console.log('Calendar regression passed (desktop, publication dates, tags, daily summaries, navigation and locale).');
+} finally {
+  await browser.close();
+}

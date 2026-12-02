@@ -197,6 +197,7 @@ type IndexData struct {
 }
 
 type TagLink struct {
+	ID           string
 	Name         string
 	URL          string
 	Index        int
@@ -305,6 +306,28 @@ type ArchiveData struct {
 	Pagination   PaginationData
 }
 
+type CalendarArticle struct {
+	Date    string   `json:"date"`
+	Title   string   `json:"title"`
+	URL     string   `json:"url"`
+	Summary string   `json:"summary,omitempty"`
+	TagIDs  []string `json:"tagIDs,omitempty"`
+}
+
+type CalendarData struct {
+	Site         SiteData
+	Config       config.Config
+	PageKind     string
+	BodyClass    string
+	Lang         string
+	AlternateURL string
+	Assets       Assets
+	HasMath      bool
+	Tags         []TagLink
+	Articles     []CalendarArticle
+	SEO          seo.SEOData
+}
+
 type NoteData struct {
 	Site         SiteData
 	Config       config.Config
@@ -393,6 +416,10 @@ func (r Renderer) RenderMemos(outputPath string, data MemosData) error {
 
 func (r Renderer) RenderArchive(outputPath string, data ArchiveData) error {
 	return r.render(outputPath, "archive.html", data)
+}
+
+func (r Renderer) RenderCalendar(outputPath string, data CalendarData) error {
+	return r.render(outputPath, "calendar.html", data)
 }
 
 func (r Renderer) RenderNote(outputPath string, data NoteData) error {

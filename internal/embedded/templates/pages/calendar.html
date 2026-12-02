@@ -1,0 +1,60 @@
+{{define "content"}}
+<div class="calendar-page" data-calendar>
+  <script type="application/json" data-calendar-articles>{{.Articles}}</script>
+  <aside class="calendar-sidebar" aria-labelledby="calendar-tags-title">
+    <h2 id="calendar-tags-title" data-ui-text="action.tags">{{T .Lang "action.tags"}}</h2>
+    <div class="calendar-tags">
+      <button type="button" data-calendar-tag="" aria-pressed="true">
+        <span data-ui-text="calendar.all_posts">{{T .Lang "calendar.all_posts"}}</span>
+        <span class="calendar-tag-count">{{len .Articles}}</span>
+      </button>
+      {{range .Tags}}
+      <button type="button" data-calendar-tag="{{.ID}}" aria-pressed="false">
+        <span class="calendar-tag-name"><span aria-hidden="true">#</span> {{.Name}}</span>
+        <span class="calendar-tag-count" data-calendar-tag-count></span>
+      </button>
+      {{end}}
+    </div>
+  </aside>
+
+  <div class="calendar-workspace" data-calendar-workspace>
+    <section class="calendar-month" aria-label="{{T .Lang "nav.calendar"}}" data-ui-aria="nav.calendar">
+      <div class="calendar-toolbar">
+        <div class="calendar-month-picker">
+          <select data-calendar-month aria-label="{{T .Lang "calendar.choose_month"}}" data-ui-aria="calendar.choose_month"></select>
+          <span class="material-symbol" aria-hidden="true">keyboard_arrow_down</span>
+        </div>
+        <div class="calendar-controls">
+          <button class="calendar-control" type="button" data-calendar-shift="-1" aria-label="{{T .Lang "memos.previous_month"}}" data-ui-aria="memos.previous_month">
+            <span class="material-symbol" aria-hidden="true">chevron_left</span>
+          </button>
+          <button class="calendar-control" type="button" data-calendar-shift="1" aria-label="{{T .Lang "memos.next_month"}}" data-ui-aria="memos.next_month">
+            <span class="material-symbol" aria-hidden="true">chevron_right</span>
+          </button>
+          <button class="calendar-control calendar-today" type="button" data-calendar-today data-ui-text="calendar.today">{{T .Lang "calendar.today"}}</button>
+        </div>
+      </div>
+      <div class="calendar-weekdays" data-calendar-weekdays aria-hidden="true"></div>
+      <div class="calendar-grid" data-calendar-grid></div>
+      <p class="calendar-empty" data-calendar-empty-month data-ui-text="calendar.empty_month" hidden>{{T .Lang "calendar.empty_month"}}</p>
+    </section>
+
+    <div class="calendar-panel-track">
+      <aside class="calendar-panel" id="calendar-day-panel" aria-labelledby="calendar-day-title" inert>
+        <header class="calendar-panel-header">
+          <h2 id="calendar-day-title" data-calendar-day-title></h2>
+          <button class="calendar-control" type="button" data-calendar-close aria-label="{{T .Lang "action.close"}}" data-ui-aria="action.close">
+            <span class="material-symbol" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div class="calendar-panel-body" data-calendar-panel-body>
+          <div data-calendar-posts></div>
+          <p class="calendar-empty" data-calendar-empty-day data-ui-text="calendar.empty_day" hidden>{{T .Lang "calendar.empty_day"}}</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+<p class="calendar-desktop-message" data-ui-text="calendar.desktop">{{T .Lang "calendar.desktop"}}</p>
+<noscript><p class="calendar-js-message">{{T .Lang "calendar.javascript"}}</p></noscript>
+{{end}}

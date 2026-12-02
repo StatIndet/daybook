@@ -59,6 +59,9 @@
   {{if eq .PageKind "archive"}}
   <script src="{{.Assets.Path "/js/archive.js"}}" data-daybook-page-script defer></script>
   {{end}}
+  {{if eq .PageKind "calendar"}}
+  <script src="{{.Assets.Path "/js/calendar.js"}}" data-daybook-page-script defer></script>
+  {{end}}
   <script src="{{.Assets.Path "/js/page-transition-engine.js"}}" defer></script>
   <script src="{{.Assets.Path "/js/graph-loader.js"}}" defer></script>
   <script src="{{.Assets.Path "/js/mobile-drawer.js"}}" defer></script>
@@ -72,6 +75,9 @@
   <link rel="stylesheet" data-daybook-style="home" href="{{.Assets.Path "/css/bundles/home.css"}}">
   {{else}}
   <link rel="stylesheet" data-daybook-style="pages" href="{{.Assets.Path "/css/bundles/pages.css"}}">
+  {{end}}
+  {{if eq .PageKind "calendar"}}
+  <link rel="stylesheet" href="{{.Assets.Path "/css/pages/calendar.css"}}">
   {{end}}
   {{if .HasMath}}
   <link rel="stylesheet" href="{{.Assets.Path "/vendor/katex/katex.min.css"}}">
