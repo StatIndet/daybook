@@ -30,7 +30,6 @@
   top: var(--calendar-top);
   max-height: calc(100dvh - var(--calendar-top) - 24px);
   padding-inline-end: 12px;
-  border-inline-end: 1px solid var(--color-line);
   overflow-y: auto;
 }
 
@@ -46,6 +45,7 @@
 }
 
 .calendar-tags button {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -63,8 +63,18 @@
 
 .calendar-tags button:hover,
 .calendar-tags button[aria-pressed="true"] {
-  background: var(--color-accent-soft);
   color: var(--color-accent);
+}
+
+.calendar-tags button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: .8em;
+  inset-inline-start: 0;
+  inline-size: 2px;
+  block-size: .9em;
+  border-radius: 1px;
+  background: currentColor;
 }
 
 .calendar-tag-name {
@@ -73,7 +83,6 @@
 
 .calendar-tag-count {
   flex-shrink: 0;
-  color: var(--color-muted);
   font-size: .78rem;
   font-variant-numeric: tabular-nums;
 }
@@ -162,7 +171,6 @@
 .calendar-today {
   margin-inline-start: 4px;
   padding-inline: 10px;
-  border: 1px solid var(--color-line);
   font-size: .9rem;
 }
 
@@ -262,9 +270,6 @@
   width: var(--calendar-panel-width);
   max-height: calc(100dvh - var(--calendar-top) - 24px);
   margin-inline-start: var(--calendar-gap);
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  background: var(--color-paper);
   opacity: 0;
   transform: translateX(24px);
   visibility: hidden;
@@ -284,8 +289,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 14px 12px 18px;
-  border-bottom: 1px solid var(--color-line);
+  padding-block-end: 18px;
 }
 
 .calendar-panel-header h2 {
@@ -296,15 +300,11 @@
 .calendar-panel-body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 18px;
-}
-
-.calendar-panel-article {
-  padding-block: 15px;
+  padding-inline-end: 8px;
 }
 
 .calendar-panel-article + .calendar-panel-article {
-  border-top: 1px solid var(--color-line);
+  margin-block-start: 24px;
 }
 
 .calendar-panel-article h3 {
@@ -315,8 +315,7 @@
 }
 
 .calendar-panel-article a {
-  text-decoration-color: var(--color-faint);
-  text-underline-offset: .2em;
+  text-decoration: none;
 }
 
 .calendar-panel-article a:hover {
