@@ -3,18 +3,7 @@
   <script type="application/json" data-calendar-articles>{{.Articles}}</script>
   <aside class="calendar-sidebar" aria-labelledby="calendar-tags-title">
     <h2 id="calendar-tags-title" data-ui-text="action.tags">{{T .Lang "action.tags"}}</h2>
-    <div class="calendar-tags">
-      <button type="button" data-calendar-tag="" aria-pressed="true">
-        <span data-ui-text="calendar.all_posts">{{T .Lang "calendar.all_posts"}}</span>
-        <span class="calendar-tag-count">{{len .Articles}}</span>
-      </button>
-      {{range .Tags}}
-      <button type="button" data-calendar-tag="{{.ID}}" aria-pressed="false">
-        <span class="calendar-tag-name"><span aria-hidden="true">#</span> {{.Name}}</span>
-        <span class="calendar-tag-count" data-calendar-tag-count></span>
-      </button>
-      {{end}}
-    </div>
+    {{template "calendar_tags" .}}
   </aside>
 
   <div class="calendar-workspace" data-calendar-workspace>
@@ -46,6 +35,9 @@
             <span class="material-symbol" aria-hidden="true">chevron_right</span>
           </button>
           <button class="calendar-control calendar-today" type="button" data-calendar-today data-ui-text="calendar.today">{{T .Lang "calendar.today"}}</button>
+          <button class="calendar-control calendar-tag-toggle" type="button" data-calendar-tag-toggle data-mobile-overlay-target="calendar-tags" aria-expanded="false" aria-controls="mobile-calendar-tags-overlay" aria-label="{{T .Lang "calendar.filters"}}" data-ui-aria="calendar.filters">
+            <span class="material-symbol" aria-hidden="true">sell</span>
+          </button>
         </div>
       </div>
       <div class="calendar-weekdays" data-calendar-weekdays aria-hidden="true"></div>
@@ -61,6 +53,8 @@
           </button>
         </header>
         <div class="calendar-panel-body" data-calendar-panel-body>
+          <p class="calendar-empty" data-calendar-loading data-ui-text="calendar.loading" role="status" hidden>{{T .Lang "calendar.loading"}}</p>
+          <p class="calendar-empty" data-calendar-load-error data-ui-text="calendar.load_error" role="status" hidden>{{T .Lang "calendar.load_error"}}</p>
           <div data-calendar-posts></div>
           <p class="calendar-empty" data-calendar-empty-day data-ui-text="calendar.empty_day" hidden>{{T .Lang "calendar.empty_day"}}</p>
         </div>
@@ -68,6 +62,5 @@
     </div>
   </div>
 </div>
-<p class="calendar-desktop-message" data-ui-text="calendar.desktop">{{T .Lang "calendar.desktop"}}</p>
 <noscript><p class="calendar-js-message">{{T .Lang "calendar.javascript"}}</p></noscript>
 {{end}}

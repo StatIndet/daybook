@@ -150,11 +150,82 @@ try {
   await calendar.locator('.calendar-weekdays span').last().click();
   await pickerPopover.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 1100, height: 960 });
+  await calendar.waitFor({ state: 'visible' });
   assert.equal(await nav.isHidden(), true);
-  assert.equal(await calendar.isHidden(), true);
-  assert.equal(await page.locator('.calendar-desktop-message').isVisible(), true);
+  assert.equal(await calendar.locator('[data-calendar-tag-toggle]').isVisible(), true);
+
+  console.log('Checking the compact calendar and tag filters on a touch viewport...');
+  const phone = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true, hasTouch: true, timezoneId: 'Asia/Shanghai', reducedMotion: 'reduce',
+  });
+  phone.on('pageerror', error => errors.push(error.message));
+  await phone.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
+  await phone.goto(base);
+  await phone.locator('#mobile-menu-toggle').tap();
+  await phone.locator('.mobile-drawer-nav a[href="/calendar/"]').tap();
+  const phoneGrid = phone.locator('[data-calendar-grid]');
+  const phonePanel = phone.locator('#calendar-day-panel');
+  const dayWithArticles = phoneGrid.locator('[data-calendar-day="2026-12-02"]');
+  const dayWithoutArticles = phoneGrid.locator('[data-calendar-day="2026-12-03"]');
+  const body = phonePanel.locator('.post-content');
+  await body.getByText('The walk began at the old bridge.').waitFor();
+  assert.equal(await dayWithArticles.getAttribute('aria-expanded'), 'true', 'The calendar opens on today');
+  assert.equal(await dayWithArticles.locator('.calendar-day-article:visible').count(), 0);
+  assert.match(await dayWithArticles.evaluate(button => getComputedStyle(button, '::after').backgroundImage), /linear-gradient.*linear-gradient/);
+  assert.equal(await dayWithoutArticles.evaluate(button => getComputedStyle(button, '::after').content), 'none');
+  const phoneGridBounds = await phoneGrid.boundingBox();
+  const phonePanelBounds = await phonePanel.boundingBox();
+  assert.ok(phonePanelBounds.y > phoneGridBounds.y + phoneGridBounds.height, 'The articles appear below the date grid');
+  assert.equal(await phonePanel.locator('.calendar-article-summary:visible').count(), 0);
+  assert.equal(await body.getByRole('link', { name: 'an older note' }).evaluate(link => new URL(link.href).pathname), '/notes/smoke-test/');
+  assert.equal(await body.evaluateAll(bodies => {
+    const ids = bodies.flatMap(body => [...body.querySelectorAll('[id]')].map(target => target.id));
+    const footnotes = bodies.flatMap(body => [...body.querySelectorAll('a.footnote-ref')]);
+    return footnotes.length === 2 && new Set(ids).size === ids.length && footnotes.every(ref =>
+      ref.closest('.post-content').contains(document.getElementById(decodeURIComponent(ref.hash.slice(1)))));
+  }), true, 'Each article keeps its own headings and footnotes');
+
+  await dayWithoutArticles.tap();
+  assert.equal(await phonePanel.locator('[data-calendar-empty-day]').isVisible(), true);
+  assert.equal(await body.count(), 0);
+  await dayWithArticles.tap();
+  await body.getByText('The walk began at the old bridge.').waitFor();
+  const tagToggle = phone.getByRole('button', { name: '筛选日历标签' });
+  const tagSheet = phone.getByRole('dialog', { name: '筛选日历标签' });
+  await tagToggle.tap();
+  const readingTag = tagSheet.locator('[data-calendar-tag="books-reading"]');
+  await readingTag.tap();
+  assert.equal(await readingTag.getAttribute('aria-pressed'), 'true');
+  assert.equal(await phone.locator('.page-main').evaluate(main => main.inert), true);
+  await tagSheet.getByRole('button', { name: '关闭' }).tap();
+  assert.equal(await tagToggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await tagToggle.evaluate(button => document.activeElement === button), true);
+  await body.getByText('Read three chapters in the morning.').waitFor();
+  assert.equal(await body.count(), 1);
+  assert.equal(new URL(phone.url()).searchParams.get('tag'), 'books-reading');
+  assert.equal(await tagToggle.getAttribute('data-filter-active'), '');
+
+  await phone.locator('[data-calendar-month]').tap();
+  await phone.getByRole('button', { name: '2026年8月' }).tap();
+  const augustDay = phoneGrid.locator('[data-calendar-day="2026-08-24"]');
+  assert.equal(await augustDay.getAttribute('data-has-articles'), null);
+  await tagToggle.tap();
+  await tagSheet.getByRole('button', { name: /全部文章/ }).tap();
+  await phone.keyboard.press('Escape');
+  assert.equal(await augustDay.getAttribute('data-has-articles'), '');
+  await augustDay.tap();
+  await body.getByText('Hello World from the smoke test!').waitFor();
+  await phone.goto(base + '/en_US/calendar/?month=2026-09');
+  await phone.setViewportSize({ width: 320, height: 740 });
+  await phone.locator('[data-calendar-ready]').waitFor();
+  await phone.getByRole('button', { name: 'Filter calendar by tag' }).tap();
+  await phone.getByRole('dialog', { name: 'Filter calendar by tag' }).getByRole('button', { name: 'Close' }).tap();
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'The entire calendar fits a 320px viewport');
+  await phone.close();
+
   assert.deepEqual(errors, []);
-  console.log('Calendar regression passed (desktop, publication dates, tags, daily summaries, navigation and locale).');
+  console.log('Calendar regression passed on desktop and mobile.');
 } finally {
   await browser.close();
 }

@@ -1,3 +1,5 @@
+import { loadCalendarArticle } from './calendar-article';
+
 (() => {
   interface CalendarArticle {
     date: string;
@@ -27,6 +29,7 @@
     const page = document.querySelector<HTMLElement>('[data-calendar]:not([data-calendar-ready])');
     if (!page) return;
 
+    const compact = window.matchMedia('(width < 1200px)');
     const articles = JSON.parse(page.querySelector('[data-calendar-articles]')!.textContent || '[]') as CalendarArticle[];
     const workspace = page.querySelector<HTMLElement>('[data-calendar-workspace]')!;
     const grid = page.querySelector<HTMLElement>('[data-calendar-grid]')!;
@@ -38,19 +41,29 @@
     const pickerYearLabel = picker.querySelector<HTMLElement>('[data-calendar-picker-year]')!;
     const pickerYearButtons = [...picker.querySelectorAll<HTMLButtonElement>('[data-calendar-year-shift]')];
     const monthButtons = [...page.querySelectorAll<HTMLButtonElement>('[data-calendar-shift]')];
-    const tagButtons = [...page.querySelectorAll<HTMLButtonElement>('[data-calendar-tag]')];
+    const tagToggle = page.querySelector<HTMLButtonElement>('[data-calendar-tag-toggle]')!;
+    const tagSheet = document.getElementById('mobile-calendar-tags-overlay')!;
+    const tagButtons = [
+      ...page.querySelectorAll<HTMLButtonElement>('[data-calendar-tag]'),
+      ...tagSheet.querySelectorAll<HTMLButtonElement>('[data-calendar-tag]'),
+    ];
     const panel = page.querySelector<HTMLElement>('#calendar-day-panel')!;
     const closeButton = panel.querySelector<HTMLButtonElement>('[data-calendar-close]')!;
     const panelBody = panel.querySelector<HTMLElement>('[data-calendar-panel-body]')!;
     const panelHeading = panel.querySelector<HTMLElement>('[data-calendar-day-title]')!;
     const panelPosts = panel.querySelector<HTMLElement>('[data-calendar-posts]')!;
     const emptyDay = panel.querySelector<HTMLElement>('[data-calendar-empty-day]')!;
+    const articleLoading = panel.querySelector<HTMLElement>('[data-calendar-loading]')!;
+    const articleError = panel.querySelector<HTMLElement>('[data-calendar-load-error]')!;
     const articlesByDay = new Map<string, CalendarArticle[]>();
 
     const lang = document.documentElement.lang;
     const monthLabel = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', timeZone: 'UTC' });
     const shortMonthLabel = new Intl.DateTimeFormat(lang, { month: 'short', timeZone: 'UTC' });
     const dateLabel = new Intl.DateTimeFormat(lang, { dateStyle: 'full', timeZone: 'UTC' });
+    const compactDateLabel = new Intl.DateTimeFormat(lang, {
+      month: 'long', day: 'numeric', weekday: 'long', timeZone: 'UTC',
+    });
     const weekdayLabel = new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' });
 
     const now = new Date();
@@ -63,9 +76,11 @@
     let selectedDay = isDayKey(requestedDay) ? requestedDay : '';
     let month = monthOf(selectedDay) || (isDayKey(requestedMonth + '-01') ? requestedMonth : currentMonth);
     let tag = tagButtons.some(button => button.dataset.calendarTag === requestedTag) ? requestedTag : '';
-    let focusDay = selectedDay || (month === currentMonth ? today : month + '-01');
+    const defaultDay = () => month === currentMonth ? today : month + '-01';
+    let focusDay = selectedDay || defaultDay();
     let pickerYear = Number(month.slice(0, 4));
     let pickerListeners: AbortController | undefined;
+    let articleLoad: AbortController | undefined;
 
     const pickerMonths = Array.from({ length: 12 }, (_, index) => {
       const number = String(index + 1).padStart(2, '0');
@@ -89,6 +104,7 @@
 
     function saveState() {
       const url = new URL(location.href);
+      if (url.hash.startsWith('#calendar-note-')) url.hash = '';
       for (const [key, value] of [['month', month], ['date', selectedDay], ['tag', tag]] as const) {
         if (value) url.searchParams.set(key, value);
         else url.searchParams.delete(key);
@@ -201,12 +217,45 @@
       grid.replaceChildren(days);
     }
 
-    function renderPanel(articlesForDay: CalendarArticle[]) {
-      workspace.toggleAttribute('data-panel-open', Boolean(selectedDay));
-      panel.inert = !selectedDay;
-      if (!selectedDay) return;
+    async function showArticleBodies(posts: CalendarArticle[], entries: HTMLElement[]) {
+      const controller = new AbortController();
+      articleLoad = controller;
+      articleLoading.hidden = false;
+      panelPosts.setAttribute('aria-busy', 'true');
+      const bodies = await Promise.all(posts.map((post, index) =>
+        loadCalendarArticle(post.url, index, controller.signal).catch(() => null),
+      ));
+      if (controller.signal.aborted || !panelPosts.isConnected) return;
 
-      panelHeading.textContent = dateLabel.format(utcDate(selectedDay));
+      articleLoading.hidden = true;
+      panelPosts.removeAttribute('aria-busy');
+      articleError.hidden = bodies.every(Boolean);
+      bodies.forEach((body, index) => {
+        if (body) entries[index]!.append(body);
+      });
+      document.dispatchEvent(new Event('daybook:article-content-swapped'));
+    }
+
+    function renderPanel(activeDay: string) {
+      articleLoad?.abort();
+      articleLoad = undefined;
+      articleLoading.hidden = true;
+      articleError.hidden = true;
+      panelPosts.removeAttribute('aria-busy');
+      const hadArticleBodies = Boolean(panelPosts.querySelector('.post-content'));
+      workspace.toggleAttribute('data-panel-open', Boolean(activeDay));
+      panel.inert = !activeDay;
+      if (!activeDay) {
+        if (hadArticleBodies) {
+          panelPosts.replaceChildren();
+          document.dispatchEvent(new Event('daybook:article-content-swapped'));
+        }
+        return;
+      }
+
+      const articlesForDay = articlesByDay.get(activeDay) || [];
+      const format = compact.matches ? compactDateLabel : dateLabel;
+      panelHeading.textContent = format.format(utcDate(activeDay));
       emptyDay.hidden = articlesForDay.length !== 0;
       const entries = articlesForDay.map(post => {
         const article = document.createElement('article');
@@ -219,6 +268,7 @@
         article.append(heading);
         if (post.summary) {
           const summary = document.createElement('p');
+          summary.className = 'calendar-article-summary';
           summary.textContent = post.summary;
           article.append(summary);
         }
@@ -226,14 +276,17 @@
       });
       panelPosts.replaceChildren(...entries);
       panelBody.scrollTop = 0;
+      if (hadArticleBodies) document.dispatchEvent(new Event('daybook:article-content-swapped'));
+      if (compact.matches && entries.length) void showArticleBodies(articlesForDay, entries);
     }
 
     function renderSelection() {
+      const activeDay = selectedDay || (compact.matches ? defaultDay() : '');
       for (const button of grid.querySelectorAll<HTMLButtonElement>('[data-calendar-day]')) {
-        button.setAttribute('aria-expanded', String(button.dataset.calendarDay === selectedDay));
+        button.setAttribute('aria-expanded', String(button.dataset.calendarDay === activeDay));
         button.tabIndex = button.dataset.calendarDay === focusDay ? 0 : -1;
       }
-      renderPanel(articlesByDay.get(selectedDay) || []);
+      renderPanel(activeDay);
     }
 
     function render() {
@@ -245,6 +298,7 @@
         else articlesByDay.set(article.date, [article]);
       }
       for (const button of tagButtons) button.setAttribute('aria-pressed', String(button.dataset.calendarTag === tag));
+      tagToggle.toggleAttribute('data-filter-active', Boolean(tag));
       renderMonthControls();
       renderGrid();
       renderSelection();
@@ -257,7 +311,13 @@
     function changeMonth(nextMonth: string) {
       month = nextMonth;
       selectedDay = '';
-      focusDay = month === currentMonth ? today : month + '-01';
+      focusDay = defaultDay();
+      render();
+      saveState();
+    }
+
+    function selectTag(nextTag: string) {
+      tag = tag === nextTag ? '' : nextTag;
       render();
       saveState();
     }
@@ -286,12 +346,12 @@
         closePicker(true);
         if (nextMonth !== month) changeMonth(nextMonth);
       } else if (calendarTag !== undefined) {
-        tag = tag === calendarTag ? '' : calendarTag;
-        render();
-        saveState();
+        selectTag(calendarTag);
       } else if (calendarDay) {
+        if (compact.matches && calendarDay === selectedDay) return;
         selectedDay = focusDay = calendarDay;
         const nextMonth = monthOf(calendarDay);
+        const restoreDayFocus = nextMonth !== month && document.activeElement === button;
         if (nextMonth === month) {
           renderSelection();
         } else {
@@ -299,7 +359,8 @@
           render();
         }
         saveState();
-        closeButton.focus({ preventScroll: true });
+        if (!compact.matches) closeButton.focus({ preventScroll: true });
+        else if (restoreDayFocus) findDay(calendarDay)?.focus({ preventScroll: true });
       } else if (calendarShift) {
         changeMonth(shiftedMonth(Number(calendarShift)));
       } else if (button.hasAttribute('data-calendar-today')) {
@@ -307,6 +368,11 @@
       } else if (button === closeButton) {
         closePanel();
       }
+    });
+
+    tagSheet.addEventListener('click', event => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('[data-calendar-tag]');
+      if (button) selectTag(button.dataset.calendarTag!);
     });
 
     picker.addEventListener('focusout', event => {
@@ -328,7 +394,7 @@
         closePicker(true);
         return;
       }
-      if (event.key === 'Escape' && selectedDay) {
+      if (event.key === 'Escape' && selectedDay && !compact.matches) {
         event.preventDefault();
         closePanel();
         return;
@@ -346,6 +412,18 @@
       nextDay.tabIndex = 0;
       nextDay.focus();
     });
+
+    function updateLayout() {
+      if (!compact.matches && document.body.classList.contains('is-calendar-tags-overlay-open')) {
+        window.daybookCloseMobileOverlays?.();
+      }
+      renderSelection();
+    }
+    compact.addEventListener('change', updateLayout);
+    document.addEventListener('daybook:before-swap', () => {
+      articleLoad?.abort();
+      compact.removeEventListener('change', updateLayout);
+    }, { once: true });
 
     render();
     page.setAttribute('data-calendar-ready', '');

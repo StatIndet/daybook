@@ -44,10 +44,12 @@
   {{end}}
 
   <script src="{{.Assets.Path "/js/theme.js"}}"></script>
-  {{if or (eq .PageKind "note") (eq .PageKind "memo") (eq .PageKind "memos") (eq .PageKind "about") (and (eq .PageKind "home") .HTML)}}
+  {{if or (eq .PageKind "note") (eq .PageKind "memo") (eq .PageKind "memos") (eq .PageKind "about") (eq .PageKind "calendar") (and (eq .PageKind "home") .HTML)}}
   <script src="{{.Assets.Path "/js/code-copy.js"}}" data-daybook-page-script defer></script>
+  {{if ne .PageKind "calendar"}}
   <script src="{{.Assets.Path "/js/toc.js"}}" data-daybook-page-script defer></script>
   <script src="{{.Assets.Path "/js/mobile-toc.js"}}" data-daybook-page-script defer></script>
+  {{end}}
   <script src="{{.Assets.Path "/js/heading-anchors.js"}}" data-daybook-page-script defer></script>
   <script src="{{.Assets.Path "/js/lightbox.js"}}" data-daybook-page-script defer></script>
   <script src="{{.Assets.Path "/js/mermaid-loader.js"}}" data-daybook-page-script defer></script>

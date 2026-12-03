@@ -15,11 +15,6 @@
   display: grid;
 }
 
-.calendar-desktop-message {
-  display: none;
-}
-
-.calendar-desktop-message,
 .calendar-js-message {
   color: var(--color-muted);
 }
@@ -244,6 +239,26 @@
   font-size: .9rem;
 }
 
+.calendar-tag-toggle {
+  display: none;
+}
+
+.calendar-tag-toggle[data-filter-active] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.mobile-calendar-tags-overlay .calendar-tags button {
+  align-items: center;
+  min-block-size: 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-calendar-tags-overlay .calendar-tags button[aria-pressed="true"]::before {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+
 .calendar-weekdays,
 .calendar-grid {
   display: grid;
@@ -405,14 +420,14 @@
   margin-block-start: 24px;
 }
 
-.calendar-panel-article h3 {
+.calendar-panel-article > h3 {
   margin: 0;
   font-size: 1.05rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-.calendar-panel-article a {
+.calendar-panel-article > h3 a {
   text-decoration: none;
   background-image: linear-gradient(var(--color-marker), var(--color-marker));
   background-repeat: no-repeat;
@@ -423,12 +438,12 @@
   transition: color .2s var(--ease-out), background-size .4s var(--ease-out);
 }
 
-.calendar-panel-article a:is(:hover, :focus-visible) {
+.calendar-panel-article > h3 a:is(:hover, :focus-visible) {
   color: var(--color-hover-text);
   background-size: 100% .32em;
 }
 
-.calendar-panel-article p {
+.calendar-article-summary {
   margin: 6px 0 0;
   color: var(--color-muted);
   font-size: .93rem;
@@ -448,13 +463,144 @@
 }
 
 @media (width < 1200px) {
-  .calendar-page[data-calendar-ready],
-  .calendar-js-message {
+  .calendar-body .page-main {
+    padding: 14px clamp(12px, 4vw, 24px) 36px;
+  }
+
+  .calendar-page[data-calendar-ready] {
+    display: block;
+    max-inline-size: var(--note-body-width);
+    margin-inline: auto;
+  }
+
+  .calendar-sidebar,
+  .calendar-day-article,
+  .calendar-panel-header [data-calendar-close] {
     display: none;
   }
 
-  .calendar-desktop-message {
+  .calendar-tag-toggle {
+    display: inline-grid;
+  }
+
+  .calendar-workspace {
     display: block;
+    transition: none;
+  }
+
+  .calendar-toolbar {
+    gap: 6px;
+    margin-block-end: 10px;
+  }
+
+  .calendar-month-trigger {
+    min-block-size: 40px;
+    gap: 4px;
+    padding-inline: 2px;
+    font-size: clamp(1rem, 5vw, 1.25rem);
+    line-height: 1.2;
+    text-align: start;
+  }
+
+  .calendar-month-trigger .material-symbol {
+    font-size: 1rem;
+  }
+
+  .calendar-controls {
+    flex-shrink: 0;
+    gap: 2px;
+  }
+
+  .calendar-controls .calendar-control {
+    min-inline-size: 36px;
+    min-block-size: 40px;
+  }
+
+  .calendar-today {
+    margin-inline-start: 0;
+    padding-inline: 6px;
+  }
+
+  .calendar-weekdays span {
+    padding: 0 clamp(4px, 1.5vw, 8px) 5px;
+    font-size: .76rem;
+  }
+
+  .calendar-grid {
+    min-height: 0;
+    grid-auto-rows: 1fr;
+  }
+
+  .calendar-day {
+    gap: 5px;
+    min-height: clamp(2.9rem, 15vw, 3.6rem);
+    padding: 4px clamp(4px, 1.5vw, 8px) 6px;
+  }
+
+  .calendar-day[aria-expanded="true"] {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .calendar-day-number {
+    min-inline-size: 1.4rem;
+    block-size: 1.4rem;
+    font-size: .84rem;
+  }
+
+  .calendar-day[data-has-articles]::after {
+    content: "";
+    inline-size: 15px;
+    block-size: 7px;
+    align-self: start;
+    margin-inline-start: 3px;
+    color: var(--color-accent);
+    opacity: .7;
+    background:
+      linear-gradient(currentColor, currentColor) left top / 15px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) left bottom / 9px 2px no-repeat;
+  }
+
+  .calendar-panel-track {
+    overflow: visible;
+  }
+
+  .calendar-panel {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin: 22px 0 0;
+    transition: none;
+  }
+
+  .calendar-panel-header {
+    padding-block-end: 10px;
+    border-block-end: 1px solid var(--color-line);
+  }
+
+  .calendar-panel-header h2 {
+    font-size: 1.02rem;
+  }
+
+  .calendar-panel-body {
+    overflow: visible;
+    padding: 16px 0 0;
+  }
+
+  .calendar-panel-article > h3 {
+    font-size: 1.2rem;
+  }
+
+  .calendar-panel-article + .calendar-panel-article {
+    margin-block-start: 32px;
+  }
+
+  .calendar-panel-article .post-content {
+    margin-block-start: 10px;
+  }
+
+  .calendar-panel-article:has(.post-content) > .calendar-article-summary {
+    display: none;
   }
 }
 
@@ -464,7 +610,7 @@
   .calendar-workspace,
   .calendar-day,
   .calendar-panel,
-  .calendar-panel-article a {
+  .calendar-panel-article > h3 a {
     transition-property: none;
   }
 

@@ -1,5 +1,5 @@
 (function () {
-  const overlayTargets = ["tags", "memo-filters", "search"];
+  const overlayTargets = ["tags", "memo-filters", "calendar-tags", "search"];
   const overlayClass = (target: string) => `is-${target}-overlay-open`;
   const overlayClasses = overlayTargets.map(overlayClass);
   const activeOverlay = () => overlayTargets.find(target => document.body.classList.contains(overlayClass(target)));
@@ -33,7 +33,7 @@
       button.setAttribute("aria-expanded", String(button.dataset.mobileOverlayTarget === target));
     });
     const main = document.querySelector<HTMLElement>(".page-frame main");
-    if (main) main.inert = target === "memo-filters" || (target === "tags" && (window.matchMedia("(min-width: 961px)").matches || document.body.dataset.pageKind === "memos"));
+    if (main) main.inert = target === "calendar-tags" || target === "memo-filters" || (target === "tags" && (window.matchMedia("(min-width: 961px)").matches || document.body.dataset.pageKind === "memos"));
 
     if (isDrawerOpen || target) {
       document.body.style.overflow = "hidden";
@@ -104,7 +104,8 @@
 
   document.addEventListener("keydown", function (event: KeyboardEvent) {
     const target = activeOverlay();
-    if (event.key === "Tab" && document.body.dataset.pageKind === "memos" && (target === "tags" || target === "memo-filters")) {
+    const trapFocus = target === "calendar-tags" || (document.body.dataset.pageKind === "memos" && (target === "tags" || target === "memo-filters"));
+    if (event.key === "Tab" && trapFocus) {
       const panel = document.getElementById(`mobile-${target}-overlay`);
       const controls = Array.from(panel?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]') || []).filter(el => el.getClientRects().length > 0);
       const first = controls[0];

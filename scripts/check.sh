@@ -291,6 +291,12 @@ updated: "2026-12-03"
 tags: [Books/Reading, books-reading]
 ---
 Read three chapters in the morning.
+
+## Shared heading
+
+The first article links to [an older note](../smoke-test/).[^source]
+
+[^source]: Reading source.
 MD
 
 cat << 'MD' > "$VAULT_DIR/vault/notes/calendar-walk.md"
@@ -301,6 +307,12 @@ tags: [Walking]
 summary: "A walk along the river."
 ---
 The walk began at the old bridge.
+
+## Shared heading
+
+The path follows the river.[^source]
+
+[^source]: Walking source.
 MD
 (cd "$VAULT_DIR" && "$DAYBOOK_BIN" build)
 node scripts/calendar-browser-test.mjs

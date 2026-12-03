@@ -134,7 +134,7 @@ async function run() {
     assert.ok(await narrow.locator('.site-nav').isHidden());
     await narrow.locator('#mobile-menu-toggle').click();
     await narrow.locator('.mobile-drawer-nav').waitFor({ state: 'visible' });
-    assert.equal(await narrow.locator('.mobile-drawer-nav a:visible').count(), 6);
+    assert.equal(await narrow.locator('.mobile-drawer-nav a:visible').count(), 7);
     const drawerEdge = await narrow.locator('#mobile-drawer').evaluate(drawer => {
       const edge = getComputedStyle(drawer, '::before');
       return [getComputedStyle(drawer).borderLeftWidth, edge.maskImage, edge.backdropFilter];

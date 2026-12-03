@@ -79,6 +79,7 @@
     }
     setupCodeFonts();
     document.addEventListener("daybook:page-load", setupCodeFonts);
+    document.addEventListener("daybook:article-content-swapped", setupCodeFonts);
 
     import("{{.Assets.Path "/js/share-overlay.js"}}").then(module => {
       module.initShareOverlay();

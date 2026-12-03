@@ -25,6 +25,20 @@
     </div>
   </div>
 
+  {{if eq .PageKind "calendar"}}
+  <div class="mobile-overlay mobile-calendar-tags-overlay" id="mobile-calendar-tags-overlay" data-overlay-panel="calendar-tags" role="dialog" aria-modal="true" aria-labelledby="mobile-calendar-tags-title" inert>
+    <div class="mobile-overlay-header">
+      <h2 class="mobile-overlay-title" id="mobile-calendar-tags-title" data-ui-text="calendar.filters">{{T .Lang "calendar.filters"}}</h2>
+      <button class="mobile-overlay-close" type="button" aria-label="{{T .Lang "action.close"}}" data-ui-aria="action.close" data-overlay-close>
+        <span class="material-symbol" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <div class="mobile-overlay-content">
+      {{template "calendar_tags" .}}
+    </div>
+  </div>
+  {{end}}
+
   {{if eq .PageKind "memos"}}
   <div class="mobile-overlay mobile-memo-filters-overlay" id="mobile-memo-filters-overlay" data-overlay-panel="memo-filters" aria-labelledby="mobile-memo-filters-title">
     <div class="mobile-overlay-header">
