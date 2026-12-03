@@ -1,5 +1,3 @@
-import { loadCalendarArticle } from './calendar-article';
-
 (() => {
   interface CalendarArticle {
     date: string;
@@ -53,8 +51,6 @@ import { loadCalendarArticle } from './calendar-article';
     const panelHeading = panel.querySelector<HTMLElement>('[data-calendar-day-title]')!;
     const panelPosts = panel.querySelector<HTMLElement>('[data-calendar-posts]')!;
     const emptyDay = panel.querySelector<HTMLElement>('[data-calendar-empty-day]')!;
-    const articleLoading = panel.querySelector<HTMLElement>('[data-calendar-loading]')!;
-    const articleError = panel.querySelector<HTMLElement>('[data-calendar-load-error]')!;
     const articlesByDay = new Map<string, CalendarArticle[]>();
 
     const lang = document.documentElement.lang;
@@ -80,7 +76,6 @@ import { loadCalendarArticle } from './calendar-article';
     let focusDay = selectedDay || defaultDay();
     let pickerYear = Number(month.slice(0, 4));
     let pickerListeners: AbortController | undefined;
-    let articleLoad: AbortController | undefined;
 
     const pickerMonths = Array.from({ length: 12 }, (_, index) => {
       const number = String(index + 1).padStart(2, '0');
@@ -104,7 +99,6 @@ import { loadCalendarArticle } from './calendar-article';
 
     function saveState() {
       const url = new URL(location.href);
-      if (url.hash.startsWith('#calendar-note-')) url.hash = '';
       for (const [key, value] of [['month', month], ['date', selectedDay], ['tag', tag]] as const) {
         if (value) url.searchParams.set(key, value);
         else url.searchParams.delete(key);
@@ -217,41 +211,10 @@ import { loadCalendarArticle } from './calendar-article';
       grid.replaceChildren(days);
     }
 
-    async function showArticleBodies(posts: CalendarArticle[], entries: HTMLElement[]) {
-      const controller = new AbortController();
-      articleLoad = controller;
-      articleLoading.hidden = false;
-      panelPosts.setAttribute('aria-busy', 'true');
-      const bodies = await Promise.all(posts.map((post, index) =>
-        loadCalendarArticle(post.url, index, controller.signal).catch(() => null),
-      ));
-      if (controller.signal.aborted || !panelPosts.isConnected) return;
-
-      articleLoading.hidden = true;
-      panelPosts.removeAttribute('aria-busy');
-      articleError.hidden = bodies.every(Boolean);
-      bodies.forEach((body, index) => {
-        if (body) entries[index]!.append(body);
-      });
-      document.dispatchEvent(new Event('daybook:article-content-swapped'));
-    }
-
     function renderPanel(activeDay: string) {
-      articleLoad?.abort();
-      articleLoad = undefined;
-      articleLoading.hidden = true;
-      articleError.hidden = true;
-      panelPosts.removeAttribute('aria-busy');
-      const hadArticleBodies = Boolean(panelPosts.querySelector('.post-content'));
       workspace.toggleAttribute('data-panel-open', Boolean(activeDay));
       panel.inert = !activeDay;
-      if (!activeDay) {
-        if (hadArticleBodies) {
-          panelPosts.replaceChildren();
-          document.dispatchEvent(new Event('daybook:article-content-swapped'));
-        }
-        return;
-      }
+      if (!activeDay) return;
 
       const articlesForDay = articlesByDay.get(activeDay) || [];
       const format = compact.matches ? compactDateLabel : dateLabel;
@@ -276,8 +239,6 @@ import { loadCalendarArticle } from './calendar-article';
       });
       panelPosts.replaceChildren(...entries);
       panelBody.scrollTop = 0;
-      if (hadArticleBodies) document.dispatchEvent(new Event('daybook:article-content-swapped'));
-      if (compact.matches && entries.length) void showArticleBodies(articlesForDay, entries);
     }
 
     function renderSelection() {
@@ -421,7 +382,6 @@ import { loadCalendarArticle } from './calendar-article';
     }
     compact.addEventListener('change', updateLayout);
     document.addEventListener('daybook:before-swap', () => {
-      articleLoad?.abort();
       compact.removeEventListener('change', updateLayout);
     }, { once: true });
 

@@ -168,8 +168,9 @@ try {
   const phonePanel = phone.locator('#calendar-day-panel');
   const dayWithArticles = phoneGrid.locator('[data-calendar-day="2026-12-02"]');
   const dayWithoutArticles = phoneGrid.locator('[data-calendar-day="2026-12-03"]');
-  const body = phonePanel.locator('.post-content');
-  await body.getByText('The walk began at the old bridge.').waitFor();
+  const phoneTitles = phonePanel.getByRole('heading', { level: 3 }).getByRole('link');
+  const phoneSummaries = phonePanel.locator('.calendar-article-summary:visible');
+  await phonePanel.getByRole('link', { name: 'calendar-walk', exact: true }).waitFor();
   assert.equal(await dayWithArticles.getAttribute('aria-expanded'), 'true', 'The calendar opens on today');
   assert.equal(await dayWithArticles.locator('.calendar-day-article:visible').count(), 0);
   assert.match(await dayWithArticles.evaluate(button => getComputedStyle(button, '::after').backgroundImage), /linear-gradient.*linear-gradient/);
@@ -177,20 +178,16 @@ try {
   const phoneGridBounds = await phoneGrid.boundingBox();
   const phonePanelBounds = await phonePanel.boundingBox();
   assert.ok(phonePanelBounds.y > phoneGridBounds.y + phoneGridBounds.height, 'The articles appear below the date grid');
-  assert.equal(await phonePanel.locator('.calendar-article-summary:visible').count(), 0);
-  assert.equal(await body.getByRole('link', { name: 'an older note' }).evaluate(link => new URL(link.href).pathname), '/notes/smoke-test/');
-  assert.equal(await body.evaluateAll(bodies => {
-    const ids = bodies.flatMap(body => [...body.querySelectorAll('[id]')].map(target => target.id));
-    const footnotes = bodies.flatMap(body => [...body.querySelectorAll('a.footnote-ref')]);
-    return footnotes.length === 2 && new Set(ids).size === ids.length && footnotes.every(ref =>
-      ref.closest('.post-content').contains(document.getElementById(decodeURIComponent(ref.hash.slice(1)))));
-  }), true, 'Each article keeps its own headings and footnotes');
-
   await dayWithoutArticles.tap();
   assert.equal(await phonePanel.locator('[data-calendar-empty-day]').isVisible(), true);
-  assert.equal(await body.count(), 0);
+  assert.equal(await phoneTitles.count(), 0);
   await dayWithArticles.tap();
-  await body.getByText('The walk began at the old bridge.').waitFor();
+  assert.deepEqual((await phoneTitles.allTextContents()).sort(), expected);
+  assert.deepEqual((await phoneSummaries.allTextContents()).sort(), [
+    'A walk along the river.',
+    'Read three chapters in the morning.',
+  ]);
+  assert.equal(await phonePanel.locator('.post-content').count(), 0);
   const tagToggle = phone.getByRole('button', { name: '筛选日历标签' });
   const tagSheet = phone.getByRole('dialog', { name: '筛选日历标签' });
   await tagToggle.tap();
@@ -201,8 +198,8 @@ try {
   await tagSheet.getByRole('button', { name: '关闭' }).tap();
   assert.equal(await tagToggle.getAttribute('aria-expanded'), 'false');
   assert.equal(await tagToggle.evaluate(button => document.activeElement === button), true);
-  await body.getByText('Read three chapters in the morning.').waitFor();
-  assert.equal(await body.count(), 1);
+  assert.deepEqual(await phoneTitles.allTextContents(), ['calendar-reading']);
+  assert.equal(await phoneSummaries.textContent(), 'Read three chapters in the morning.');
   assert.equal(new URL(phone.url()).searchParams.get('tag'), 'books-reading');
   assert.equal(await tagToggle.getAttribute('data-filter-active'), '');
 
@@ -215,7 +212,9 @@ try {
   await phone.keyboard.press('Escape');
   assert.equal(await augustDay.getAttribute('data-has-articles'), '');
   await augustDay.tap();
-  await body.getByText('Hello World from the smoke test!').waitFor();
+  assert.match(await phoneSummaries.textContent(), /Hello World from the smoke test!/);
+  await phonePanel.getByRole('link', { name: 'smoke-test', exact: true }).tap();
+  await phone.waitForURL('**/notes/smoke-test/');
   await phone.goto(base + '/en_US/calendar/?month=2026-09');
   await phone.setViewportSize({ width: 320, height: 740 });
   await phone.locator('[data-calendar-ready]').waitFor();

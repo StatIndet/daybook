@@ -594,14 +594,6 @@
   .calendar-panel-article + .calendar-panel-article {
     margin-block-start: 32px;
   }
-
-  .calendar-panel-article .post-content {
-    margin-block-start: 10px;
-  }
-
-  .calendar-panel-article:has(.post-content) > .calendar-article-summary {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
