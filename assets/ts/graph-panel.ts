@@ -1,5 +1,6 @@
 import type { GraphSettings } from "./graph-settings";
 import { createGraphTimeline, type TimelineSelection } from "./graph-timeline";
+import { closeSlidingDialog, showSlidingDialog } from "./sliding-dialog";
 
 const words = {
   settings: ["图谱设置", "Graph settings"],
@@ -74,7 +75,7 @@ export function createGraphPanel(
   };
   host.replaceChildren();
   const toolbar = el("div", "graph-toolbar");
-  const panel = el("dialog", "graph-panel");
+  const panel = el("dialog", "graph-panel mobile-page-drawer");
   panel.id = "graph-settings-panel";
   panel.inert = true;
   panel.setAttribute("aria-label", graphText("settings"));
@@ -144,6 +145,7 @@ export function createGraphPanel(
     control.querySelector(".graph-action-text")?.remove();
   }
   closeButton.classList.add("graph-close");
+  closeButton.autofocus = true;
   headerActions.append(reset, closeButton);
   header.append(el("strong", "", graphText("settings")), headerActions);
   panel.append(header);
@@ -275,23 +277,13 @@ export function createGraphPanel(
   toolbar.append(searchPanel);
   host.append(toolbar, panel, status, timeline.element);
   const narrow = window.matchMedia("(max-width: 960px)");
-  let exitAnimation: Animation | undefined;
-  function presentPanel() {
-    const focused = panel.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
-    panel.close();
-    if (narrow.matches) panel.showModal();
-    else panel.show();
-    document.body.classList.toggle("graph-modal-open", narrow.matches);
-    focused?.focus({ preventScroll: true });
-  }
-  function finishClosing() {
-    exitAnimation = undefined;
-    panel.close();
-    document.body.classList.remove("graph-modal-open");
-  }
+  const focusToggle = () => toggle.focus({ preventScroll: true });
   const resizedPanel = () => {
-    if (panel.inert) finishClosing();
-    else presentPanel();
+    if (!panel.inert) showSlidingDialog(panel, narrow.matches);
+    else if (panel.open) {
+      panel.close();
+      focusToggle();
+    }
   };
   narrow.addEventListener("change", resizedPanel);
   disposers.push(() => narrow.removeEventListener("change", resizedPanel));
@@ -302,27 +294,15 @@ export function createGraphPanel(
   function setOpen(open: boolean) {
     if (open === !panel.inert) return;
     toggle.setAttribute("aria-expanded", String(open));
-    panel.inert = !open;
     if (open) {
-      exitAnimation = undefined;
+      panel.inert = false;
       if (!searchPanel.inert) setSearchOpen(false);
-      if (!panel.open) presentPanel();
+      showSlidingDialog(panel, narrow.matches);
       closeButton.focus({ preventScroll: true });
       return;
     }
-
-    // Keep the dialog rendered while its exit transition is running.
-    const animation = narrow.matches ? undefined : panel.getAnimations().find(
-      (animation) => "transitionProperty" in animation && animation.transitionProperty === "transform",
-    );
-    if (animation) {
-      exitAnimation = animation;
-      const finish = () => {
-        if (exitAnimation === animation) finishClosing();
-      };
-      void animation.finished.then(finish, finish);
-    } else finishClosing();
-    toggle.focus({ preventScroll: true });
+    closeSlidingDialog(panel, narrow.matches ? focusToggle : undefined);
+    if (!narrow.matches) focusToggle();
   }
   function setSearchOpen(open: boolean) {
     searchPanel.inert = !open;
@@ -386,7 +366,7 @@ export function createGraphPanel(
       query.setAttribute("aria-invalid", String(!!message));
     },
     destroy() {
-      finishClosing();
+      panel.close();
       timeline.destroy();
       disposers.forEach((d) => d());
       host.replaceChildren();

@@ -25,7 +25,7 @@ declare global {
     daybookReplaceURL: (url: string) => void;
     daybookSyncPageKey: (url: string) => void;
     daybookNavigate: (url: string) => void;
-    daybookCloseMobileOverlays: () => void;
+    daybookCloseMobileOverlays: (immediate?: boolean) => void;
     mermaid: any;
     twttr: any;
   }

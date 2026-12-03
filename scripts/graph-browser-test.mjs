@@ -55,6 +55,7 @@ async function openGraph(data, { reducedMotion = 'no-preference', viewport = { w
   });
   await page.goto('https://daybook.test/graph/');
   await page.addStyleTag({ path: path.join(root, 'internal/embedded/static/css/components/elastic-slider.css') });
+  await page.addStyleTag({ path: path.join(root, 'internal/embedded/static/css/components/mobile-page-drawer.css') });
   await page.addStyleTag({ path: path.join(root, 'internal/embedded/static/css/pages/graph.css') });
   await page.addScriptTag({ path: path.join(root, 'internal/embedded/static/js/vendor/d3.min.js') });
   await page.evaluate(() => {
@@ -756,11 +757,12 @@ try {
   assert.equal(await timelineDate(mobile), '2026-01-01', 'Dragging the ticks right scrolls to earlier dates');
   await mobile.locator('#graph-timeline-btn').tap();
   await mobile.locator('#graph-timeline').waitFor({ state: 'hidden' });
+  await mobile.emulateMedia({ reducedMotion: 'reduce' });
   await mobile.locator('#graph-settings-btn').click();
   const panelBox = await mobile.locator('#graph-settings-panel').boundingBox();
   assert.deepEqual(panelBox, { x: 0, y: 0, width: 390, height: 844 }, 'Mobile settings cover the viewport');
   assert.equal(await mobile.locator('#graph-settings-panel').evaluate(panel => panel.matches(':modal')), true, 'Mobile settings use a modal layer');
-  assert.equal(await mobile.locator('#graph-settings-panel').evaluate(panel => panel.getAnimations().length), 0, 'Mobile settings open without a slide');
+  assert.equal(await mobile.locator('#graph-settings-panel').evaluate(panel => panel.getAnimations().length), 0, 'Reduced motion skips the mobile slide');
   await mobile.locator('#graph-arrows').focus();
   await mobile.keyboard.press('Space');
   assert.equal((await mobile.locator('#graph-arrows').getAttribute('aria-checked')) === 'true', true, 'Switch supports keyboard interaction without localStorage');
@@ -774,7 +776,7 @@ try {
   await mobile.locator('#graph-settings-btn').click();
   await mobile.evaluate(() => window.DaybookGraph.destroy());
   assert.equal(await mobile.locator(':modal').count(), 0, 'Leaving closes the fullscreen layer');
-  assert.equal(await mobile.evaluate(() => document.body.classList.contains('graph-modal-open')), false, 'Leaving releases the page scroll lock');
+  assert.notEqual(await mobile.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'Leaving releases the page scroll lock');
   await mobile.close();
 
   const timings = [];

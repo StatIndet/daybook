@@ -1,8 +1,12 @@
+import { closeSlidingDialog, showSlidingDialog } from "./sliding-dialog";
+
 (function () {
   const overlayTargets = ["tags", "memo-filters", "calendar-tags", "search"];
   const overlayClass = (target: string) => `is-${target}-overlay-open`;
   const overlayClasses = overlayTargets.map(overlayClass);
   const activeOverlay = () => overlayTargets.find(target => document.body.classList.contains(overlayClass(target)));
+  const getOpenOverlayDialog = () => document.querySelector<HTMLDialogElement>("#mobile-overlay-container dialog[open]");
+  const mobileViewport = window.matchMedia("(max-width: 960px)");
   let overlayOpener: HTMLElement | null = null;
   function getDrawerToggle() {
     return document.getElementById("mobile-menu-toggle");
@@ -63,9 +67,21 @@
   function openOverlay(overlayTarget: string) {
     const panel = document.getElementById(`mobile-${overlayTarget}-overlay`);
     if (!panel) return;
+    const previous = getOpenOverlayDialog();
+    if (previous && previous !== panel) previous.close();
     document.body.classList.remove(...overlayClasses);
     document.body.classList.add(overlayClass(overlayTarget));
     updateScrollLock();
+
+    if (panel instanceof HTMLDialogElement) {
+      panel.oncancel = event => {
+        event.preventDefault();
+        closeOverlays();
+      };
+      showSlidingDialog(panel, mobileViewport.matches);
+      panel.querySelector<HTMLElement>("[data-overlay-close]")?.focus({ preventScroll: true });
+      return;
+    }
 
     if (overlayTarget !== "search") {
       // Reduced-motion CSS gives even visibility a 1ms transition. The first
@@ -92,14 +108,23 @@
     }
   }
 
-  function closeOverlays() {
+  function closeOverlays(immediate = false) {
+    if (!immediate && !activeOverlay()) return;
+    const panel = getOpenOverlayDialog();
+    const opener = overlayOpener;
+    overlayOpener = null;
     document.body.classList.remove(...overlayClasses);
     updateScrollLock();
-    if (overlayOpener?.isConnected) {
-      const returnTarget = document.body.dataset.pageKind === "memos" && overlayOpener.closest("#mobile-drawer") && !document.body.classList.contains("is-mobile-drawer-open") ? getDrawerToggle() : overlayOpener;
+    const restoreFocus = () => {
+      if (!opener?.isConnected || activeOverlay()) return;
+      const returnTarget = document.body.dataset.pageKind === "memos" && opener.closest("#mobile-drawer") && !document.body.classList.contains("is-mobile-drawer-open") ? getDrawerToggle() : opener;
       returnTarget?.focus({ preventScroll: true });
+    };
+    if (panel && !immediate) closeSlidingDialog(panel, restoreFocus);
+    else {
+      panel?.close();
+      restoreFocus();
     }
-    overlayOpener = null;
   }
 
   document.addEventListener("keydown", function (event: KeyboardEvent) {
@@ -119,6 +144,7 @@
     if (event.key !== "Escape") return;
     
     if (target) {
+      if (getOpenOverlayDialog()) event.preventDefault();
       closeOverlays();
       return;
     }
@@ -153,12 +179,12 @@
       return;
     }
 
-    var overlayBtn = evTarget.closest("[data-mobile-overlay-target]") as HTMLElement | null;
+    const overlayBtn = evTarget.closest<HTMLElement>("[data-mobile-overlay-target]");
     if (overlayBtn) {
       if (overlayBtn.tagName === "A") {
         event.preventDefault();
       }
-      var target = overlayBtn.dataset.mobileOverlayTarget;
+      const target = overlayBtn.dataset.mobileOverlayTarget;
       if (!target) return;
       if (activeOverlay() === target) {
         closeOverlays();
@@ -180,7 +206,7 @@
              if (drawer) drawer.removeEventListener("transitionend", onTransitionEnd);
              if (!opened) {
                opened = true;
-               openOverlay(target || "");
+               if (overlayOpener === overlayBtn && overlayBtn.isConnected) openOverlay(target);
              }
            };
            if (drawer) drawer.addEventListener("transitionend", onTransitionEnd);
@@ -188,7 +214,7 @@
              if (!opened) {
                if (drawer) drawer.removeEventListener("transitionend", onTransitionEnd);
                opened = true;
-               openOverlay(target || "");
+               if (overlayOpener === overlayBtn && overlayBtn.isConnected) openOverlay(target);
              }
            }, 450);
         }
@@ -213,6 +239,12 @@
     if (activeOverlay()) {
       updateScrollLock();
     }
+  });
+  mobileViewport.addEventListener("change", () => {
+    const panel = getOpenOverlayDialog();
+    if (!panel || panel.inert) return;
+    if (!mobileViewport.matches && panel.dataset.overlayPanel === "memo-filters") closeOverlays(true);
+    else showSlidingDialog(panel, mobileViewport.matches);
   });
   document.addEventListener("daybook:page-load", updateScrollLock);
   window.daybookCloseMobileOverlays = closeOverlays;

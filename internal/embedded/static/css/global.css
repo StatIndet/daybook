@@ -3,6 +3,7 @@
 @import url("base.css");
 @import url("layout.css");
 @import url("components.css");
+@import url("components/mobile-page-drawer.css");
 @import url("components/elastic-slider.css");
 @import url("components/paper-overlay.css");
 @import url("components/share-overlay.css");

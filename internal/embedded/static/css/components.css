@@ -1237,8 +1237,6 @@ body.is-search-overlay-open .mobile-overlay-container {
 }
 
 body.is-tags-overlay-open .mobile-overlay-mask,
-body.is-memo-filters-overlay-open .mobile-overlay-mask,
-body.is-calendar-tags-overlay-open .mobile-overlay-mask,
 body.is-search-overlay-open .mobile-overlay-mask {
   opacity: 1;
   transition: opacity 300ms cubic-bezier(0.2, 0.78, 0.24, 1) 0ms;
@@ -1260,6 +1258,19 @@ body.is-search-overlay-open .mobile-overlay-mask {
   transform: translateY(10px);
   transition: opacity 300ms cubic-bezier(0.2, 0.78, 0.24, 1), transform 300ms cubic-bezier(0.2, 0.78, 0.24, 1), visibility 0s linear 300ms;
   visibility: hidden;
+}
+
+dialog.mobile-overlay {
+  border: 0;
+  color: inherit;
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  width: auto;
+}
+
+dialog.mobile-overlay:not([open]) {
+  display: none;
 }
 
 body.is-tags-overlay-open .mobile-tags-overlay,
@@ -1399,6 +1410,14 @@ body.is-search-overlay-open .mobile-search-overlay {
   body.is-calendar-tags-overlay-open .page-frame main,
   body.is-calendar-tags-overlay-open .home-footer {
     visibility: hidden;
+  }
+
+  @starting-style {
+    body.is-calendar-tags-overlay-open .mobile-calendar-tags-overlay,
+    body.is-memo-filters-overlay-open .mobile-memo-filters-overlay {
+      opacity: 0;
+      transform: translateY(10px);
+    }
   }
 }
 

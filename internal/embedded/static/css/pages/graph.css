@@ -634,9 +634,6 @@ html[data-theme="dark"] .graph-timeline {
 .graph-label.is-highlight {
   fill: var(--color-text);
 }
-body.graph-modal-open {
-  overflow: hidden;
-}
 @media (max-width: 960px) {
   .graph-body .page-shell {
     flex: 0 0 auto;
@@ -661,19 +658,6 @@ body.graph-modal-open {
   #graph-container {
     height: auto;
     min-height: 0;
-  }
-  .graph-panel {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .graph-panel::backdrop {
-    background: var(--color-paper);
   }
   .graph-panel-header {
     padding-top: max(12px, env(safe-area-inset-top));

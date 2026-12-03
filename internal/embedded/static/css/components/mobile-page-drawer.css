@@ -1,0 +1,83 @@
+@media (max-width: 960px) {
+  body,
+  .mobile-page-drawer::backdrop {
+    --mobile-page-drawer-motion: 320ms cubic-bezier(0.76, 0, 0.78, 0.22);
+  }
+
+  body:has(.mobile-page-drawer:modal:not([inert])),
+  .mobile-page-drawer:modal:not([inert])::backdrop {
+    --mobile-page-drawer-motion: 320ms cubic-bezier(0.22, 0.78, 0.24, 1);
+  }
+
+  /* Keep the header and content scaling around the same point in the viewport. */
+  body:is(.calendar-body, .memos-body, .graph-body) > .page-frame {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    transform-origin: center calc(50dvh + var(--mobile-page-drawer-scroll, 0px) - var(--mobile-topbar-height, 0px));
+  }
+
+  #mobile-top-bar {
+    transform-origin: center 50dvh;
+  }
+
+  body:has(.mobile-page-drawer:modal) {
+    overflow: hidden;
+  }
+
+  body:has(.mobile-page-drawer:modal) > :is(.page-frame, #mobile-top-bar) {
+    transition: transform var(--mobile-page-drawer-motion);
+  }
+
+  body:has(.mobile-page-drawer:modal:not([inert])) > :is(.page-frame, #mobile-top-bar) {
+    transform: scale(0.96);
+  }
+
+  dialog.mobile-page-drawer:modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(100%);
+    transition: transform var(--mobile-page-drawer-motion);
+  }
+
+  dialog.mobile-page-drawer:modal:not([inert]) {
+    transform: none;
+  }
+
+  .mobile-page-drawer::backdrop {
+    background: rgb(0 0 0 / 0.26);
+    opacity: 0;
+    transition: opacity var(--mobile-page-drawer-motion);
+  }
+
+  .mobile-page-drawer:modal:not([inert])::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog.mobile-page-drawer:modal:not([inert]) {
+      transform: translateX(100%);
+    }
+
+    .mobile-page-drawer:modal:not([inert])::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  body:has(.mobile-page-drawer:modal) > :is(.page-frame, #mobile-top-bar),
+  dialog.mobile-page-drawer:modal,
+  .mobile-page-drawer::backdrop {
+    transition: none;
+  }
+}

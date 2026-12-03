@@ -282,6 +282,7 @@ node scripts/navigation-loading-browser-test.mjs
 node scripts/memos-browser-test.mjs
 node scripts/article-actions-browser-test.mjs
 node scripts/graph-static-test.mjs
+node scripts/mobile-page-drawer-browser-test.mjs
 
 echo "==> Calendar Browser Regression Test"
 cat << 'MD' > "$VAULT_DIR/vault/notes/calendar-reading.md"

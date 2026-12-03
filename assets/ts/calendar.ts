@@ -376,7 +376,7 @@
 
     function updateLayout() {
       if (!compact.matches && document.body.classList.contains('is-calendar-tags-overlay-open')) {
-        window.daybookCloseMobileOverlays?.();
+        window.daybookCloseMobileOverlays?.(true);
       }
       renderSelection();
     }
