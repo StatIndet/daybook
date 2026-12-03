@@ -9,7 +9,6 @@ import (
 
 	"github.com/StatIndet/daybook/internal/config"
 	"github.com/StatIndet/daybook/internal/content"
-	"github.com/StatIndet/daybook/internal/i18n"
 )
 
 type standalonePages struct {
@@ -58,8 +57,5 @@ func pageLastModified(page content.Page) string {
 }
 
 func pageDescription(cfg config.SEOConfig, lang, page string) string {
-	if description := strings.TrimSpace(cfg.Pages[page].Description[lang]); description != "" {
-		return description
-	}
-	return i18n.T(lang, "seo."+page+".description")
+	return strings.TrimSpace(cfg.Pages[page].Description[lang])
 }

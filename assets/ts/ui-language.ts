@@ -40,7 +40,12 @@
     };
     document.querySelectorAll<HTMLElement>("[data-ui-text]").forEach(element => {
       const text = dictionary[element.dataset.uiText || ""];
-      if (text) element.textContent = text;
+      if (element.hasAttribute("data-ui-optional")) {
+        element.textContent = text ?? "";
+        element.hidden = !text;
+      } else if (text) {
+        element.textContent = text;
+      }
     });
     for (const [marker, attribute] of Object.entries(attributes)) {
       document.querySelectorAll<HTMLElement>(`[${marker}]`).forEach(element => {

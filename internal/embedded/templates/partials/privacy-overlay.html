@@ -1,3 +1,8 @@
+{{define "privacy_notice"}}
+{{$text := T .Lang .Key}}
+<span data-ui-text="{{.Key}}" data-ui-optional{{if not $text}} hidden{{end}}>{{$text}}</span>
+{{end}}
+
 {{define "privacy_overlay"}}
 <dialog id="privacy-overlay" class="paper-overlay privacy-overlay" aria-labelledby="privacy-title">
   <div class="paper-backdrop" data-privacy-close></div>
@@ -7,18 +12,18 @@
       <span class="material-symbol" aria-hidden="true">close</span>
     </button>
     <div class="privacy-content" tabindex="0">
-      <p data-ui-text="privacy.preferences">{{T .Lang "privacy.preferences"}}</p>
+      <p>{{template "privacy_notice" dict "Lang" .Lang "Key" "privacy.preferences"}}</p>
       {{if .Config.Stats.Enabled}}
-      <p data-ui-text="privacy.stats">{{T .Lang "privacy.stats"}}</p>
+      <p>{{template "privacy_notice" dict "Lang" .Lang "Key" "privacy.stats"}}</p>
       {{end}}
       {{if or .Config.Stats.Enabled .Config.Comment.Available}}
       <p>
-        <span data-ui-text="privacy.account">{{T .Lang "privacy.account"}}</span>
-        {{if .Config.Stats.Enabled}}<span data-ui-text="privacy.likes">{{T .Lang "privacy.likes"}}</span>{{end}}
-        {{if .Config.Comment.Available}}<span data-ui-text="privacy.comments">{{T .Lang "privacy.comments"}}</span>{{end}}
+        {{template "privacy_notice" dict "Lang" .Lang "Key" "privacy.account"}}
+        {{if .Config.Stats.Enabled}}{{template "privacy_notice" dict "Lang" .Lang "Key" "privacy.likes"}}{{end}}
+        {{if .Config.Comment.Available}}{{template "privacy_notice" dict "Lang" .Lang "Key" "privacy.comments"}}{{end}}
       </p>
       {{end}}
-      <p data-ui-text="privacy.hosting">{{T .Lang "privacy.hosting"}}</p>
+      <p>{{template "privacy_notice" dict "Lang" .Lang "Key" "privacy.hosting"}}</p>
     </div>
   </div>
 </dialog>

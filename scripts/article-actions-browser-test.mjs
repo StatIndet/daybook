@@ -104,8 +104,12 @@ privacy:
       en_US: "Hosted by <Example Hosting>."
     preferences:
       zh_CN: "本站在浏览器中保存外观偏好。"
+    stats:
+      zh_CN: "本站记录页面浏览量和在线人数。"
     likes:
       zh_CN: "本站将喜欢与 GitHub 账号关联。"
+    comments:
+      en_US: "Comments are public on GitHub Discussions."
 `);
   await write('vault/pages/about.md', '---\ntitle: About\ndate: 2026-10-01\nupdated: 2026-10-03\n---\nAbout.');
   await write('vault/pages/about-en.md', '---\ntitle: About\n---\nAbout in English.');
@@ -202,7 +206,7 @@ privacy:
   assert.equal(await privacy.locator('[data-ui-text="privacy.hosting"]').innerText(), '本站由 <Example Hosting> 托管。');
   assert.equal(await privacy.locator('[data-ui-text="privacy.preferences"]').innerText(), '本站在浏览器中保存外观偏好。');
   assert.equal(await privacy.locator('[data-ui-text="privacy.likes"]').innerText(), '本站将喜欢与 GitHub 账号关联。');
-  assert.equal(await privacy.locator('[data-ui-text="privacy.comments"]').innerText(), '评论公开发布在 GitHub Discussions。');
+  assert(await privacy.locator('[data-ui-text="privacy.comments"]').isHidden());
   assert.equal(await privacy.locator('input').count(), 0);
   assert.equal(await privacy.locator('.paper-panel').evaluate(el => getComputedStyle(el).width), '860px');
   assert(await privacy.getByRole('heading').evaluate(el => document.activeElement === el));
@@ -314,7 +318,10 @@ privacy:
   await page.locator('footer').getByRole('link', { name: 'Privacy', exact: true }).click();
   assert.equal(await privacy.getByRole('heading').innerText(), 'Privacy policy');
   assert.equal(await privacy.locator('[data-ui-text="privacy.hosting"]').innerText(), 'Hosted by <Example Hosting>.');
-  assert.equal(await privacy.locator('[data-ui-text="privacy.preferences"]').innerText(), 'Your browser stores your theme, language, and reading preferences.');
+  const preferences = privacy.locator('[data-ui-text="privacy.preferences"]');
+  assert.equal(await preferences.textContent(), '');
+  assert(await preferences.locator('..').isHidden(), 'The missing English notice leaves no paragraph');
+  assert.equal(await privacy.locator('[data-ui-text="privacy.comments"]').innerText(), 'Comments are public on GitHub Discussions.');
   await privacy.getByRole('button', { name: 'Close' }).click();
   const feed = await (await context.request.get(base + '/rss.xml')).text();
   assert.match(feed, /\/notes\/example\//);

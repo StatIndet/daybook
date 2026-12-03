@@ -368,24 +368,32 @@ For local review, build the updated CLI, run it in your vault, and start `dayboo
 seo:
   pages:
     notes:
-      description:
-        zh_CN: "关于软件、写作和日常研究的笔记。"
-        en_US: "Notes on software, writing, and everyday research."
+      description: {zh_CN: "", en_US: ""}
+    archive:
+      description: {zh_CN: "", en_US: ""}
+    graph:
+      description: {zh_CN: "", en_US: ""}
+    memos:
+      description: {zh_CN: "", en_US: ""}
+    calendar:
+      description: {zh_CN: "", en_US: ""}
     tag:
-      description:
-        zh_CN: '浏览 {SiteName} 中与「{Tag}」相关的内容。'
+      description: {zh_CN: "", en_US: ""}
 privacy:
   sections:
-    hosting:
-      zh_CN: "本站由 Example Hosting 托管。"
-      en_US: "This site is hosted by Example Hosting."
+    preferences: {zh_CN: "", en_US: ""}
+    stats: {zh_CN: "", en_US: ""}
+    account: {zh_CN: "", en_US: ""}
+    likes: {zh_CN: "", en_US: ""}
+    comments: {zh_CN: "", en_US: ""}
+    hosting: {zh_CN: "", en_US: ""}
 ```
 
 `seo.pages` 支持 `notes`、`archive`、`graph`、`memos`、`calendar` 和 `tag`。同一条描述用于网页摘要、社交分享预览和结构化数据。`tag` 描述可用 `{Tag}` 和 `{SiteName}` 插入标签名与站点名。
 
 `privacy.sections` 支持 `preferences`（浏览器偏好）、`stats`（统计）、`account`（登录）、`likes`（喜欢）、`comments`（评论）和 `hosting`（托管）。统计和喜欢段落随 `stats.enabled` 显示，评论段落随 Giscus 配置显示。启用统计或 Giscus 时会显示登录段落。
 
-各项均为纯文本。省略某种语言或留空时，使用该语言的内置文案。修改后在 vault 中运行 `daybook build`，即可在生成的页面中看到新文案。
+各项均为纯文本。省略某种语言或留空时，该语言的页面省略相应描述或隐私段落。修改后在 vault 中运行 `daybook build`，即可在生成的页面中看到新文案。
 
 ### 隐私与统计
 

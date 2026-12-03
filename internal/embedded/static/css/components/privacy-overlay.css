@@ -63,6 +63,10 @@ body:has(.privacy-overlay[open]) {
   margin: 0 0 1em;
 }
 
+.privacy-content p:not(:has(> span:not([hidden]))) {
+  display: none;
+}
+
 .privacy-content p:last-child {
   margin-bottom: 0;
 }

@@ -207,25 +207,29 @@ for (const [route, description] of [
   ['notes', '测试笔记栏目。'],
   ['en_US/notes', 'Notes from the smoke test.'],
   ['archive', '测试文章归档。'],
-  ['en_US/archive', 'Browse all articles, notes, and technical records in Daybook by timeline.'],
+  ['en_US/archive', ''],
   ['graph', '测试知识图谱。'],
   ['memos', '测试随记栏目。'],
   ['calendar', '测试发布日期。'],
-  ['en_US/calendar', 'Browse Daybook articles by publication date and tag.'],
-  ['tags/smoke', '浏览 Daybook 中与「smoke」相关的文章、笔记与技术记录。'],
+  ['en_US/calendar', ''],
+  ['tags/smoke', ''],
   ['en_US/tags/smoke', 'Related to smoke on Smoke Test Vault.'],
 ]) {
   const html = readFileSync(`public/${route}/index.html`, 'utf8');
   const structuredData = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  if (!html.includes(`name="description" content="${description}"`) ||
-      !html.includes(`property="og:description" content="${description}"`) ||
-      !html.includes(`name="twitter:description" content="${description}"`) ||
+  const descriptionFields = ['name="description"', 'property="og:description"', 'name="twitter:description"'];
+  if (!description) {
+    if (descriptionFields.some(field => html.includes(field + ' content=')) ||
+        structuredData['@graph'].some(node => Object.hasOwn(node, 'description'))) {
+      throw new Error('Unconfigured collection description was emitted: ' + route);
+    }
+  } else if (descriptionFields.some(field => !html.includes(field + ' content="' + description + '"')) ||
       !structuredData['@graph'].some(node => node.description === description)) {
-    throw new Error(`Collection metadata does not match its configured description or language default: ${route}`);
+    throw new Error('Collection metadata does not match its configured description: ' + route);
   }
 }
-if (!home.includes('data-ui-text="privacy.hosting">托管文案测试。') ||
-    !homeEnglish.includes('data-ui-text="privacy.hosting">The hosting provider may log') ||
+if (!home.includes('data-ui-text="privacy.hosting" data-ui-optional>托管文案测试。') ||
+    !homeEnglish.includes('data-ui-text="privacy.hosting" data-ui-optional hidden></span>') ||
     /data-ui-text="privacy\.(stats|account|likes|comments)"/.test(home)) {
   throw new Error('Privacy notices must use the configured locale and follow the enabled features');
 }

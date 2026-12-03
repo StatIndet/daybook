@@ -15,17 +15,11 @@ var defaults = Catalog{entries: dictionary}
 // WithPrivacySections applies public, language-specific overrides to the
 // privacy notices. The same catalog renders the page and updates its UI.
 func WithPrivacySections(sections map[string]map[string]string) Catalog {
-	if len(sections) == 0 {
-		return defaults
-	}
-
 	merged := make(map[string]map[string]string, len(dictionary))
 	for lang, entries := range dictionary {
 		localized := maps.Clone(entries)
 		for _, section := range [...]string{"preferences", "stats", "account", "likes", "comments", "hosting"} {
-			if text := strings.TrimSpace(sections[section][lang]); text != "" {
-				localized["privacy."+section] = text
-			}
+			localized["privacy."+section] = strings.TrimSpace(sections[section][lang])
 		}
 		merged[lang] = localized
 	}
@@ -56,14 +50,8 @@ var dictionary = map[string]map[string]string{
 		"rss.copy":          "复制地址",
 		"rss.copy_fallback": "复制失败，地址已选中，请手动复制。",
 
-		"privacy.link":        "隐私",
-		"privacy.title":       "隐私政策",
-		"privacy.preferences": "主题、界面语言和阅读偏好保存在当前浏览器。",
-		"privacy.stats":       "本站累计页面浏览量，并按当前连接数显示在线人数。这两项统计均无需 Cookie。",
-		"privacy.account":     "使用 GitHub 登录时，当前浏览器会保存 giscus 登录会话。",
-		"privacy.likes":       "本站按 GitHub 账号记录点赞。",
-		"privacy.comments":    "评论公开发布在 GitHub Discussions。",
-		"privacy.hosting":     "托管服务处理访问请求时可能记录 IP 地址等连接信息。",
+		"privacy.link":  "隐私",
+		"privacy.title": "隐私政策",
 
 		"nav.memos":                "随记",
 		"memos.filters":            "日历与标签",
@@ -77,7 +65,6 @@ var dictionary = map[string]map[string]string{
 		"memos.pinned":             "已置顶",
 		"memos.updated":            "更新于",
 		"memos.detail":             "随记",
-		"seo.memos.description":    "记录当下的想法、见闻与生活片段。",
 		"nav.primary":              "主导航",
 		"nav.home":                 "首页",
 		"nav.notes":                "笔记",
@@ -91,7 +78,6 @@ var dictionary = map[string]map[string]string{
 		"calendar.filters":         "筛选日历标签",
 		"calendar.empty_day":       "当天没有符合筛选条件的文章。",
 		"calendar.javascript":      "启用 JavaScript 后即可浏览日历。",
-		"seo.calendar.description": "按发布日期和标签浏览 Daybook 的文章。",
 		"nav.graph":                "图谱",
 		"nav.about":                "关于",
 		"action.search":            "搜索",
@@ -137,10 +123,6 @@ var dictionary = map[string]map[string]string{
 		"footer.views":             "访问",
 		"footer.words":             "字数",
 		"footer.uptime":            "历时",
-		"seo.tag.description":      "浏览 Daybook 中与「{Tag}」相关的文章、笔记与技术记录。",
-		"seo.notes.description":    "按时间线浏览 Daybook 的全部文章、笔记与技术记录。",
-		"seo.archive.description":  "按时间线浏览 Daybook 的全部文章、笔记与技术记录。",
-		"seo.graph.description":    "探索 Daybook 中的知识关联网络。",
 		"theme.light":              "浅色",
 		"theme.dark":               "深色",
 		"theme.system":             "跟随系统",
@@ -172,14 +154,8 @@ var dictionary = map[string]map[string]string{
 		"rss.copy":          "Copy address",
 		"rss.copy_fallback": "Copy failed. The address is selected; please copy it manually.",
 
-		"privacy.link":        "Privacy",
-		"privacy.title":       "Privacy policy",
-		"privacy.preferences": "Your browser stores your theme, language, and reading preferences.",
-		"privacy.stats":       "Views are counted per page. Online counts reflect open connections. Both work without cookies.",
-		"privacy.account":     "After GitHub sign-in, your browser stores your giscus session.",
-		"privacy.likes":       "The site links likes to your GitHub account.",
-		"privacy.comments":    "Comments are public on GitHub Discussions.",
-		"privacy.hosting":     "The hosting provider may log connection details such as IP addresses.",
+		"privacy.link":  "Privacy",
+		"privacy.title": "Privacy policy",
 
 		"nav.memos":                "Memos",
 		"memos.filters":            "Calendar and tags",
@@ -193,7 +169,6 @@ var dictionary = map[string]map[string]string{
 		"memos.pinned":             "Pinned",
 		"memos.updated":            "Updated",
 		"memos.detail":             "Memo",
-		"seo.memos.description":    "Thoughts, observations, and everyday moments.",
 		"nav.primary":              "Main navigation",
 		"nav.home":                 "Home",
 		"nav.notes":                "Notes",
@@ -207,7 +182,6 @@ var dictionary = map[string]map[string]string{
 		"calendar.filters":         "Filter calendar by tag",
 		"calendar.empty_day":       "No matching articles on this day.",
 		"calendar.javascript":      "Enable JavaScript to browse the calendar.",
-		"seo.calendar.description": "Browse Daybook articles by publication date and tag.",
 		"nav.graph":                "Graph",
 		"nav.about":                "About",
 		"action.search":            "Search",
@@ -253,10 +227,6 @@ var dictionary = map[string]map[string]string{
 		"footer.views":             "Views",
 		"footer.words":             "Words",
 		"footer.uptime":            "Uptime",
-		"seo.tag.description":      "Browse articles, notes, and technical records related to '{Tag}' in Daybook.",
-		"seo.notes.description":    "Browse all articles, notes, and technical records in Daybook by timeline.",
-		"seo.archive.description":  "Browse all articles, notes, and technical records in Daybook by timeline.",
-		"seo.graph.description":    "Explore the knowledge association network in Daybook.",
 		"theme.light":              "Light",
 		"theme.dark":               "Dark",
 		"theme.system":             "System",
