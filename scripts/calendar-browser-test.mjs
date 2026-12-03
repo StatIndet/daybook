@@ -14,6 +14,9 @@ page.on('pageerror', error => errors.push(error.message));
 const calendar = page.locator('[data-calendar-ready]');
 const nav = page.locator('.calendar-nav-link');
 const picker = calendar.locator('[data-calendar-month]');
+const pickerLabel = picker.locator('[data-calendar-month-label]');
+const pickerPopover = calendar.locator('[data-calendar-picker-popover]');
+const pickerYear = pickerPopover.locator('[data-calendar-picker-year]');
 const panel = calendar.locator('#calendar-day-panel');
 const publishedDay = calendar.locator('[data-calendar-day="2026-12-02"]');
 const updatedDay = calendar.locator('[data-calendar-day="2026-12-03"]');
@@ -30,7 +33,7 @@ try {
   await nav.click();
   await calendar.waitFor({ state: 'visible' });
   assert.equal(await nav.getAttribute('aria-current'), 'page');
-  assert.equal(await picker.inputValue(), '2026-12');
+  assert.equal(await pickerLabel.textContent(), '2026年12月');
   assert.equal(await publishedDay.getAttribute('aria-current'), 'date');
   assert.deepEqual((await titles()).sort(), expected, 'Publication day contains both language versions of the collection');
   assert.equal(await updatedDay.locator('.calendar-day-article').count(), 0, 'Update date does not move the article');
@@ -38,6 +41,18 @@ try {
     'The calendar lists articles from notes, with memos excluded');
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const pickerMotion = await picker.evaluate(async trigger => {
+    const popover = document.getElementById(trigger.getAttribute('aria-controls'));
+    async function toggle() {
+      trigger.click();
+      const animations = popover.getAnimations();
+      const sliding = animations.some(animation => animation.transitionProperty === 'transform');
+      await Promise.all(animations.map(animation => animation.finished));
+      return { sliding, opacity: getComputedStyle(popover).opacity };
+    }
+    return [await toggle(), await toggle()];
+  });
+  assert.deepEqual(pickerMotion, [{ sliding: true, opacity: '1' }, { sliding: true, opacity: '0' }]);
   const lift = await publishedDay.evaluate(async day => {
     const rise = () => day.parentElement.getBoundingClientRect().top - day.getBoundingClientRect().top;
     const restingRise = rise();
@@ -96,18 +111,44 @@ try {
   await panel.waitFor({ state: 'hidden' });
   await allArticles.click();
   await calendar.getByRole('button', { name: '上个月' }).click();
-  assert.equal(await picker.inputValue(), '2026-11');
+  assert.equal(await pickerLabel.textContent(), '2026年11月');
   assert.equal(await calendar.getByText('本月没有符合筛选条件的文章。', { exact: true }).count(), 0);
-  await picker.selectOption('2026-08');
+  await picker.press('Enter');
+  await pickerPopover.waitFor({ state: 'visible' });
+  assert.equal(await pickerPopover.locator('[data-calendar-pick-month]').count(), 12);
+  assert.equal(await pickerPopover.getByRole('button', { name: '2026年11月', pressed: true }).evaluate(button => document.activeElement === button), true);
+  assert.equal(await pickerPopover.getByRole('button', { name: '2026年12月' }).getAttribute('aria-current'), 'date');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await pickerPopover.getByRole('button', { name: '2026年8月' }).evaluate(button => document.activeElement === button), true);
+  await page.keyboard.press('Escape');
+  await pickerPopover.waitFor({ state: 'hidden' });
+  assert.equal(await picker.evaluate(button => document.activeElement === button), true);
+  await picker.click();
+  await pickerPopover.getByRole('button', { name: '上一年' }).click();
+  assert.equal(await pickerYear.textContent(), '2025');
+  assert.equal(await pickerLabel.textContent(), '2026年11月', 'Browsing years does not change the calendar');
+  await pickerPopover.getByRole('button', { name: '下一年' }).click();
+  assert.equal(await pickerYear.textContent(), '2026');
+  await pickerPopover.getByRole('button', { name: '2026年8月' }).click();
+  await pickerPopover.waitFor({ state: 'hidden' });
+  assert.equal(await pickerLabel.textContent(), '2026年8月');
   assert.equal(await calendar.locator('[data-calendar-day="2026-08-24"] .calendar-day-article').textContent(), 'smoke-test');
   await calendar.getByRole('button', { name: '今天' }).click();
-  assert.equal(await picker.inputValue(), '2026-12');
+  assert.equal(await pickerLabel.textContent(), '2026年12月');
 
   await page.locator('.site-tools .lang-toggle').click();
   await page.waitForURL('**/en_US/calendar/');
   await calendar.waitFor({ state: 'visible' });
   assert.equal(await nav.getAttribute('aria-label'), 'Calendar');
   assert.deepEqual((await titles()).sort(), expected);
+  await picker.click();
+  await pickerPopover.getByRole('button', { name: 'Next year' }).click();
+  await pickerPopover.getByRole('button', { name: 'February 2027' }).click();
+  assert.equal(await pickerLabel.textContent(), 'February 2027');
+  await pickerPopover.waitFor({ state: 'hidden' });
+  await picker.click();
+  await calendar.locator('.calendar-weekdays span').last().click();
+  await pickerPopover.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 1100, height: 960 });
   assert.equal(await nav.isHidden(), true);
   assert.equal(await calendar.isHidden(), true);

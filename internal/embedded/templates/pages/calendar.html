@@ -20,9 +20,23 @@
   <div class="calendar-workspace" data-calendar-workspace>
     <section class="calendar-month" aria-label="{{T .Lang "nav.calendar"}}" data-ui-aria="nav.calendar">
       <div class="calendar-toolbar">
-        <div class="calendar-month-picker">
-          <select data-calendar-month aria-label="{{T .Lang "calendar.choose_month"}}" data-ui-aria="calendar.choose_month"></select>
-          <span class="material-symbol" aria-hidden="true">keyboard_arrow_down</span>
+        <div class="calendar-month-picker" data-calendar-picker>
+          <button class="calendar-month-trigger" type="button" data-calendar-month aria-expanded="false" aria-controls="calendar-month-options">
+            <span data-calendar-month-label></span>
+            <span class="material-symbol" aria-hidden="true">keyboard_arrow_down</span>
+          </button>
+          <div class="calendar-picker-popover" id="calendar-month-options" data-calendar-picker-popover role="group" aria-label="{{T .Lang "calendar.choose_month"}}" data-ui-aria="calendar.choose_month" inert>
+            <div class="calendar-picker-header">
+              <button class="calendar-control" type="button" data-calendar-year-shift="-1" aria-label="{{T .Lang "calendar.previous_year"}}" data-ui-aria="calendar.previous_year">
+                <span class="material-symbol" aria-hidden="true">chevron_left</span>
+              </button>
+              <span class="calendar-picker-year" data-calendar-picker-year aria-live="polite"></span>
+              <button class="calendar-control" type="button" data-calendar-year-shift="1" aria-label="{{T .Lang "calendar.next_year"}}" data-ui-aria="calendar.next_year">
+                <span class="material-symbol" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+            <div class="calendar-picker-months" data-calendar-picker-months></div>
+          </div>
         </div>
         <div class="calendar-controls">
           <button class="calendar-control" type="button" data-calendar-shift="-1" aria-label="{{T .Lang "memos.previous_month"}}" data-ui-aria="memos.previous_month">

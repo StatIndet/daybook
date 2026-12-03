@@ -13,6 +13,9 @@
   const arrowOffsets: Readonly<Record<string, number>> = {
     ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
   };
+  const pickerOffsets: Readonly<Record<string, number>> = {
+    ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3,
+  };
 
   function isDayKey(value: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -28,7 +31,12 @@
     const workspace = page.querySelector<HTMLElement>('[data-calendar-workspace]')!;
     const grid = page.querySelector<HTMLElement>('[data-calendar-grid]')!;
     const weekdays = page.querySelector<HTMLElement>('[data-calendar-weekdays]')!;
-    const picker = page.querySelector<HTMLSelectElement>('[data-calendar-month]')!;
+    const picker = page.querySelector<HTMLElement>('[data-calendar-picker]')!;
+    const pickerTrigger = picker.querySelector<HTMLButtonElement>('[data-calendar-month]')!;
+    const pickerLabel = picker.querySelector<HTMLElement>('[data-calendar-month-label]')!;
+    const pickerPopover = picker.querySelector<HTMLElement>('[data-calendar-picker-popover]')!;
+    const pickerYearLabel = picker.querySelector<HTMLElement>('[data-calendar-picker-year]')!;
+    const pickerYearButtons = [...picker.querySelectorAll<HTMLButtonElement>('[data-calendar-year-shift]')];
     const monthButtons = [...page.querySelectorAll<HTMLButtonElement>('[data-calendar-shift]')];
     const tagButtons = [...page.querySelectorAll<HTMLButtonElement>('[data-calendar-tag]')];
     const panel = page.querySelector<HTMLElement>('#calendar-day-panel')!;
@@ -41,6 +49,7 @@
 
     const lang = document.documentElement.lang;
     const monthLabel = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', timeZone: 'UTC' });
+    const shortMonthLabel = new Intl.DateTimeFormat(lang, { month: 'short', timeZone: 'UTC' });
     const dateLabel = new Intl.DateTimeFormat(lang, { dateStyle: 'full', timeZone: 'UTC' });
     const weekdayLabel = new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' });
 
@@ -55,6 +64,19 @@
     let month = monthOf(selectedDay) || (isDayKey(requestedMonth + '-01') ? requestedMonth : currentMonth);
     let tag = tagButtons.some(button => button.dataset.calendarTag === requestedTag) ? requestedTag : '';
     let focusDay = selectedDay || (month === currentMonth ? today : month + '-01');
+    let pickerYear = Number(month.slice(0, 4));
+    let pickerListeners: AbortController | undefined;
+
+    const pickerMonths = Array.from({ length: 12 }, (_, index) => {
+      const number = String(index + 1).padStart(2, '0');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'calendar-picker-option';
+      button.dataset.calendarPickMonth = number;
+      button.textContent = shortMonthLabel.format(utcDate('2000-' + number + '-01'));
+      return button;
+    });
+    picker.querySelector('[data-calendar-picker-months]')!.append(...pickerMonths);
 
     const tagCounts = new Map<string, number>();
     for (const article of articles) {
@@ -81,13 +103,51 @@
       return monthOf(dayKey(date));
     }
 
-    function renderPicker(monthsWithArticles: Set<string>) {
-      const months = [...new Set([month, currentMonth, ...monthsWithArticles])].sort().reverse();
-      picker.replaceChildren(...months.map(key => new Option(monthLabel.format(utcDate(key + '-01')), key)));
-      picker.value = month;
+    function renderMonthControls() {
+      pickerLabel.textContent = monthLabel.format(utcDate(month + '-01'));
       for (const button of monthButtons) {
         button.disabled = !isDayKey(shiftedMonth(Number(button.dataset.calendarShift)) + '-01');
       }
+    }
+
+    function pickerMonthKey(number: string) {
+      return String(pickerYear).padStart(4, '0') + '-' + number;
+    }
+
+    function renderPicker() {
+      pickerYearLabel.textContent = String(pickerYear).padStart(4, '0');
+      pickerYearButtons[0]!.disabled = pickerYear === 0;
+      pickerYearButtons[1]!.disabled = pickerYear === 9999;
+      for (const button of pickerMonths) {
+        const key = pickerMonthKey(button.dataset.calendarPickMonth!);
+        button.setAttribute('aria-label', monthLabel.format(utcDate(key + '-01')));
+        button.setAttribute('aria-pressed', String(key === month));
+        if (key === currentMonth) button.setAttribute('aria-current', 'date');
+        else button.removeAttribute('aria-current');
+      }
+    }
+
+    function closePicker(restoreFocus = false) {
+      if (!pickerListeners) return;
+      pickerListeners.abort();
+      pickerListeners = undefined;
+      pickerTrigger.setAttribute('aria-expanded', 'false');
+      pickerPopover.inert = true;
+      if (restoreFocus) pickerTrigger.focus({ preventScroll: true });
+    }
+
+    function openPicker() {
+      pickerYear = Number(month.slice(0, 4));
+      renderPicker();
+      pickerListeners = new AbortController();
+      const { signal } = pickerListeners;
+      document.addEventListener('pointerdown', event => {
+        if (!picker.contains(event.target as Node)) closePicker();
+      }, { signal });
+      document.addEventListener('daybook:before-swap', () => closePicker(), { signal });
+      pickerTrigger.setAttribute('aria-expanded', 'true');
+      pickerPopover.inert = false;
+      pickerMonths[Number(month.slice(5)) - 1]?.focus({ preventScroll: true });
     }
 
     function renderGrid() {
@@ -178,16 +238,14 @@
 
     function render() {
       articlesByDay.clear();
-      const monthsWithArticles = new Set<string>();
       for (const article of articles) {
         if (tag && !article.tagIDs?.includes(tag)) continue;
         const posts = articlesByDay.get(article.date);
         if (posts) posts.push(article);
         else articlesByDay.set(article.date, [article]);
-        monthsWithArticles.add(monthOf(article.date));
       }
       for (const button of tagButtons) button.setAttribute('aria-pressed', String(button.dataset.calendarTag === tag));
-      renderPicker(monthsWithArticles);
+      renderMonthControls();
       renderGrid();
       renderSelection();
     }
@@ -215,8 +273,19 @@
     page.addEventListener('click', event => {
       const button = (event.target as Element).closest<HTMLButtonElement>('button');
       if (!button) return;
-      const { calendarTag, calendarShift, calendarDay } = button.dataset;
-      if (calendarTag !== undefined) {
+      const { calendarTag, calendarShift, calendarDay, calendarYearShift, calendarPickMonth } = button.dataset;
+      if (button === pickerTrigger) {
+        if (pickerListeners) closePicker(true);
+        else openPicker();
+      } else if (calendarYearShift) {
+        pickerYear += Number(calendarYearShift);
+        renderPicker();
+        if (button.disabled) pickerMonths[0]?.focus({ preventScroll: true });
+      } else if (calendarPickMonth) {
+        const nextMonth = pickerMonthKey(calendarPickMonth);
+        closePicker(true);
+        if (nextMonth !== month) changeMonth(nextMonth);
+      } else if (calendarTag !== undefined) {
         tag = tag === calendarTag ? '' : calendarTag;
         render();
         saveState();
@@ -240,8 +309,25 @@
       }
     });
 
-    picker.addEventListener('change', () => changeMonth(picker.value));
+    picker.addEventListener('focusout', event => {
+      if (event.relatedTarget instanceof Node && !picker.contains(event.relatedTarget)) closePicker();
+    });
+    pickerPopover.addEventListener('keydown', event => {
+      const offset = pickerOffsets[event.key];
+      const index = pickerMonths.indexOf(event.target as HTMLButtonElement);
+      if (!offset || index < 0) return;
+      const next = pickerMonths[index + offset];
+      if (!next) return;
+      event.preventDefault();
+      next.focus({ preventScroll: true });
+    });
     page.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && pickerListeners) {
+        event.preventDefault();
+        event.stopPropagation();
+        closePicker(true);
+        return;
+      }
       if (event.key === 'Escape' && selectedDay) {
         event.preventDefault();
         closePanel();
