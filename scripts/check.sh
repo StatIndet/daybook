@@ -71,6 +71,8 @@ seo:
         en_US: "Related to {Tag} on {SiteName}."
 privacy:
   sections:
+    preferences:
+      zh_CN: "浏览器偏好文案测试。"
     hosting:
       zh_CN: "托管文案测试。"
     stats:
@@ -228,10 +230,9 @@ for (const [route, description] of [
     throw new Error('Collection metadata does not match its configured description: ' + route);
   }
 }
-if (!home.includes('data-ui-text="privacy.hosting" data-ui-optional>托管文案测试。') ||
-    !homeEnglish.includes('data-ui-text="privacy.hosting" data-ui-optional hidden></span>') ||
-    /data-ui-text="privacy\.(stats|account|likes|comments)"/.test(home)) {
-  throw new Error('Privacy notices must use the configured locale and follow the enabled features');
+if (!home.includes('<p data-ui-text="privacy.text" data-ui-optional>浏览器偏好文案测试。托管文案测试。</p>') ||
+    !homeEnglish.includes('<p data-ui-text="privacy.text" data-ui-optional hidden></p>')) {
+  throw new Error('Legacy privacy copy must become one paragraph without text for disabled features or missing languages');
 }
 for (const asset of [
   '/js/giscus-loader.js',

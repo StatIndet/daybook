@@ -98,18 +98,11 @@ profile:
   author:
     logoText: Actions Test
 privacy:
-  sections:
-    hosting:
-      zh_CN: "本站由 <Example Hosting> 托管。"
-      en_US: "Hosted by <Example Hosting>."
-    preferences:
-      zh_CN: "本站在浏览器中保存外观偏好。"
-    stats:
-      zh_CN: "本站记录页面浏览量和在线人数。"
-    likes:
-      zh_CN: "本站将喜欢与 GitHub 账号关联。"
-    comments:
-      en_US: "Comments are public on GitHub Discussions."
+  text:
+    zh_CN: "本站由 <Example Hosting> 托管。本站记录页面浏览量和在线人数。"
+    en_US: >-
+      Hosted by <Example Hosting>.
+      Comments are public on GitHub Discussions.
 `);
   await write('vault/pages/about.md', '---\ntitle: About\ndate: 2026-10-01\nupdated: 2026-10-03\n---\nAbout.');
   await write('vault/pages/about-en.md', '---\ntitle: About\n---\nAbout in English.');
@@ -202,11 +195,9 @@ privacy:
   await page.keyboard.press('Enter');
   assert(await privacy.isVisible());
   assert.equal(await privacy.getByRole('heading').innerText(), '隐私政策');
-  assert.match(await privacy.innerText(), /页面浏览量.*在线人数/);
-  assert.equal(await privacy.locator('[data-ui-text="privacy.hosting"]').innerText(), '本站由 <Example Hosting> 托管。');
-  assert.equal(await privacy.locator('[data-ui-text="privacy.preferences"]').innerText(), '本站在浏览器中保存外观偏好。');
-  assert.equal(await privacy.locator('[data-ui-text="privacy.likes"]').innerText(), '本站将喜欢与 GitHub 账号关联。');
-  assert(await privacy.locator('[data-ui-text="privacy.comments"]').isHidden());
+  assert.equal(await privacy.locator('.privacy-content p').count(), 1);
+  assert.equal(await privacy.locator('[data-ui-text="privacy.text"]').innerText(),
+    '本站由 <Example Hosting> 托管。本站记录页面浏览量和在线人数。');
   assert.equal(await privacy.locator('input').count(), 0);
   assert.equal(await privacy.locator('.paper-panel').evaluate(el => getComputedStyle(el).width), '860px');
   assert(await privacy.getByRole('heading').evaluate(el => document.activeElement === el));
@@ -317,11 +308,8 @@ privacy:
   await page.keyboard.press('Escape');
   await page.locator('footer').getByRole('link', { name: 'Privacy', exact: true }).click();
   assert.equal(await privacy.getByRole('heading').innerText(), 'Privacy policy');
-  assert.equal(await privacy.locator('[data-ui-text="privacy.hosting"]').innerText(), 'Hosted by <Example Hosting>.');
-  const preferences = privacy.locator('[data-ui-text="privacy.preferences"]');
-  assert.equal(await preferences.textContent(), '');
-  assert(await preferences.locator('..').isHidden(), 'The missing English notice leaves no paragraph');
-  assert.equal(await privacy.locator('[data-ui-text="privacy.comments"]').innerText(), 'Comments are public on GitHub Discussions.');
+  assert.equal(await privacy.locator('[data-ui-text="privacy.text"]').innerText(),
+    'Hosted by <Example Hosting>. Comments are public on GitHub Discussions.');
   await privacy.getByRole('button', { name: 'Close' }).click();
   const feed = await (await context.request.get(base + '/rss.xml')).text();
   assert.match(feed, /\/notes\/example\//);
@@ -495,7 +483,7 @@ privacy:
   assert(await mobilePrivacy.isHidden());
   await mobileLink.click();
   assert.equal(await mobilePrivacy.getByRole('heading').innerText(), 'Privacy policy');
-  assert.equal(await mobilePrivacy.locator('[data-ui-text="privacy.comments"]').innerText(), 'Comments are public on GitHub Discussions.');
+  assert.equal(await mobilePrivacy.locator('[data-ui-text="privacy.text"]').innerText(), 'Hosted by <Example Hosting>. Comments are public on GitHub Discussions.');
   const paper = await mobilePrivacy.locator('.paper-panel').boundingBox();
   assert(paper.x >= 0 && paper.y >= 0 && paper.x + paper.width <= 320 && paper.y + paper.height <= 568, 'Privacy paper fits a short mobile viewport');
   await mobilePrivacy.getByRole('button', { name: 'Close' }).click();
@@ -526,7 +514,7 @@ privacy:
   assert(await temporaryPrivacy.isHidden());
   await temporary.locator('footer [data-privacy-open]').click();
   assert(await temporaryPrivacy.isVisible(), 'Privacy link works after SPA navigation with browser storage blocked');
-  assert.equal(await temporaryPrivacy.locator('[data-ui-text="privacy.hosting"]').innerText(), '本站由 <Example Hosting> 托管。');
+  assert.equal(await temporaryPrivacy.locator('[data-ui-text="privacy.text"]').innerText(), '本站由 <Example Hosting> 托管。本站记录页面浏览量和在线人数。');
   await noStorage.close();
   console.log('Article actions and privacy passed: page views, live presence, likes, comments, RSS and the footer policy on desktop and mobile.');
 } finally {

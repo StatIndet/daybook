@@ -362,7 +362,7 @@ For local review, build the updated CLI, run it in your vault, and start `dayboo
 
 ### 栏目描述与隐私文案
 
-在外部 vault 的 `daybook.yaml` 中，可以按语言设置栏目描述和隐私面板中的段落。
+在外部 vault 的 `daybook.yaml` 中，可以按语言设置栏目描述和隐私政策正文。
 
 ```yaml
 seo:
@@ -380,24 +380,20 @@ seo:
     tag:
       description: {zh_CN: "", en_US: ""}
 privacy:
-  sections:
-    preferences: {zh_CN: "", en_US: ""}
-    stats: {zh_CN: "", en_US: ""}
-    account: {zh_CN: "", en_US: ""}
-    likes: {zh_CN: "", en_US: ""}
-    comments: {zh_CN: "", en_US: ""}
-    hosting: {zh_CN: "", en_US: ""}
+  text:
+    zh_CN: ""
+    en_US: ""
 ```
 
 `seo.pages` 支持 `notes`、`archive`、`graph`、`memos`、`calendar` 和 `tag`。同一条描述用于网页摘要、社交分享预览和结构化数据。`tag` 描述可用 `{Tag}` 和 `{SiteName}` 插入标签名与站点名。
 
-`privacy.sections` 支持 `preferences`（浏览器偏好）、`stats`（统计）、`account`（登录）、`likes`（喜欢）、`comments`（评论）和 `hosting`（托管）。统计和喜欢段落随 `stats.enabled` 显示，评论段落随 Giscus 配置显示。启用统计或 Giscus 时会显示登录段落。
+在 `privacy.text.zh_CN` 和 `privacy.text.en_US` 分别填写完整的隐私政策。长文本可用 YAML 的 `>-` 写在多行，页面会显示为一段。
 
-各项均为纯文本。省略某种语言或留空时，该语言的页面省略相应描述或隐私段落。修改后在 vault 中运行 `daybook build`，即可在生成的页面中看到新文案。
+各项均为纯文本。省略某种语言或留空时，该语言的页面省略相应描述或隐私政策正文。修改后在 vault 中运行 `daybook build` 即可更新。
 
 ### 隐私与统计
 
-页脚的「隐私」链接打开纸张面板，说明浏览器偏好、站点统计、GitHub 登录和评论。面板中的功能说明随站点配置显示。
+页脚的「隐私」链接打开纸张面板，说明浏览器偏好、站点统计、GitHub 登录和评论。面板显示 `daybook.yaml` 中配置的政策正文。
 
 开启 `stats.enabled` 后，前端通过 `POST /api/hit` 发送页面路径并累计浏览量。在线人数按当前 WebSocket 连接统计。同一读者打开多个标签页时，每个连接分别计数。两项统计均无需 Cookie。
 

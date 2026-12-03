@@ -12,15 +12,12 @@ type Catalog struct {
 
 var defaults = Catalog{entries: dictionary}
 
-// WithPrivacySections applies public, language-specific overrides to the
-// privacy notices. The same catalog renders the page and updates its UI.
-func WithPrivacySections(sections map[string]map[string]string) Catalog {
+// WithPrivacyText supplies the policy to both the page template and the browser.
+func WithPrivacyText(text map[string]string) Catalog {
 	merged := make(map[string]map[string]string, len(dictionary))
 	for lang, entries := range dictionary {
 		localized := maps.Clone(entries)
-		for _, section := range [...]string{"preferences", "stats", "account", "likes", "comments", "hosting"} {
-			localized["privacy."+section] = strings.TrimSpace(sections[section][lang])
-		}
+		localized["privacy.text"] = strings.TrimSpace(text[lang])
 		merged[lang] = localized
 	}
 	return Catalog{entries: merged}

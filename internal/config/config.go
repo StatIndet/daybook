@@ -84,7 +84,8 @@ type PageSEOConfig struct {
 }
 
 type PrivacyConfig struct {
-	Sections map[string]map[string]string `yaml:"sections"`
+	Text           map[string]string            `yaml:"text"`
+	LegacySections map[string]map[string]string `yaml:"sections,omitempty"`
 }
 
 type GiscusConfig struct {
@@ -254,5 +255,42 @@ func LoadWithWarnings(warn func(string)) (Config, error) {
 		return Config{}, fmt.Errorf("config error: site.url must be a valid http/https URL")
 	}
 
+	cfg.mergeLegacyPrivacyText()
 	return cfg, nil
+}
+
+// Older vaults can retain their policy while switching to one text per language.
+func (c *Config) mergeLegacyPrivacyText() {
+	legacy := c.Privacy.LegacySections
+	c.Privacy.LegacySections = nil
+	if c.Privacy.Text != nil || len(legacy) == 0 {
+		return
+	}
+
+	sections := []string{"preferences"}
+	stats, comments := c.Stats.Enabled, c.Comment.Available()
+	if stats {
+		sections = append(sections, "stats")
+	}
+	if stats || comments {
+		sections = append(sections, "account")
+	}
+	if stats {
+		sections = append(sections, "likes")
+	}
+	if comments {
+		sections = append(sections, "comments")
+	}
+	sections = append(sections, "hosting")
+
+	c.Privacy.Text = make(map[string]string, 2)
+	for lang, separator := range map[string]string{"zh_CN": "", "en_US": " "} {
+		var parts []string
+		for _, section := range sections {
+			if text := strings.TrimSpace(legacy[section][lang]); text != "" {
+				parts = append(parts, text)
+			}
+		}
+		c.Privacy.Text[lang] = strings.Join(parts, separator)
+	}
 }

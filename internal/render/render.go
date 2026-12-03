@@ -829,7 +829,7 @@ func (r Renderer) render(outputPath, pageTemplate string, data any, privacy conf
 		return fmt.Errorf("解析模板: %w", err)
 	}
 
-	translations := i18n.WithPrivacySections(privacy.Sections)
+	translations := i18n.WithPrivacyText(privacy.Text)
 	tmpl := template.New(filepath.Base(files[0])).Funcs(template.FuncMap{
 		"dict": func(values ...interface{}) (map[string]interface{}, error) {
 			if len(values)%2 != 0 {
