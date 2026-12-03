@@ -39,32 +39,60 @@
   z-index: 940;
 }
 
-.site-header::before,
-.persistent-logo-main::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+.header-glass {
+  position: fixed;
+  inset: 0 0 auto;
+  height: calc(var(--site-header-height) + var(--reading-controls-height, 0px) + 22px);
+  z-index: 930;
   pointer-events: none;
-  background: color-mix(in srgb, var(--color-page) 80%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  --header-mask: linear-gradient(to bottom,
-    black 42%,
-    rgb(0 0 0 / 0.94) 58%,
-    rgb(0 0 0 / 0.45) 76%,
-    rgb(0 0 0 / 0.08) 90%,
-    transparent);
-  -webkit-mask-image: var(--header-mask);
-  mask-image: var(--header-mask);
 }
 
-.site-header::before {
+/* Feather a fine blur into the page, then diffuse larger shapes near the top. */
+.header-glass::before,
+.header-glass::after {
   content: "";
-  bottom: -22px;
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-mask-image: var(--glass-mask);
+  mask-image: var(--glass-mask);
+}
+
+.header-glass::before {
+  --glass-blur: 1.5px;
+  --glass-mask: linear-gradient(black 42%, rgb(0 0 0 / 0.85) 63%, rgb(0 0 0 / 0.2) 84%, transparent);
+  background: color-mix(in srgb, var(--color-page) 24%, transparent);
+}
+
+.header-glass::after {
+  --glass-blur: 6px;
+  --glass-mask: linear-gradient(black, rgb(0 0 0 / 0.88) 20%, rgb(0 0 0 / 0.42) 46%, transparent 76%);
 }
 
 .site-header .site-nav {
   grid-column: 2;
+}
+
+.site-header .site-nav,
+.persistent-logo [data-navigation-logo] {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Keep the controls legible over photographs without tinting the whole bar. */
+.site-header .site-nav::before,
+.site-tools::before,
+.persistent-logo [data-navigation-logo]::before,
+.mobile-menu-toggle::before {
+  content: "";
+  position: absolute;
+  inset: -3px -6px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-page) 58%, transparent);
+  filter: blur(8px);
 }
 
 html.is-transitioning .site-nav {
@@ -123,10 +151,6 @@ html.is-transitioning .site-nav {
     position: relative;
     width: 100%;
     z-index: 2;
-  }
-
-  .persistent-logo-main::before {
-    content: "";
   }
 
   .persistent-logo {

@@ -809,6 +809,7 @@
 /* =========================================================================
    Reader Mode (Immersive)
    ========================================================================= */
+body[data-reader-mode="immersive"] .header-glass,
 body[data-reader-mode="immersive"] .site-header,
 body[data-reader-mode="immersive"] .persistent-logo-container,
 body[data-reader-mode="immersive"] .mobile-drawer,

@@ -1,5 +1,6 @@
 {{define "header_nav"}}
 {{$prefix := ""}}{{if eq .Lang "en_US"}}{{$prefix = "/en_US"}}{{end}}
+<div class="header-glass" aria-hidden="true"></div>
 <header class="site-header">
   <nav class="site-nav" aria-label="{{T .Lang "nav.primary"}}" data-ui-aria="nav.primary">
     <a class="nav-link" href="{{$prefix}}/"{{if eq .PageKind "home"}} aria-current="page"{{end}}>
