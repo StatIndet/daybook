@@ -1,4 +1,4 @@
-import { initMemoEngagement } from "./memo-engagement";
+import { initMemoEngagement, revealCommentTarget } from "./memo-engagement";
 import { initLikes } from "./article-actions";
 import { initSiteStats, initSiteUptime } from "./site-stats";
 import { initSitePresence } from "./site-presence";
@@ -70,6 +70,7 @@ interface DaybookTransitionFinishedDetail {
     }
 
     history.scrollRestoration = "manual";
+    revealCommentTarget(location.hash);
 
     document.addEventListener("click", handleGlobalClick);
     window.addEventListener("popstate", handlePopState);
@@ -303,6 +304,7 @@ interface DaybookTransitionFinishedDetail {
         updateHead(newDocument);
         syncShellFragments(newDocument);
         swapPage(currentContainer, newContainer, newDocument.body);
+        const commentTarget = revealCommentTarget(targetUrl.hash);
 
         if (!isTraverse) {
           history.pushState(newState, "", targetUrl.href);
@@ -311,7 +313,7 @@ interface DaybookTransitionFinishedDetail {
         if (isTraverse) {
           window.scrollTo({ left: newState.scrollX, top: newState.scrollY, behavior: "instant" });
         } else if (targetUrl.hash) {
-          const el = getElementByHash(targetUrl.hash);
+          const el = commentTarget ?? getElementByHash(targetUrl.hash);
           if (el) el.scrollIntoView({ behavior: "instant" });
           else window.scrollTo({ left: 0, top: 0, behavior: "instant" });
         } else {

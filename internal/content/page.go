@@ -15,6 +15,7 @@ type Page struct {
 	Updated        string
 	Summary        string
 	Draft          bool
+	Comment        *bool
 	Body           string
 	BodyStartLine  int
 	SourcePath     string
@@ -29,6 +30,7 @@ type pageFrontmatter struct {
 	Update  string `yaml:"update,omitempty"`
 	Summary string `yaml:"summary"`
 	Draft   bool   `yaml:"draft"`
+	Comment *bool  `yaml:"comment"`
 }
 
 func ParsePageFile(path string) (Page, error) {
@@ -62,6 +64,7 @@ func ParsePage(sourcePath, text string) (Page, error) {
 		Updated:       updated,
 		Summary:       strings.TrimSpace(meta.Summary),
 		Draft:         meta.Draft,
+		Comment:       meta.Comment,
 		Body:          body,
 		BodyStartLine: bodyStartLine,
 		SourcePath:    sourcePath,

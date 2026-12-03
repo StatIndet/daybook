@@ -11,7 +11,7 @@ const { outputFiles } = await build({
   entryPoints: [path.join(root, 'assets/ts/giscus-loader.ts')],
   bundle: true, format: 'esm', target: 'es2020', write: false,
 });
-const stylesheet = await readFile(path.join(root, 'internal/embedded/static/css/pages/note.css'), 'utf8');
+const stylesheet = await readFile(path.join(root, 'internal/embedded/static/css/components.css'), 'utf8');
 const widget = term => `<div id="giscus" data-repo="StatIndet/giscus" data-repo-id="R_kgDOU4xqeQ" data-category="Announcements" data-category-id="DIC_kwDOU4xqec4DG4Zb" data-path="${term}" data-theme-default-light="/css/components/giscus-default-light.123456.css" data-theme-default-dark="/css/components/giscus-default-dark.123456.css" data-theme-warm-light="/css/components/giscus-warm-light.123456.css" data-theme-warm-dark="/css/components/giscus-warm-dark.123456.css"></div>`;
 const server = createServer((request, response) => {
   if (request.url === '/api/account') {

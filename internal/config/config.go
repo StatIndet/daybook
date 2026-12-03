@@ -92,13 +92,18 @@ type CommentConfig struct {
 }
 
 // Available also protects callers that construct Config directly instead of
-// loading daybook.yaml. A note may opt out, but cannot bypass this global gate.
+// loading daybook.yaml.
 func (c CommentConfig) Available() bool {
 	return c.Enabled && c.Provider == "giscus" &&
 		strings.TrimSpace(c.Giscus.Repo) != "" &&
 		strings.TrimSpace(c.Giscus.RepoID) != "" &&
 		strings.TrimSpace(c.Giscus.Category) != "" &&
 		strings.TrimSpace(c.Giscus.CategoryID) != ""
+}
+
+// Allows applies an article's optional override to the site's comment settings.
+func (c CommentConfig) Allows(override *bool) bool {
+	return c.Available() && (override == nil || *override)
 }
 
 type StatsConfig struct {

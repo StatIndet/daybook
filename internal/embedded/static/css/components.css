@@ -1596,6 +1596,43 @@ body.is-search-overlay-open .mobile-search-overlay {
   display: none !important;
 }
 
+.post-comments {
+  border-top: 1px dashed var(--color-line);
+  margin-top: clamp(3.5rem, 6vw, 5rem);
+  padding-top: clamp(2rem, 4vw, 3rem);
+}
+
+#giscus {
+  min-height: 150px;
+}
+
+#giscus .giscus-frame {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  border: 0;
+  color-scheme: inherit;
+}
+
+#giscus .giscus-frame--loading {
+  opacity: 0;
+}
+
+/* Give the revealed thread room to scroll below the sticky header. */
+.post-comments[data-comments-on-demand] {
+  --comments-scroll-offset: calc(var(--site-header-height) + 22px);
+  min-block-size: calc(100svh - var(--comments-scroll-offset));
+  scroll-margin-block-start: var(--comments-scroll-offset);
+}
+
+.post-comments[data-comments-on-demand] > #giscus {
+  scroll-margin-block-start: var(--comments-scroll-offset);
+}
+
+.post-comments[data-comments-on-demand]:not([data-comments-open], :target, :has(> #giscus:target)) {
+  display: none;
+}
+
 /* Article feedback and the site-wide subscription entry share existing colors. */
 .article-action {
   display: inline-flex;

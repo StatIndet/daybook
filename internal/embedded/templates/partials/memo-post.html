@@ -27,9 +27,7 @@
   {{end}}
   <footer class="memo-actions" data-memo-actions>
     {{if .Item.CommentEnabled}}
-    <a class="article-action memo-comment-action" href="{{.Item.URL}}#comments" aria-label="{{T .Lang "memos.comments"}}" data-ui-aria="memos.comments" data-tooltip="{{T .Lang "memos.comments"}}" data-ui-tooltip="memos.comments" data-comment-path="{{$path}}" data-comment-repo="{{.Config.Comment.Giscus.Repo}}" data-comment-category="{{.Config.Comment.Giscus.Category}}">
-      <span class="material-symbol" aria-hidden="true">chat_bubble</span><span class="memo-number" data-comment-count>—</span>
-    </a>
+    {{template "comment_button" dict "Lang" .Lang "Config" .Config "Href" (printf "%s#comments" .Item.URL) "Path" $path "Class" "memo-comment-action" "CountClass" "memo-number"}}
     {{else}}<span class="article-action is-unavailable" aria-label="{{T .Lang "memos.comments_disabled"}}" data-ui-aria="memos.comments_disabled" data-tooltip="{{T .Lang "memos.comments_disabled"}}" data-ui-tooltip="memos.comments_disabled"><span class="material-symbol" aria-hidden="true">chat_bubble</span><span class="memo-number">—</span></span>{{end}}
     {{if .Config.Stats.Enabled}}{{template "like_button" dict "Lang" .Lang "Path" $path}}{{else}}<span class="article-action is-unavailable" aria-label="{{T .Lang "likes.unavailable"}}"><span class="material-symbol" aria-hidden="true">favorite</span><span class="memo-number">—</span></span>{{end}}
     <span class="article-action memo-view-action" aria-label="{{T .Lang "memos.views"}}" data-ui-aria="memos.views" data-tooltip="{{T .Lang "memos.views"}}" data-ui-tooltip="memos.views"><span class="material-symbol" aria-hidden="true">bar_chart</span><span class="memo-number" {{if .Config.Stats.Enabled}}data-memo-views data-page-views data-path="{{$path}}"{{end}}>—</span></span>
@@ -50,7 +48,7 @@
   <article class="memo-card memo-detail-post" data-has-mermaid="{{if .Note.HasMermaid}}true{{else}}false{{end}}" data-has-math="{{if .Note.HasMath}}true{{else}}false{{end}}">
     {{template "memo_post" dict "Item" .Note "Config" .Config "Lang" .Lang "Detail" true}}
   </article>
-  {{template "comments" .}}
+  {{template "comments" dict "Enabled" .Note.CommentEnabled "Lang" .Lang "Config" .Config "Assets" .Assets "Path" .Note.CommentPath}}
 </div>
 </div>
 {{end}}

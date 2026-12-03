@@ -400,7 +400,7 @@ func Build(options Options) (BuildResult, error) {
 						return BuildResult{}, fmt.Errorf("处理短记卡片 %s: %w", note.SourcePath, err)
 					}
 					searchTextByURL[note.URL] = card.SearchText
-					card.CommentEnabled = options.Config.Comment.Available() && (note.Comment == nil || *note.Comment)
+					card.CommentEnabled = options.Config.Comment.Allows(note.Comment)
 					card.ShareURL = strings.TrimSuffix(options.Config.Site.URL, "/") + escapeURLPath(note.URL)
 					card.ShareText = strings.ReplaceAll(options.Config.Share.Text, "{Title}", note.Title)
 					memoCards = append(memoCards, card)
@@ -429,10 +429,6 @@ func Build(options Options) (BuildResult, error) {
 					continue
 				}
 
-				commentEnabled := options.Config.Comment.Available()
-				if note.Comment != nil {
-					commentEnabled = commentEnabled && *note.Comment
-				}
 				tocEnabled := note.Section != "memos"
 				if note.Toc != nil {
 					tocEnabled = *note.Toc
@@ -539,7 +535,7 @@ func Build(options Options) (BuildResult, error) {
 						HasMermaid:          document.HasMermaid,
 						HasMath:             hasMath,
 						TocEnabled:          tocEnabled,
-						CommentEnabled:      commentEnabled,
+						CommentEnabled:      options.Config.Comment.Allows(note.Comment),
 						Lang:                note.Lang,
 						TranslationURL:      translationURL,
 						HasTranslation:      hasTranslation,
@@ -574,8 +570,9 @@ func Build(options Options) (BuildResult, error) {
 		indexPath := filepath.Join(langPublicDir, "index.html")
 		homeURL := joinURL("/", langPrefix)
 		homePage := homePages.forLanguage(lang)
+		hasHomeArticle := homePage.SourcePath != ""
 		var homeDocument markdown.Document
-		if homePage.SourcePath != "" {
+		if hasHomeArticle {
 			r.Task("Rendering pages", relativeSource(options.ContentDir, homePage.SourcePath)+" · "+lang)
 			processed := obsidian.Process(homePage.Body, obsidianIndex, homePage.SourcePath, homePage.BodyStartLine)
 			homeDocument, err = renderMarkdown(processed, lang)
@@ -608,7 +605,8 @@ func Build(options Options) (BuildResult, error) {
 			AlternateURL: joinURL("/", altLangPrefix),
 			Assets:       assets,
 			HasMath:      strings.Contains(homeDocument.HTML, `class="math-`),
-			HasArticle:   homePage.SourcePath != "",
+			HasArticle:   hasHomeArticle,
+			HasComments:  hasHomeArticle && options.Config.Comment.Allows(homePage.Comment),
 			Summary:      homePage.Summary,
 			Date:         homePage.Date,
 			Updated:      homePage.Updated,
@@ -882,19 +880,20 @@ func Build(options Options) (BuildResult, error) {
 		aboutHasTranslation := aboutPages.hasTranslation()
 
 		aboutPath := filepath.Join(langPublicDir, "about", "index.html")
+		aboutURL := joinURL("/", langPrefix, "about")
 
 		var aboutAlternates []seo.Alternate
 		if aboutHasTranslation {
 			aboutAlternates = []seo.Alternate{{Lang: "zh_CN", URL: "/about/"}, {Lang: "en_US", URL: "/en_US/about/"}}
 		} else {
-			aboutAlternates = []seo.Alternate{{Lang: lang, URL: joinURL("/", langPrefix, "about")}}
+			aboutAlternates = []seo.Alternate{{Lang: lang, URL: aboutURL}}
 		}
 		aboutSEOArgs := seo.BuilderArgs{
 			Config:      options.Config,
 			Lang:        lang,
 			Title:       aboutPage.Title,
 			Description: aboutPage.Summary,
-			PageURL:     joinURL("/", langPrefix, "about"),
+			PageURL:     aboutURL,
 			Published:   aboutPage.Date,
 			Modified:    aboutPage.Updated,
 			Alternates:  aboutAlternates,
@@ -912,6 +911,8 @@ func Build(options Options) (BuildResult, error) {
 			HasMath:        strings.Contains(aboutDocument.HTML, `class="math-`),
 			Spiral:         render.NewGoldenSpiral(),
 			HasTranslation: aboutHasTranslation,
+			HasComments:    options.Config.Comment.Allows(aboutPage.Comment),
+			CommentPath:    aboutURL,
 			Title:          aboutPage.Title,
 			Summary:        aboutPage.Summary,
 			Date:           aboutPage.Date,

@@ -8,7 +8,8 @@
   </div>
   {{end}}
   {{if .HasArticle}}
-  {{template "article_page_meta" dict "Lang" .Lang "Date" .Date "Updated" .Updated "Stats" .Config.Stats.Enabled "Path" .Path}}
+  {{template "article_page_meta" dict "Lang" .Lang "Config" .Config "Date" .Date "Updated" .Updated "Path" .Path "HasComments" .HasComments "CommentPath" .Path}}
+  {{template "comments" dict "Enabled" .HasComments "OnDemand" true "Lang" .Lang "Config" .Config "Assets" .Assets "Path" .Path}}
   {{end}}
 </article>
 {{end}}

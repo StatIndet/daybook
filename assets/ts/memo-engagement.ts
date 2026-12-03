@@ -78,7 +78,7 @@ export function initMemoEngagement(): void {
   observer = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) { observer?.unobserve(entry.target); schedule(entry.target); }
   }, { rootMargin: '160px' });
-  document.querySelectorAll('.memo-card, .note-header').forEach(post => observer!.observe(post));
+  document.querySelectorAll('.memo-card, .note-header, .article-page-engagement').forEach(post => observer!.observe(post));
 }
 
 document.addEventListener('daybook:before-swap', () => { lifetime?.abort(); observer?.disconnect(); });
@@ -92,19 +92,27 @@ document.addEventListener('daybook:comments-loaded', event => {
   }
 });
 
-// On the detail page, jump to comments without creating a native hash history
-// entry outside the SPA router (the same convention as the mobile TOC).
+export function revealCommentTarget(hash: string): HTMLElement | null {
+  if (hash !== '#comments' && hash !== '#giscus') return null;
+  const target = document.querySelector<HTMLElement>(hash === '#comments' ? '.post-comments#comments' : '.post-comments > #giscus');
+  target?.closest('[data-comments-on-demand]')?.setAttribute('data-comments-open', '');
+  return target;
+}
+
+// Update the fragment without creating an entry outside the SPA router.
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-comment-path]');
   if (!link) return;
   const url = new URL(link.href);
-  if (url.pathname !== location.pathname || url.search !== location.search) return;
-  const section = document.getElementById('comments');
+  if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search) return;
+  const section = revealCommentTarget(url.hash);
   if (!section) return;
   event.preventDefault();
   if (window.daybookReplaceURL) window.daybookReplaceURL(url.href);
   else history.replaceState(history.state, '', url.href);
-  section.scrollIntoView({ behavior: 'instant' });
+  const smooth = section.hasAttribute('data-comments-on-demand') &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  section.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant' });
   section.focus({ preventScroll: true });
 });

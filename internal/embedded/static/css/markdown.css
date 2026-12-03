@@ -1624,7 +1624,8 @@
   gap: .8rem;
 }
 
-.article-page-engagement .like-button[data-tooltip]::after {
+.article-page-engagement .like-button[data-tooltip]::after,
+.article-page-engagement [data-comment-path]:last-child[data-tooltip]::after {
   left: auto;
   right: 0;
   transform: none;

@@ -30,15 +30,57 @@ async function ready(button, pressed, count) {
     return button && !button.disabled && button.getAttribute('aria-pressed') === String(pressed) && button.querySelector('[data-like-count]').textContent === String(count);
   }, { path: await button.getAttribute('data-like-path'), pressed, count });
 }
+const pageCommentCounts = new Map([['/', 3], ['/en_US/', 4], ['/about/', 5], ['/en_US/about/', 6]]);
 async function mockComments(context) {
-  await context.route('https://giscus.app/api/discussions?**', route =>
-    route.fulfill({ json: { discussion: { totalCommentCount: 0, totalReplyCount: 0 } } }));
+  await context.route('https://giscus.app/api/discussions?**', route => {
+    const path = new URL(route.request().url()).searchParams.get('term');
+    const count = pageCommentCounts.get(path) ?? 0;
+    const replies = count > 0 ? 1 : 0;
+    return route.fulfill({ json: { discussion: { totalCommentCount: count - replies, totalReplyCount: replies } } });
+  });
   await context.route('https://giscus.app/*/widget?**', route =>
     route.fulfill({ contentType: 'text/html', body: `<!doctype html><p>Mock comments</p><script>
       const host = new URL(new URL(location.href).searchParams.get('origin')).origin;
       parent.postMessage({ giscus: { resizeHeight: 320 } }, host);
     </script>` }));
 }
+async function checkPageComments(page, path, scrollBehavior) {
+  const link = page.locator('.article-page-engagement [data-comment-path]');
+  const section = page.locator('#comments[data-comments-on-demand]');
+  const frame = section.locator('iframe');
+  assert.equal(await link.getAttribute('data-comment-path'), path);
+  assert.equal(await page.locator('.article-page-stat:has([data-page-viewers]) + [data-comment-path] + .like-entry').count(), 1);
+  assert(await section.isHidden(), 'The comments section is collapsed before the click');
+  assert.equal(await frame.count(), 0, 'The widget loads only after opening comments');
+  await page.waitForFunction(count => document.querySelector('.article-page-engagement [data-comment-count]')?.textContent === String(count), pageCommentCounts.get(path));
+
+  await section.evaluate(element => {
+    const nativeScroll = element.scrollIntoView.bind(element);
+    element.scrollIntoView = options => {
+      element.dataset.testScrollBehavior = options.behavior;
+      element.dataset.testScrollStart = String(scrollY);
+      nativeScroll(options);
+    };
+  });
+  const historyLength = await page.evaluate(() => history.length);
+  await link.click();
+  await page.waitForFunction(() => {
+    const element = document.getElementById('comments');
+    const inset = parseFloat(getComputedStyle(element).scrollMarginBlockStart);
+    return scrollY > Number(element.dataset.testScrollStart) &&
+      Math.abs(element.getBoundingClientRect().top - inset) < 3;
+  });
+  assert.equal(await section.getAttribute('data-test-scroll-behavior'), scrollBehavior);
+  assert.equal(await page.evaluate(() => location.hash), '#comments');
+  assert.equal(await page.evaluate(() => history.length), historyLength);
+  assert(await section.evaluate(element => document.activeElement === element), 'Focus follows the comment jump');
+  await frame.waitFor();
+  const params = new URL(await frame.getAttribute('src')).searchParams;
+  assert.equal(params.get('term'), path);
+  assert.equal(params.get('strict'), '1');
+  assert.match(new URL(params.get('theme')).pathname, /^\/immutable\/css\/components\/giscus-/);
+}
+
 try {
   await write('daybook.yaml', 'site:\n  url: https://example.com\ncomment:\n  enabled: true\n  provider: giscus\n  giscus:\n    repo: StatIndet/giscus\n    repoId: R_kgDOU4xqeQ\n    category: Announcements\n    categoryId: DIC_kwDOU4xqec4DG4Zb\nstats:\n  enabled: true\nprofile:\n  author:\n    logoText: Actions Test\n');
   await write('vault/pages/about.md', '---\ntitle: About\ndate: 2026-10-01\nupdated: 2026-10-03\n---\nAbout.');
@@ -362,8 +404,13 @@ try {
   await page.waitForFunction(() => document.querySelector('.about-content [data-page-viewers]')?.textContent === '3');
   await aboutLike.click();
   await ready(aboutLike, true, 1);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await checkPageComments(page, '/about/', 'smooth');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await ready(aboutLike, true, 1);
+  await page.locator('#comments iframe').waitFor();
+  assert.equal(await page.evaluate(() => location.hash), '#comments', 'Reloading a comment link keeps the thread open');
   assert.equal(await page.locator('.about-content .bilingual-toggle-btn').count(), 0,
     'The About title has no translation button');
 
@@ -388,7 +435,14 @@ try {
     await page.setViewportSize({ width: 320, height: 800 });
     assert(await homeMeta.evaluate(el => getComputedStyle(el).alignItems === 'flex-end' && el.scrollWidth <= el.clientWidth + 1));
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await checkPageComments(page, path, 'smooth');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
   }
+  await page.evaluate(() => window.daybookNavigateTo('/en_US/about/#giscus'));
+  await settled(page, 'about');
+  await page.locator('#comments iframe').waitFor();
+  assert.equal(await page.evaluate(() => location.hash), '#giscus', 'Giscus anchors open the thread after SPA navigation');
   assert.deepEqual(errors, []);
   await context.close();
 
@@ -396,6 +450,8 @@ try {
   await mockComments(mobile);
   await mobile.routeWebSocket(/\/api\/presence\?/, () => {});
   const phone = await mobile.newPage();
+  await phone.goto(base + '/en_US/about/');
+  await checkPageComments(phone, '/en_US/about/', 'instant');
   await phone.goto(base + '/en_US/notes/example/');
   const mobilePrivacy = phone.locator('#privacy-overlay');
   const mobileLink = phone.locator('footer').getByRole('link', { name: 'Privacy', exact: true });
@@ -435,7 +491,7 @@ try {
   await temporary.locator('footer [data-privacy-open]').click();
   assert(await temporaryPrivacy.isVisible(), 'Privacy link works after SPA navigation with browser storage blocked');
   await noStorage.close();
-  console.log('Article actions and privacy passed: page views, live presence, likes, RSS and the footer policy on desktop and mobile.');
+  console.log('Article actions and privacy passed: page views, live presence, likes, comments, RSS and the footer policy on desktop and mobile.');
 } finally {
   await browser?.close();
   if (server) await new Promise(resolve => server.close(resolve));

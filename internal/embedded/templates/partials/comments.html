@@ -1,18 +1,24 @@
+{{define "comment_button"}}
+<a class="article-action{{with .Class}} {{.}}{{end}}" href="{{.Href}}" aria-label="{{T .Lang "memos.comments"}}" data-ui-aria="memos.comments" data-tooltip="{{T .Lang "memos.comments"}}" data-ui-tooltip="memos.comments" data-comment-path="{{.Path}}" data-comment-repo="{{.Config.Comment.Giscus.Repo}}" data-comment-category="{{.Config.Comment.Giscus.Category}}">
+  <span class="material-symbol" aria-hidden="true">chat_bubble</span><span{{with .CountClass}} class="{{.}}"{{end}} data-comment-count>—</span>
+</a>
+{{end}}
+
 {{define "comments"}}
-      {{if .Note.CommentEnabled}}
-      <section class="post-comments" id="comments" tabindex="-1">
-        <div id="giscus"
-             data-comment-counts="true"
-             data-repo="{{$.Config.Comment.Giscus.Repo}}"
-             data-repo-id="{{$.Config.Comment.Giscus.RepoID}}"
-             data-category="{{$.Config.Comment.Giscus.Category}}"
-             data-category-id="{{$.Config.Comment.Giscus.CategoryID}}"
-             data-lang="{{if eq $.Lang "en_US"}}en{{else}}zh-CN{{end}}"
-             data-theme-default-light="{{.Assets.Path "/css/components/giscus-default-light.css"}}"
-             data-theme-default-dark="{{.Assets.Path "/css/components/giscus-default-dark.css"}}"
-             data-theme-warm-light="{{.Assets.Path "/css/components/giscus-warm-light.css"}}"
-             data-theme-warm-dark="{{.Assets.Path "/css/components/giscus-warm-dark.css"}}"
-             data-path="{{.Note.CommentPath}}"></div>
-      </section>
-      {{end}}
+{{if .Enabled}}
+<section class="post-comments" id="comments" tabindex="-1" aria-label="{{T .Lang "memos.comments"}}" data-ui-aria="memos.comments"{{if .OnDemand}} data-comments-on-demand{{end}}>
+  <div id="giscus"
+       data-comment-counts="true"
+       data-repo="{{.Config.Comment.Giscus.Repo}}"
+       data-repo-id="{{.Config.Comment.Giscus.RepoID}}"
+       data-category="{{.Config.Comment.Giscus.Category}}"
+       data-category-id="{{.Config.Comment.Giscus.CategoryID}}"
+       data-lang="{{if eq .Lang "en_US"}}en{{else}}zh-CN{{end}}"
+       data-theme-default-light="{{.Assets.Path "/css/components/giscus-default-light.css"}}"
+       data-theme-default-dark="{{.Assets.Path "/css/components/giscus-default-dark.css"}}"
+       data-theme-warm-light="{{.Assets.Path "/css/components/giscus-warm-light.css"}}"
+       data-theme-warm-dark="{{.Assets.Path "/css/components/giscus-warm-dark.css"}}"
+       data-path="{{.Path}}"></div>
+</section>
+{{end}}
 {{end}}

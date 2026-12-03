@@ -8,7 +8,8 @@
     <div class="markdown about-markdown post-content">
       {{.HTML}}
     </div>
-    {{template "article_page_meta" dict "Lang" .Lang "Date" .Date "Updated" .Updated "Stats" .Config.Stats.Enabled "Path" "/about/"}}
+    {{template "article_page_meta" dict "Lang" .Lang "Config" .Config "Date" .Date "Updated" .Updated "Path" "/about/" "HasComments" .HasComments "CommentPath" .CommentPath}}
+    {{template "comments" dict "Enabled" .HasComments "OnDemand" true "Lang" .Lang "Config" .Config "Assets" .Assets "Path" .CommentPath}}
   </div>
 </section>
 {{end}}

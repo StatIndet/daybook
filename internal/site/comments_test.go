@@ -15,6 +15,9 @@ import (
 func TestBuildGiscusComments(t *testing.T) {
 	vault := t.TempDir()
 	publicDir := filepath.Join(vault, "public")
+	writeTestFile(t, vault, "pages/home.md", "---\ntitle: Home\n---\nHome article.")
+	writeTestFile(t, vault, "pages/home-en.md", "---\ntitle: Home in English\n---\nEnglish home article.")
+	writeTestFile(t, vault, "pages/about-en.md", "---\ntitle: About in English\ncomment: false\n---\nAbout this blog in English.")
 	writeTestFile(t, vault, "pages/about.md", "---\ntitle: About\n---\nAbout this blog.")
 	writeTestFile(t, vault, "notes/default.md", "---\ntitle: Default\ndate: 2026-10-01\n---\nDefault article.")
 	writeTestFile(t, vault, "notes/enabled.md", "---\ntitle: Enabled\ndate: 2026-10-01\ncomment: true\n---\nEnabled article.")
@@ -53,11 +56,31 @@ func TestBuildGiscusComments(t *testing.T) {
 			if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
 				t.Fatal(err)
 			}
-			for _, route := range []string{"/notes/default/", "/notes/enabled/", "/notes/disabled/", "/en_US/notes/english/"} {
+			for _, page := range []struct {
+				route    string
+				onDemand bool
+				disabled bool
+			}{
+				{route: "/notes/default/"},
+				{route: "/notes/enabled/"},
+				{route: "/notes/disabled/", disabled: true},
+				{route: "/en_US/notes/english/"},
+				{route: "/", onDemand: true},
+				{route: "/en_US/", onDemand: true},
+				{route: "/about/", onDemand: true},
+				{route: "/en_US/about/", onDemand: true, disabled: true},
+			} {
+				route := page.route
 				html := readPublicAsset(t, publicDir, route+"index.html")
-				wantComments := test.enabled && route != "/notes/disabled/"
+				wantComments := test.enabled && !page.disabled
 				if strings.Contains(html, `id="giscus"`) != wantComments {
-					t.Fatalf("%s: giscus presence does not match global/config and per-note gates", route)
+					t.Fatalf("%s: giscus presence does not match site settings and page overrides", route)
+				}
+				if strings.Contains(html, `data-comment-path="`+route+`"`) != wantComments {
+					t.Fatalf("%s: comment count must use the same route and enablement as the widget", route)
+				}
+				if strings.Contains(html, "data-comments-on-demand") != (wantComments && page.onDemand) {
+					t.Fatalf("%s: only enabled homepage and About comments open on demand", route)
 				}
 				if !wantComments {
 					continue

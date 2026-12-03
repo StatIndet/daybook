@@ -61,9 +61,7 @@
           <div class="article-stagger-meta article-actions-meta">
             <span class="meta-stagger-item">
               {{if .Note.CommentEnabled}}
-              <a class="article-action" href="{{.Note.URL}}#comments" aria-label="{{T .Lang "memos.comments"}}" data-ui-aria="memos.comments" data-tooltip="{{T .Lang "memos.comments"}}" data-ui-tooltip="memos.comments" data-comment-path="{{.Note.CommentPath}}" data-comment-repo="{{.Config.Comment.Giscus.Repo}}" data-comment-category="{{.Config.Comment.Giscus.Category}}">
-                <span class="material-symbol" aria-hidden="true">chat_bubble</span><span data-comment-count>—</span>
-              </a>
+              {{template "comment_button" dict "Lang" .Lang "Config" .Config "Href" (printf "%s#comments" .Note.URL) "Path" .Note.CommentPath}}
               {{else}}
               <span class="article-action is-unavailable" aria-label="{{T .Lang "memos.comments_disabled"}}" data-ui-aria="memos.comments_disabled" data-tooltip="{{T .Lang "memos.comments_disabled"}}" data-ui-tooltip="memos.comments_disabled"><span class="material-symbol" aria-hidden="true">chat_bubble</span><span>—</span></span>
               {{end}}
@@ -112,7 +110,7 @@
       </section>
       {{end}}
 
-      {{template "comments" .}}
+      {{template "comments" dict "Enabled" .Note.CommentEnabled "Lang" .Lang "Config" .Config "Assets" .Assets "Path" .Note.CommentPath}}
     </article>
   </section>
 

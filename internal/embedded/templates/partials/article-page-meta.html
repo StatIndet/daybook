@@ -1,5 +1,6 @@
 {{define "article_page_meta"}}
-{{if or .Date .Updated .Stats}}
+{{$stats := .Config.Stats.Enabled}}
+{{if or .Date .Updated $stats .HasComments}}
 <div class="article-page-meta">
   {{if or .Date .Updated}}
   <div class="article-page-dates">
@@ -8,8 +9,9 @@
     {{with .Updated}}<span>updated <time datetime="{{.}}">{{.}}</time></span>{{end}}
   </div>
   {{end}}
-  {{if .Stats}}
+  {{if or $stats .HasComments}}
   <div class="article-page-engagement">
+    {{if $stats}}
     <span class="article-page-stat">
       <span data-page-views data-path="{{.Path}}">--</span>
       <span data-page-views-label data-path="{{.Path}}">views</span>
@@ -18,7 +20,11 @@
       <span data-page-viewers data-path="{{.Path}}">--</span>
       <span>viewing</span>
     </span>
-    {{template "like_button" dict "Lang" .Lang "Path" .Path}}
+    {{end}}
+    {{if .HasComments}}
+    {{template "comment_button" dict "Lang" .Lang "Config" .Config "Href" "#comments" "Path" .CommentPath}}
+    {{end}}
+    {{if $stats}}{{template "like_button" dict "Lang" .Lang "Path" .Path}}{{end}}
   </div>
   {{end}}
 </div>

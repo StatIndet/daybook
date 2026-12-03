@@ -187,6 +187,7 @@ type IndexData struct {
 	Assets       Assets
 	HasMath      bool
 	HasArticle   bool
+	HasComments  bool
 	Summary      string
 	Date         string
 	Updated      string
@@ -356,6 +357,8 @@ type AboutData struct {
 	HasMath        bool
 	Spiral         GoldenSpiral
 	HasTranslation bool
+	HasComments    bool
+	CommentPath    string
 	Title          string
 	Summary        string
 	Date           string
