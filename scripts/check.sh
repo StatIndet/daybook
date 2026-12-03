@@ -47,6 +47,40 @@ site:
 profile:
   author:
     logoText: Smoke Test Vault
+seo:
+  pages:
+    notes:
+      description:
+        zh_CN: "测试笔记栏目。"
+        en_US: "Notes from the smoke test."
+    archive:
+      description:
+        zh_CN: "测试文章归档。"
+        en_US: " "
+    graph:
+      description:
+        zh_CN: "测试知识图谱。"
+    memos:
+      description:
+        zh_CN: "测试随记栏目。"
+    calendar:
+      description:
+        zh_CN: "测试发布日期。"
+    tag:
+      description:
+        en_US: "Related to {Tag} on {SiteName}."
+privacy:
+  sections:
+    hosting:
+      zh_CN: "托管文案测试。"
+    stats:
+      zh_CN: "统计文案测试。"
+    account:
+      zh_CN: "登录文案测试。"
+    likes:
+      zh_CN: "点赞文案测试。"
+    comments:
+      zh_CN: "评论文案测试。"
 YAML
 
 cat << 'ABOUT' > "$VAULT_DIR/vault/pages/about.md"
@@ -79,6 +113,7 @@ cat << 'MD' > "$VAULT_DIR/vault/notes/smoke-test.md"
 ---
 date: "2026-08-24"
 math: true
+tags: [smoke]
 ---
 Hello World from the smoke test!
 
@@ -167,6 +202,32 @@ if (!homeArticle.includes('<h1>Smoke Test Home</h1>') ||
     !homeEnglish.includes('An English homepage.') || homeEnglish.includes('article-page-meta') ||
     existsSync('public/github-profile.json')) {
   throw new Error('The generated homepages must come from the vault Markdown files');
+}
+for (const [route, description] of [
+  ['notes', '测试笔记栏目。'],
+  ['en_US/notes', 'Notes from the smoke test.'],
+  ['archive', '测试文章归档。'],
+  ['en_US/archive', 'Browse all articles, notes, and technical records in Daybook by timeline.'],
+  ['graph', '测试知识图谱。'],
+  ['memos', '测试随记栏目。'],
+  ['calendar', '测试发布日期。'],
+  ['en_US/calendar', 'Browse Daybook articles by publication date and tag.'],
+  ['tags/smoke', '浏览 Daybook 中与「smoke」相关的文章、笔记与技术记录。'],
+  ['en_US/tags/smoke', 'Related to smoke on Smoke Test Vault.'],
+]) {
+  const html = readFileSync(`public/${route}/index.html`, 'utf8');
+  const structuredData = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  if (!html.includes(`name="description" content="${description}"`) ||
+      !html.includes(`property="og:description" content="${description}"`) ||
+      !html.includes(`name="twitter:description" content="${description}"`) ||
+      !structuredData['@graph'].some(node => node.description === description)) {
+    throw new Error(`Collection metadata does not match its configured description or language default: ${route}`);
+  }
+}
+if (!home.includes('data-ui-text="privacy.hosting">托管文案测试。') ||
+    !homeEnglish.includes('data-ui-text="privacy.hosting">The hosting provider may log') ||
+    /data-ui-text="privacy\.(stats|account|likes|comments)"/.test(home)) {
+  throw new Error('Privacy notices must use the configured locale and follow the enabled features');
 }
 for (const asset of [
   '/js/giscus-loader.js',

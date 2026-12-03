@@ -360,6 +360,33 @@ For local review, build the updated CLI, run it in your vault, and start `dayboo
 
 右上角工具栏、手机导航抽屉和文章 metadata 提供「订阅本站更新（RSS）」入口，可打开或复制 `/rss.xml`。所有入口都订阅已发布的 notes 与 memos；当前 feed 提供标题、链接、日期和可选摘要，不提供逐篇修改或评论通知。纯静态部署可使用 RSS；喜欢功能需模板仓库的 Worker 与 D1。交互回归包含在 `scripts/check.sh` 中。
 
+### 栏目描述与隐私文案
+
+在外部 vault 的 `daybook.yaml` 中，可以按语言设置栏目描述和隐私面板中的段落。
+
+```yaml
+seo:
+  pages:
+    notes:
+      description:
+        zh_CN: "关于软件、写作和日常研究的笔记。"
+        en_US: "Notes on software, writing, and everyday research."
+    tag:
+      description:
+        zh_CN: '浏览 {SiteName} 中与「{Tag}」相关的内容。'
+privacy:
+  sections:
+    hosting:
+      zh_CN: "本站由 Example Hosting 托管。"
+      en_US: "This site is hosted by Example Hosting."
+```
+
+`seo.pages` 支持 `notes`、`archive`、`graph`、`memos`、`calendar` 和 `tag`。同一条描述用于网页摘要、社交分享预览和结构化数据。`tag` 描述可用 `{Tag}` 和 `{SiteName}` 插入标签名与站点名。
+
+`privacy.sections` 支持 `preferences`（浏览器偏好）、`stats`（统计）、`account`（登录）、`likes`（喜欢）、`comments`（评论）和 `hosting`（托管）。统计和喜欢段落随 `stats.enabled` 显示，评论段落随 Giscus 配置显示。启用统计或 Giscus 时会显示登录段落。
+
+各项均为纯文本。省略某种语言或留空时，使用该语言的内置文案。修改后在 vault 中运行 `daybook build`，即可在生成的页面中看到新文案。
+
 ### 隐私与统计
 
 页脚的「隐私」链接打开纸张面板，说明浏览器偏好、站点统计、GitHub 登录和评论。面板中的功能说明随站点配置显示。

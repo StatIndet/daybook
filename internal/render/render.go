@@ -406,39 +406,39 @@ func New(templatesDir string) Renderer {
 }
 
 func (r Renderer) RenderIndex(outputPath string, data IndexData) error {
-	return r.render(outputPath, "index.html", data)
+	return r.render(outputPath, "index.html", data, data.Config.Privacy)
 }
 
 func (r Renderer) RenderNotes(outputPath string, data NotesData) error {
-	return r.render(outputPath, "notes.html", data)
+	return r.render(outputPath, "notes.html", data, data.Config.Privacy)
 }
 
 func (r Renderer) RenderMemos(outputPath string, data MemosData) error {
-	return r.render(outputPath, "memos.html", data)
+	return r.render(outputPath, "memos.html", data, data.Config.Privacy)
 }
 
 func (r Renderer) RenderArchive(outputPath string, data ArchiveData) error {
-	return r.render(outputPath, "archive.html", data)
+	return r.render(outputPath, "archive.html", data, data.Config.Privacy)
 }
 
 func (r Renderer) RenderCalendar(outputPath string, data CalendarData) error {
-	return r.render(outputPath, "calendar.html", data)
+	return r.render(outputPath, "calendar.html", data, data.Config.Privacy)
 }
 
 func (r Renderer) RenderNote(outputPath string, data NoteData) error {
-	return r.render(outputPath, "note.html", data)
+	return r.render(outputPath, "note.html", data, data.Config.Privacy)
 }
 
 func (r Renderer) RenderAbout(outputPath string, data AboutData) error {
-	return r.render(outputPath, "about.html", data)
+	return r.render(outputPath, "about.html", data, data.Config.Privacy)
 }
 
 func (r Renderer) RenderGraph(outputPath string, data GraphData) error {
-	return r.render(outputPath, "graph.html", data)
+	return r.render(outputPath, "graph.html", data, data.Config.Privacy)
 }
 
 func (r Renderer) RenderTag(outputPath string, data TagData) error {
-	return r.render(outputPath, "tag.html", data)
+	return r.render(outputPath, "tag.html", data, data.Config.Privacy)
 }
 
 func NewGoldenSpiral() GoldenSpiral {
@@ -823,12 +823,13 @@ func pct(t, total float64) string {
 	return fmt.Sprintf("%.3f", t/total*100)
 }
 
-func (r Renderer) render(outputPath, pageTemplate string, data any) error {
+func (r Renderer) render(outputPath, pageTemplate string, data any, privacy config.PrivacyConfig) error {
 	files, err := r.templateFiles(pageTemplate)
 	if err != nil {
 		return fmt.Errorf("解析模板: %w", err)
 	}
 
+	translations := i18n.WithPrivacySections(privacy.Sections)
 	tmpl := template.New(filepath.Base(files[0])).Funcs(template.FuncMap{
 		"dict": func(values ...interface{}) (map[string]interface{}, error) {
 			if len(values)%2 != 0 {
@@ -862,8 +863,8 @@ func (r Renderer) render(outputPath, pageTemplate string, data any) error {
 			}
 			return strings.Join(parts, ",")
 		},
-		"T":              i18n.T,
-		"uiTranslations": func() template.JS { return template.JS(i18n.JSON()) },
+		"T":              translations.T,
+		"uiTranslations": func() template.JS { return template.JS(translations.JSON()) },
 		"tagURL": func(lang, tag string) template.URL {
 			prefix := ""
 			if lang == "en_US" {

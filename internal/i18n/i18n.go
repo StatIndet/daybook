@@ -1,11 +1,39 @@
 package i18n
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"maps"
+	"strings"
+)
 
-// JSON supplies the same interface translations to the client. Article content
-// never participates in UI language switching.
-func JSON() string {
-	data, _ := json.Marshal(dictionary)
+type Catalog struct {
+	entries map[string]map[string]string
+}
+
+var defaults = Catalog{entries: dictionary}
+
+// WithPrivacySections applies public, language-specific overrides to the
+// privacy notices. The same catalog renders the page and updates its UI.
+func WithPrivacySections(sections map[string]map[string]string) Catalog {
+	if len(sections) == 0 {
+		return defaults
+	}
+
+	merged := make(map[string]map[string]string, len(dictionary))
+	for lang, entries := range dictionary {
+		localized := maps.Clone(entries)
+		for _, section := range [...]string{"preferences", "stats", "account", "likes", "comments", "hosting"} {
+			if text := strings.TrimSpace(sections[section][lang]); text != "" {
+				localized["privacy."+section] = text
+			}
+		}
+		merged[lang] = localized
+	}
+	return Catalog{entries: merged}
+}
+
+func (c Catalog) JSON() string {
+	data, _ := json.Marshal(c.entries)
 	return string(data)
 }
 
@@ -109,7 +137,7 @@ var dictionary = map[string]map[string]string{
 		"footer.views":             "访问",
 		"footer.words":             "字数",
 		"footer.uptime":            "历时",
-		"seo.tag.description":      "浏览 Daybook 中与「%s」相关的文章、笔记与技术记录。",
+		"seo.tag.description":      "浏览 Daybook 中与「{Tag}」相关的文章、笔记与技术记录。",
 		"seo.notes.description":    "按时间线浏览 Daybook 的全部文章、笔记与技术记录。",
 		"seo.archive.description":  "按时间线浏览 Daybook 的全部文章、笔记与技术记录。",
 		"seo.graph.description":    "探索 Daybook 中的知识关联网络。",
@@ -225,7 +253,7 @@ var dictionary = map[string]map[string]string{
 		"footer.views":             "Views",
 		"footer.words":             "Words",
 		"footer.uptime":            "Uptime",
-		"seo.tag.description":      "Browse articles, notes, and technical records related to '%s' in Daybook.",
+		"seo.tag.description":      "Browse articles, notes, and technical records related to '{Tag}' in Daybook.",
 		"seo.notes.description":    "Browse all articles, notes, and technical records in Daybook by timeline.",
 		"seo.archive.description":  "Browse all articles, notes, and technical records in Daybook by timeline.",
 		"seo.graph.description":    "Explore the knowledge association network in Daybook.",
@@ -245,16 +273,15 @@ var dictionary = map[string]map[string]string{
 }
 
 func T(lang, key string) string {
-	if dict, ok := dictionary[lang]; ok {
-		if val, ok := dict[key]; ok {
-			return val
-		}
+	return defaults.T(lang, key)
+}
+
+func (c Catalog) T(lang, key string) string {
+	if text, ok := c.entries[lang][key]; ok {
+		return text
 	}
-	// Fallback to zh_CN
-	if dict, ok := dictionary["zh_CN"]; ok {
-		if val, ok := dict[key]; ok {
-			return val
-		}
+	if text, ok := c.entries["zh_CN"][key]; ok {
+		return text
 	}
 	return key
 }

@@ -82,7 +82,31 @@ async function checkPageComments(page, path, scrollBehavior) {
 }
 
 try {
-  await write('daybook.yaml', 'site:\n  url: https://example.com\ncomment:\n  enabled: true\n  provider: giscus\n  giscus:\n    repo: StatIndet/giscus\n    repoId: R_kgDOU4xqeQ\n    category: Announcements\n    categoryId: DIC_kwDOU4xqec4DG4Zb\nstats:\n  enabled: true\nprofile:\n  author:\n    logoText: Actions Test\n');
+  await write('daybook.yaml', `site:
+  url: https://example.com
+comment:
+  enabled: true
+  provider: giscus
+  giscus:
+    repo: StatIndet/giscus
+    repoId: R_kgDOU4xqeQ
+    category: Announcements
+    categoryId: DIC_kwDOU4xqec4DG4Zb
+stats:
+  enabled: true
+profile:
+  author:
+    logoText: Actions Test
+privacy:
+  sections:
+    hosting:
+      zh_CN: "本站由 <Example Hosting> 托管。"
+      en_US: "Hosted by <Example Hosting>."
+    preferences:
+      zh_CN: "本站在浏览器中保存外观偏好。"
+    likes:
+      zh_CN: "本站将喜欢与 GitHub 账号关联。"
+`);
   await write('vault/pages/about.md', '---\ntitle: About\ndate: 2026-10-01\nupdated: 2026-10-03\n---\nAbout.');
   await write('vault/pages/about-en.md', '---\ntitle: About\n---\nAbout in English.');
   await write('vault/pages/home.md', '---\ntitle: Home\ndate: 2026-11-24\nupdate: 2026-11-26\n---\nHome.');
@@ -175,6 +199,9 @@ try {
   assert(await privacy.isVisible());
   assert.equal(await privacy.getByRole('heading').innerText(), '隐私政策');
   assert.match(await privacy.innerText(), /页面浏览量.*在线人数/);
+  assert.equal(await privacy.locator('[data-ui-text="privacy.hosting"]').innerText(), '本站由 <Example Hosting> 托管。');
+  assert.equal(await privacy.locator('[data-ui-text="privacy.preferences"]').innerText(), '本站在浏览器中保存外观偏好。');
+  assert.equal(await privacy.locator('[data-ui-text="privacy.likes"]').innerText(), '本站将喜欢与 GitHub 账号关联。');
   assert.equal(await privacy.locator('[data-ui-text="privacy.comments"]').innerText(), '评论公开发布在 GitHub Discussions。');
   assert.equal(await privacy.locator('input').count(), 0);
   assert.equal(await privacy.locator('.paper-panel').evaluate(el => getComputedStyle(el).width), '860px');
@@ -286,6 +313,8 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('footer').getByRole('link', { name: 'Privacy', exact: true }).click();
   assert.equal(await privacy.getByRole('heading').innerText(), 'Privacy policy');
+  assert.equal(await privacy.locator('[data-ui-text="privacy.hosting"]').innerText(), 'Hosted by <Example Hosting>.');
+  assert.equal(await privacy.locator('[data-ui-text="privacy.preferences"]').innerText(), 'Your browser stores your theme, language, and reading preferences.');
   await privacy.getByRole('button', { name: 'Close' }).click();
   const feed = await (await context.request.get(base + '/rss.xml')).text();
   assert.match(feed, /\/notes\/example\//);
@@ -490,6 +519,7 @@ try {
   assert(await temporaryPrivacy.isHidden());
   await temporary.locator('footer [data-privacy-open]').click();
   assert(await temporaryPrivacy.isVisible(), 'Privacy link works after SPA navigation with browser storage blocked');
+  assert.equal(await temporaryPrivacy.locator('[data-ui-text="privacy.hosting"]').innerText(), '本站由 <Example Hosting> 托管。');
   await noStorage.close();
   console.log('Article actions and privacy passed: page views, live presence, likes, comments, RSS and the footer policy on desktop and mobile.');
 } finally {

@@ -74,8 +74,17 @@ func (p ProfileConfig) GetSlogan(lang string) string {
 }
 
 type SEOConfig struct {
-	HomeTitle       map[string]string `yaml:"homeTitle"`
-	HomeDescription map[string]string `yaml:"homeDescription"`
+	HomeTitle       map[string]string        `yaml:"homeTitle"`
+	HomeDescription map[string]string        `yaml:"homeDescription"`
+	Pages           map[string]PageSEOConfig `yaml:"pages,omitempty"`
+}
+
+type PageSEOConfig struct {
+	Description map[string]string `yaml:"description"`
+}
+
+type PrivacyConfig struct {
+	Sections map[string]map[string]string `yaml:"sections"`
 }
 
 type GiscusConfig struct {
@@ -132,6 +141,7 @@ type Config struct {
 	GitHub  GitHubConfig  `yaml:"github"`
 	Profile ProfileConfig `yaml:"profile"`
 	SEO     SEOConfig     `yaml:"seo"`
+	Privacy PrivacyConfig `yaml:"privacy,omitempty"`
 	Comment CommentConfig `yaml:"comment"`
 	Stats   StatsConfig   `yaml:"stats"`
 	Share   ShareConfig   `yaml:"share"`

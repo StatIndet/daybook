@@ -701,7 +701,7 @@ func Build(options Options) (BuildResult, error) {
 				Config:      options.Config,
 				Lang:        lang,
 				Title:       i18n.T(lang, "nav.notes"),
-				Description: i18n.T(lang, "seo.notes.description"),
+				Description: pageDescription(options.Config.SEO, lang, "notes"),
 				PageURL:     pageURL,
 				Alternates:  notesAlternates,
 			}
@@ -773,7 +773,7 @@ func Build(options Options) (BuildResult, error) {
 			Tags: tagLinks,
 			SEO: seo.BuildForCollection(seo.BuilderArgs{
 				Config: options.Config, Lang: lang, Title: i18n.T(lang, "nav.memos"),
-				Description: i18n.T(lang, "seo.memos.description"), PageURL: memosURL,
+				Description: pageDescription(options.Config.SEO, lang, "memos"), PageURL: memosURL,
 				Alternates: []seo.Alternate{{Lang: "zh_CN", URL: "/memos/"}, {Lang: "en_US", URL: "/en_US/memos/"}},
 			}),
 		}
@@ -790,7 +790,7 @@ func Build(options Options) (BuildResult, error) {
 			Config:      options.Config,
 			Lang:        lang,
 			Title:       i18n.T(lang, "nav.archive"),
-			Description: i18n.T(lang, "seo.archive.description"),
+			Description: pageDescription(options.Config.SEO, lang, "archive"),
 			PageURL:     joinURL("/", langPrefix, "archive"),
 			Alternates:  archiveAlternates,
 		}
@@ -859,7 +859,7 @@ func Build(options Options) (BuildResult, error) {
 			Articles:     buildCalendarArticles(archiveNotes, searchTextByURL),
 			SEO: seo.BuildForCollection(seo.BuilderArgs{
 				Config: options.Config, Lang: lang, Title: i18n.T(lang, "nav.calendar"),
-				Description: i18n.T(lang, "seo.calendar.description"), PageURL: calendarURL,
+				Description: pageDescription(options.Config.SEO, lang, "calendar"), PageURL: calendarURL,
 				Alternates: []seo.Alternate{{Lang: "zh_CN", URL: "/calendar/"}, {Lang: "en_US", URL: "/en_US/calendar/"}},
 			}),
 		}
@@ -944,7 +944,7 @@ func Build(options Options) (BuildResult, error) {
 			Config:      options.Config,
 			Lang:        lang,
 			Title:       i18n.T(lang, "nav.graph"),
-			Description: i18n.T(lang, "seo.graph.description"),
+			Description: pageDescription(options.Config.SEO, lang, "graph"),
 			PageURL:     joinURL("/", langPrefix, "graph"),
 			Alternates:  graphAlternates,
 		}
@@ -985,6 +985,10 @@ func Build(options Options) (BuildResult, error) {
 			}
 
 			baseTagPath := joinURL("/", langPrefix, "tags", seo.TagSlug(tagLink.Name))
+			tagDescription := strings.NewReplacer(
+				"{Tag}", tagLink.Name,
+				"{SiteName}", options.Config.GetSiteName(lang),
+			).Replace(pageDescription(options.Config.SEO, lang, "tag"))
 			totalPages := int(math.Ceil(float64(len(tagNotes)) / float64(PageSize)))
 			if totalPages == 0 {
 				totalPages = 1
@@ -1037,7 +1041,7 @@ func Build(options Options) (BuildResult, error) {
 					Config:      options.Config,
 					Lang:        lang,
 					Title:       "#" + tagLink.Name,
-					Description: fmt.Sprintf(i18n.T(lang, "seo.tag.description"), tagLink.Name),
+					Description: tagDescription,
 					PageURL:     pageURL,
 					Alternates:  tagAlternates,
 				}
