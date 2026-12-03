@@ -191,7 +191,10 @@ try {
   await navigate(mobile, article);
   await busy(mobile);
   await mobile.waitForFunction(() => document.querySelector('[data-navigation-logo]').textContent === 'Loading...');
-  assert.equal((await mobile.locator('.navigation-progress').boundingBox()).height, 2);
+  const progress = await mobile.locator('.navigation-progress').boundingBox();
+  const mobileHeader = await mobile.locator('#mobile-top-bar').boundingBox();
+  assert.equal(progress.height, 2);
+  assert.equal(progress.y, mobileHeader.y, 'The loading track sits on the top edge of the mobile header');
   const busyMenu = await mobile.locator('#mobile-menu-toggle').boundingBox();
   assert.equal(busyMenu.x, menu.x, 'Label replacement does not shift the menu');
   assert(busyMenu.y >= 0, 'Loading reveals a hidden top bar');
