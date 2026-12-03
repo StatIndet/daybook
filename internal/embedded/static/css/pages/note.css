@@ -401,25 +401,12 @@
 }
 
 .note-tag-capsule {
-  background: var(--color-paper);
-  border: 1px solid var(--color-line);
   border-radius: 999px;
-  color: var(--color-muted);
   display: inline-flex;
   font-family: var(--font-ui);
   font-size: 0.85rem;
   padding: 0.35rem 0.9rem;
   text-decoration: none;
-  transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease;
-}
-
-.note-tag-capsule:hover,
-.note-tag-capsule:focus-visible {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
 }
 
 .post-comments {

@@ -23,7 +23,7 @@
       <nav class="notes-tag-list" aria-label="标签筛选">
         {{range .Tags}}
         <a class="notes-tag-link" href="{{.URL}}" data-notes-tag="{{.Name}}">
-          <span class="notes-tag-text">{{.Name}}</span>
+          <span class="notes-tag-text">#{{.Name}}</span>
         </a>
         {{end}}
       </nav>
