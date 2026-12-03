@@ -13,7 +13,7 @@
       {{if .Tags}}
       <nav class="notes-tag-list" aria-label="标签列表">
         {{range .Tags}}
-        <a class="notes-tag-link" href="{{.URL}}" data-mobile-tag="{{.Name}}" style="--tag-index: {{.Index}}; --tag-exit-index: {{.ReverseIndex}};">
+        <a class="notes-tag-link" href="{{.URL}}" data-mobile-tag="{{.Name}}">
           <span class="notes-tag-text">{{.Name}}</span>
           <span class="notes-tag-measure" aria-hidden="true">{{.Name}}</span>
         </a>

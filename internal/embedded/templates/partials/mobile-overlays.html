@@ -22,7 +22,7 @@
       {{if .Tags}}
       <nav class="notes-tag-list" aria-label="标签筛选">
         {{range .Tags}}
-        <a class="notes-tag-link" href="{{.URL}}" data-notes-tag="{{.Name}}" style="--tag-index: {{.Index}}; --tag-exit-index: {{.ReverseIndex}};">
+        <a class="notes-tag-link" href="{{.URL}}" data-notes-tag="{{.Name}}">
           <span class="notes-tag-text">{{.Name}}</span>
         </a>
         {{end}}

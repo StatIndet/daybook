@@ -388,15 +388,10 @@
   font-size: 0.85rem;
   line-height: 1.35;
   max-width: 100%;
-  opacity: 0;
   padding: 0.35rem 0.9rem;
   position: relative;
   text-decoration: none;
-  transform: translateY(7px);
-  transition-property: border-color, color, opacity, transform;
-  transition-duration: 160ms, 160ms, 180ms, 320ms;
-  transition-timing-function: ease, ease, ease, var(--ease-out);
-  transition-delay: 0ms;
+  transition: border-color 160ms ease, color 160ms ease;
 }
 
 .notes-tag-link span {
@@ -407,11 +402,18 @@
   white-space: nowrap;
 }
 
-.notes-tools.is-tags-open .notes-tag-link,
-body.is-tags-overlay-open .mobile-tags-overlay .notes-tag-link {
-  opacity: 1;
-  transform: translateY(0);
-  transition-delay: 0ms, 0ms, calc(var(--tag-index, 0) * 42ms), calc(var(--tag-index, 0) * 42ms);
+@media (prefers-reduced-motion: no-preference) {
+  .notes-tools.is-tags-open .notes-tag-list,
+  body.is-tags-overlay-open .mobile-tags-overlay .notes-tag-list {
+    animation: notes-tag-list-enter 180ms var(--ease-out) both;
+  }
+
+  @keyframes notes-tag-list-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 .notes-tag-link:hover,
@@ -436,14 +438,12 @@ body.is-tags-overlay-open .mobile-tags-overlay .notes-tag-link {
 @media (prefers-reduced-motion: reduce) {
   .notes-tools,
   .notes-tool-panel,
-  .notes-search-input,
-  .notes-tag-link {
+  .notes-search-input {
     transition-delay: 0ms !important;
   }
 
   .notes-tool-panel,
-  .notes-search-input,
-  .notes-tag-link {
+  .notes-search-input {
     transform: none !important;
   }
 }
