@@ -463,7 +463,11 @@ privacy:
     await homeLike.click();
     await ready(homeLike, true, 1);
     await page.setViewportSize({ width: 320, height: 800 });
-    assert(await homeMeta.evaluate(el => getComputedStyle(el).alignItems === 'flex-end' && el.scrollWidth <= el.clientWidth + 1));
+    assert(await homeMeta.evaluate(el => {
+      const right = el.getBoundingClientRect().right;
+      return [...el.children].every(row => Math.abs(row.getBoundingClientRect().right - right) <= 1)
+        && el.scrollWidth <= el.clientWidth + 1;
+    }), 'Homepage metadata stays right-aligned and fits at 320px');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await checkPageComments(page, path, 'smooth');
