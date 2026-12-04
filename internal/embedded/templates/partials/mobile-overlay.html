@@ -1,8 +1,8 @@
 {{define "mobile_overlay"}}
 <div class="mobile-overlay-container" id="mobile-overlay-container" aria-hidden="true">
-  <div class="mobile-overlay-mask" id="mobile-overlay-mask"></div>
+  <div class="mobile-overlay-mask" id="mobile-overlay-mask" aria-hidden="true"></div>
 
-  <div class="mobile-overlay mobile-tags-overlay" id="mobile-tags-overlay" data-overlay-panel="tags" aria-labelledby="mobile-tags-title">
+  <section class="mobile-overlay mobile-tags-overlay desktop-tool-drawer" id="mobile-tags-overlay" data-overlay-panel="tags" aria-labelledby="mobile-tags-title" inert>
     <div class="mobile-overlay-header">
       <h2 class="mobile-overlay-title" id="mobile-tags-title" data-ui-text="action.tags">{{T .Lang "action.tags"}}</h2>
       <button class="mobile-overlay-close" type="button" aria-label="{{T .Lang "action.close"}}" data-ui-aria="action.close" data-overlay-close>
@@ -23,7 +23,7 @@
       <p class="mobile-overlay-empty" data-ui-text="tag.empty">{{T .Lang "tag.empty"}}</p>
       {{end}}
     </div>
-  </div>
+  </section>
 
   {{if eq .PageKind "calendar"}}
   <dialog class="mobile-overlay mobile-calendar-tags-overlay mobile-page-drawer" id="mobile-calendar-tags-overlay" data-overlay-panel="calendar-tags" aria-labelledby="mobile-calendar-tags-title" inert>
@@ -53,7 +53,7 @@
   </dialog>
   {{end}}
 
-  <div class="mobile-overlay mobile-search-overlay" id="mobile-search-overlay" data-overlay-panel="search" aria-label="搜索">
+  <section class="mobile-overlay mobile-search-overlay desktop-tool-drawer" id="mobile-search-overlay" data-overlay-panel="search" aria-label="{{T .Lang "action.search"}}" data-ui-aria="action.search" inert>
     <div class="mobile-overlay-header">
       <div class="mobile-search-input-wrapper">
         <span class="material-symbol mobile-search-icon" aria-hidden="true">search</span>
@@ -67,7 +67,7 @@
       <div class="mobile-search-results" id="mobile-search-results" data-site-search-results hidden></div>
       {{template "search_status" dict "Lang" .Lang "Class" "mobile-overlay-empty"}}
     </div>
-  </div>
+  </section>
 </div>
 {{end}}
 

@@ -49,6 +49,23 @@ async function searchResults(page, selector, expected) {
   }, { selector, expected });
 }
 
+async function checkDesktopToolDrawer(panel) {
+  await panel.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
+  assert(await panel.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    const container = element.parentElement.getBoundingClientRect();
+    const header = document.querySelector('.site-header').getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const surface = getComputedStyle(element, '::before');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? style.transitionProperty === 'none'
+      : style.transitionProperty.startsWith('transform') && style.transitionDuration.startsWith('0.42s');
+    return Math.abs(bounds.right - container.right) < 1 && bounds.left > container.left + container.width / 2 &&
+      bounds.top >= header.bottom && style.borderLeftWidth === '0px' && motion &&
+      surface.backdropFilter === 'blur(12px)' && surface.maskImage.startsWith('linear-gradient');
+  }), 'The desktop tool uses a soft-edged right drawer below the header');
+}
+
 const alpha = '/memos/alpha-record/';
 const beta = '/memos/beta-record/';
 const gamma = '/memos/gamma-record/';
@@ -179,14 +196,19 @@ A portrait between paragraphs.
   await page.evaluate(() => { window.__memosDocument = document; });
 
   console.log('Checking combined desktop search on the notes page...');
-  const searchButton = page.locator('.site-tools [data-notes-tool="search"]');
-  const search = page.locator('.site-tools [data-notes-search]');
-  const desktopResults = '[data-desktop-search-results]';
+  const searchButton = page.locator('.site-tools [data-mobile-overlay-target="search"]');
+  const searchPanel = page.locator('#mobile-search-overlay');
+  const search = searchPanel.locator('#mobile-search-input');
+  const desktopResults = '#mobile-search-results';
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await searchButton.click();
+  await page.waitForFunction(() => document.activeElement?.id === 'mobile-search-input');
+  await checkDesktopToolDrawer(searchPanel);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await search.fill('sharedsignal');
   await searchResults(page, desktopResults, [reference, alpha, beta]);
   await searchResults(page, '.notes-search-results', [reference]);
-  assert(await page.locator(desktopResults).isVisible(), 'The results are visible below the desktop search input');
+  assert(await searchPanel.locator(desktopResults).isVisible(), 'The drawer contains the input and results');
   assert.equal(await page.locator('.notes-list .notes-month').first().isVisible(), false);
   await search.fill('gentleword');
   await searchResults(page, desktopResults, [alpha]);
@@ -195,6 +217,8 @@ A portrait between paragraphs.
   await page.locator('.notes-list .notes-month').first().waitFor();
   await page.locator(desktopResults).waitFor({ state: 'hidden' });
   await page.keyboard.press('Escape');
+  assert.equal(await searchButton.getAttribute('aria-expanded'), 'false');
+  assert(await searchButton.evaluate(button => button === document.activeElement), 'Escape restores focus to search');
 
   await page.locator('.site-nav a[href="/memos/"]').click();
   await settled(page, 'memos');
@@ -454,6 +478,7 @@ A portrait between paragraphs.
   await settled(page, 'memos');
   await visibleCards(page, [alpha]);
   assert.equal(await search.inputValue(), 'gentleword', 'Browser back restores the memo query');
+  assert.equal(await searchButton.getAttribute('aria-expanded'), 'false', 'Browser back leaves the filtered page accessible');
   assert.equal(await sidebar.locator('[data-memo-tag="reading"]').getAttribute('aria-pressed'), 'true', 'Browser back restores the tag filter');
   assert(await page.evaluate(() => window.__memosDocument === document), 'Browser back restores memos within the SPA');
   await page.locator('[data-memos-reset]').click();
@@ -503,10 +528,16 @@ A portrait between paragraphs.
     assert.deepEqual(await page.locator(selector).evaluateAll(links => links.slice(-3).map(link => link.getAttribute('href'))), navOrder);
   }
   const globalTags = page.locator('#mobile-tags-overlay');
-  await page.locator('.site-tools [data-mobile-overlay-target="tags"]').click();
+  const tagsButton = page.locator('.site-tools [data-mobile-overlay-target="tags"]');
+  await searchButton.click();
+  await tagsButton.click();
   await globalTags.waitFor({ state: 'visible' });
+  assert.equal(await searchButton.getAttribute('aria-expanded'), 'false', 'Tags replaces the search drawer');
+  await checkDesktopToolDrawer(globalTags);
   assert.deepEqual(await globalTags.locator('[data-mobile-tag]').evaluateAll(links => links.map(link => link.dataset.mobileTag)), ['notebook', 'shared']);
-  await globalTags.locator('[data-overlay-close]').click();
+  assert.equal(await page.locator('.page-frame main').evaluate(main => getComputedStyle(main).visibility), 'visible');
+  await page.locator('#mobile-overlay-mask').click({ position: { x: 20, y: 20 } });
+  assert.equal(await tagsButton.getAttribute('aria-expanded'), 'false', 'Clicking outside closes the drawer');
 
   console.log('Checking mobile note tags and independent memo filters...');
   await page.setViewportSize({ width: 390, height: 844 });

@@ -1,23 +1,8 @@
 import { escapeHTML, getSearchQuery, highlightMatches, normalizeSearchText, searchArticles, setSearchQuery, type SearchResult } from "./search-engine";
 
-const desktopToggle = '.site-tools [data-notes-tool="search"]';
-const desktopInput = '.site-tools [data-notes-search]';
-const searchInputs = `${desktopInput}, #mobile-search-input`;
+const searchInputID = "mobile-search-input";
 let debounceTimer = 0;
 let revision = 0;
-
-function setDesktopSearch(open: boolean, focus = false): void {
-  const button = document.querySelector<HTMLButtonElement>(desktopToggle);
-  const panel = document.getElementById("notes-search-panel");
-  if (!panel) return;
-
-  panel.closest("[data-notes-tools]")?.classList.toggle("is-search-open", open);
-  panel.closest("[data-notes-tools]")?.classList.toggle("has-open-panel", open);
-  panel.inert = !open;
-  panel.setAttribute("aria-hidden", String(!open));
-  button?.setAttribute("aria-expanded", String(open));
-  if (open && focus) panel.querySelector<HTMLInputElement>("[data-notes-search]")?.focus();
-}
 
 function renderCard(item: SearchResult, query: string, inList: boolean): string {
   const url = escapeHTML(item.url);
@@ -102,9 +87,8 @@ function setGlobalResults(html: string, status: SearchStatus): void {
 async function renderSearch(): Promise<void> {
   const ticket = ++revision;
   const query = getSearchQuery();
-  document.querySelectorAll<HTMLInputElement>(searchInputs).forEach(input => {
-    if (input.value.trim() !== query) input.value = query;
-  });
+  const input = document.getElementById(searchInputID) as HTMLInputElement | null;
+  if (input && input.value.trim() !== query) input.value = query;
 
   renderNotesList(query);
   setGlobalResults("", query ? "loading" : "");
@@ -134,13 +118,12 @@ function syncPageSearch(): void {
     return;
   }
 
-  setDesktopSearch(Boolean(getSearchQuery()) && matchMedia("(min-width: 961px)").matches);
   void renderSearch();
 }
 
 document.addEventListener("input", event => {
   const input = event.target;
-  if (!(input instanceof HTMLInputElement) || !input.matches(searchInputs) || (event as InputEvent).isComposing) return;
+  if (!(input instanceof HTMLInputElement) || input.id !== searchInputID || (event as InputEvent).isComposing) return;
   clearTimeout(debounceTimer);
   ++revision;
   debounceTimer = window.setTimeout(() => {
@@ -148,29 +131,7 @@ document.addEventListener("input", event => {
   }, 150);
 });
 
-document.addEventListener("click", event => {
-  const target = event.target;
-  if (!(target instanceof Element)) return;
-  const button = target.closest(desktopToggle);
-  if (button) {
-    const open = button.getAttribute("aria-expanded") !== "true";
-    window.daybookCloseMobileOverlays?.();
-    setDesktopSearch(open, open);
-    if (open) void renderSearch();
-  } else if (target.closest('[data-mobile-overlay-target="search"]')) {
-    void renderSearch();
-  } else if (target.closest('[data-mobile-overlay-target="tags"], [data-mobile-overlay-target="memo-filters"]')) {
-    setDesktopSearch(false);
-  }
-});
-
-document.addEventListener("keydown", event => {
-  const button = document.querySelector<HTMLButtonElement>(desktopToggle);
-  if (event.key !== "Escape" || button?.getAttribute("aria-expanded") !== "true") return;
-  setDesktopSearch(false);
-  button.focus();
-});
-
+document.addEventListener("daybook:search-open", () => void renderSearch());
 document.addEventListener("daybook:search-change", () => {
   clearTimeout(debounceTimer);
   void renderSearch();

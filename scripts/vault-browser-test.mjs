@@ -137,26 +137,23 @@ if (fixtures) {
         assert.equal(await page.locator('.home-footer').count(), 1);
         const footer = await page.locator('.home-footer').boundingBox();
         assert.ok(Math.abs(footer.x + footer.width / 2 - 720) < 8);
-        await page.locator('.site-tools [data-notes-tool="search"]').click();
-        await page.locator('[data-notes-search]').fill('Markdown');
-        if (kind === 'notes') await page.waitForSelector('.notes-search-results .notes-item');
-        else await page.waitForSelector('[data-desktop-search-results] .notes-item');
+        await page.locator('.site-tools [data-mobile-overlay-target="search"]').click();
+        await page.locator('#mobile-search-input').fill('Markdown');
+        await page.waitForSelector('#mobile-search-results .notes-item');
         await page.keyboard.press('Escape');
-        const searchStyle = await page.locator('.site-tools .notes-tools').evaluate(el => {
-          const style = getComputedStyle(el);
-          return { shadow: style.boxShadow, background: style.backgroundColor };
-        });
-        assert.equal(searchStyle.shadow, 'none');
-        assert.equal(searchStyle.background, 'rgba(0, 0, 0, 0)');
         const scrollBefore = await page.evaluate(() => scrollY);
         await page.locator('.site-tools [data-mobile-overlay-target="tags"]').click();
         await page.waitForFunction(() => document.body.classList.contains('is-tags-overlay-open'));
         assert.ok(await page.locator('#mobile-tags-overlay .notes-tag-link').count() > 0);
-        const tags = await page.locator('#mobile-tags-overlay .mobile-overlay-content').boundingBox();
-        const center = await page.evaluate(() => document.body.getBoundingClientRect().width / 2);
-        assert.ok(Math.abs(tags.x + tags.width / 2 - center) <= 1, 'Desktop tags must be centered in the viewport');
+        const tagsPanel = page.locator('#mobile-tags-overlay');
+        await tagsPanel.evaluate(panel => Promise.all(panel.getAnimations().map(animation => animation.finished)));
+        const tags = await tagsPanel.boundingBox();
+        const container = await page.locator('#mobile-overlay-container').boundingBox();
+        const header = await page.locator('.site-header').boundingBox();
+        assert.ok(Math.abs(tags.x + tags.width - container.x - container.width) <= 1 && tags.y >= header.y + header.height,
+          'Desktop tags open on the right below the header');
         assert.equal(await page.locator('.page-frame main').first().evaluate(el => el.inert), true);
-        assert.equal(await page.locator('.page-frame main').first().evaluate(el => getComputedStyle(el).visibility), 'hidden');
+        assert.equal(await page.locator('.page-frame main').first().evaluate(el => getComputedStyle(el).visibility), 'visible');
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('.page-frame main').first().evaluate(el => el.inert), false);
         assert.equal(await page.evaluate(() => scrollY), scrollBefore);

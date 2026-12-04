@@ -29,7 +29,7 @@
 {{define "notes_footer_actions"}}
 <div class="notes-footer-actions" aria-label="页面操作">
   {{template "github_account" .}}
-  <button class="notes-action-button" type="button" aria-label="{{T .Lang "action.search"}}" data-ui-aria="action.search" aria-expanded="false" aria-controls="notes-search-panel" data-tooltip="{{T .Lang "tooltip.search"}}" data-ui-tooltip="tooltip.search" data-notes-tool="search">
+  <button class="notes-action-button" type="button" aria-label="{{T .Lang "action.search"}}" data-ui-aria="action.search" aria-expanded="false" aria-controls="mobile-search-overlay" data-tooltip="{{T .Lang "tooltip.search"}}" data-ui-tooltip="tooltip.search" data-mobile-overlay-target="search">
     <span class="material-symbol" aria-hidden="true">search</span>
   </button>
   <button class="notes-action-button" type="button" aria-label="{{T .Lang "action.tags"}}" data-ui-aria="action.tags" aria-expanded="false" aria-controls="mobile-tags-overlay" data-tooltip="{{T .Lang "tooltip.tags"}}" data-ui-tooltip="tooltip.tags" data-mobile-overlay-target="tags">
@@ -45,14 +45,6 @@
 
 {{define "site_tools"}}
 <div class="site-tools" aria-label="页面操作">
-    {{template "notes_footer_actions" .}}
-    <div class="notes-tools" data-notes-tools>
-      <div class="notes-tool-panel notes-search-panel" id="notes-search-panel" data-notes-panel="search" aria-hidden="true" inert>
-        <input class="notes-search-input" type="search" placeholder="{{T .Lang "search.placeholder"}}" data-ui-placeholder="search.placeholder" autocomplete="off" spellcheck="false" aria-label="{{T .Lang "search.placeholder"}}" data-ui-aria="search.placeholder" data-notes-search>
-        <div class="desktop-search-results" data-desktop-search-results data-site-search-results hidden></div>
-        {{template "search_status" dict "Lang" .Lang "Class" "notes-tool-empty"}}
-      </div>
-
-    </div>
+  {{template "notes_footer_actions" .}}
 </div>
 {{end}}
