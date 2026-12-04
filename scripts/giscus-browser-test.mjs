@@ -211,7 +211,9 @@ try {
   assert.equal(params.get('emitMetadata'), '0');
   assert.equal(params.get('inputPosition'), 'top');
   assert.equal(params.get('session'), 'oauth-token');
-  assert.equal(await page.locator('[data-github-account]').getAttribute('title'), 'reader · Sign out');
+  const accountButton = page.locator('[data-github-account]');
+  await page.locator('[data-github-account][data-tooltip="reader · Sign out"]').waitFor();
+  assert.equal(await accountButton.getAttribute('title'), null);
   assert.equal(params.get('origin'), `${base}/notes/first/?ui=en_US#giscus`);
   assert.equal(params.get('theme'), `${base}/css/components/giscus-default-light.123456.css`);
   assert.equal(new URL(requests[0]).pathname, '/en/widget');
@@ -228,6 +230,7 @@ try {
   await frame().waitForFunction(() => window.received.at(-1)?.lang === 'zh-CN' && window.received.at(-1)?.theme.includes('warm-dark'));
   assert.deepEqual(await frame().evaluate(() => window.received.at(-1)), { theme: `${base}/css/components/giscus-warm-dark.123456.css`, lang: 'zh-CN' });
   assert.equal(await page.locator('#giscus iframe').getAttribute('title'), '评论');
+  assert.equal(await accountButton.getAttribute('data-tooltip'), 'reader · 退出登录');
   assert(await page.evaluate(() => window.initialFrame === document.querySelector('#giscus iframe')), 'Appearance changes preserve iframe identity');
   assert.equal(requests.length, 1, 'Appearance changes do not reload discussions');
 
@@ -249,6 +252,7 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem('giscus-session')), null);
   assert.equal(new URL(requests.at(-1)).searchParams.get('session'), '');
   assert.equal(await page.locator('[data-account-logout]').isHidden(), true);
+  assert.equal(await accountButton.getAttribute('data-tooltip'), '使用 GitHub 登录');
   assert(await page.evaluate(() => window.initialFrame === document.querySelector('#giscus iframe')), 'Logout reloads the current iframe');
 
   await switchPage('/notes/pending/');

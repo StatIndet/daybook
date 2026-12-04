@@ -36,6 +36,8 @@ try {
   assert.equal(await pickerLabel.textContent(), '2026年12月');
   assert.equal(await publishedDay.getAttribute('aria-current'), 'date');
   assert.deepEqual((await titles()).sort(), expected, 'Publication day contains both language versions of the collection');
+  assert.equal(await publishedDay.locator('.calendar-day-article:is([title], [data-tooltip])').count(), 0,
+    'Article labels in the grid do not repeat themselves as tooltips');
   assert.equal(await updatedDay.locator('.calendar-day-article').count(), 0, 'Update date does not move the article');
   assert.equal(await calendar.locator('[data-calendar-articles]').evaluate(script => JSON.parse(script.textContent).length), 3,
     'The calendar lists articles from notes, with memos excluded');

@@ -220,6 +220,12 @@ privacy:
     return route.fulfill({ status: 302, headers: { Location: callback.href } });
   });
   const account = page.locator('.site-tools [data-github-account]');
+  await account.hover();
+  await page.waitForFunction(() => {
+    const button = document.querySelector('.site-tools [data-github-account]');
+    const tooltip = getComputedStyle(button, '::after');
+    return tooltip.content === '"使用 GitHub 登录"' && tooltip.opacity === '1';
+  });
   await account.click();
   await page.waitForFunction(() => document.querySelector('[data-account-avatar]')?.getAttribute('src')?.includes('/u/42'));
   assert.equal(await account.getAttribute('aria-label'), '退出登录');

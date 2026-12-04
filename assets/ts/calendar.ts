@@ -193,7 +193,6 @@
           const title = document.createElement('span');
           title.className = 'calendar-day-article';
           title.textContent = post.title;
-          title.title = post.title;
           button.append(title);
         }
         const cell = document.createElement('div');

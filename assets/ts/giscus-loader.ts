@@ -50,7 +50,7 @@ function renderAccount(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-github-account]')) {
     button.dataset.uiAria = session ? 'account.logout' : 'account.login';
     button.setAttribute('aria-label', label);
-    button.title = account ? account.login + ' · ' + label : label;
+    button.dataset.tooltip = account ? account.login + ' · ' + label : label;
     button.querySelector('[data-account-mark]')!.toggleAttribute('hidden', !!account);
     button.querySelector('[data-account-label]')!.toggleAttribute('hidden', !!session);
     button.querySelector('[data-account-logout]')!.toggleAttribute('hidden', !session);

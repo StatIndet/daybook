@@ -1709,3 +1709,11 @@ body:has(.rss-dialog[open]) { overflow: hidden; }
 .github-account img { border-radius: 50%; }
 .github-account .material-symbol { font-size: 1rem; }
 .mobile-drawer-funcs .github-account { align-self: flex-start; width: max-content; }
+.mobile-drawer-funcs .github-account[data-tooltip]::after {
+  left: 0;
+  max-width: calc(var(--side-drawer-width) - 48px);
+  overflow-wrap: anywhere;
+  transform: none;
+  white-space: normal;
+  width: max-content;
+}
