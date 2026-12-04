@@ -309,14 +309,20 @@
 
 @media (prefers-reduced-motion: no-preference) {
   body.is-tags-overlay-open .mobile-tags-overlay .notes-tag-list {
-    animation: notes-tag-list-enter 180ms var(--ease-out) both;
+    animation: tool-content-enter 180ms var(--ease-out) both;
   }
 
-  @keyframes notes-tag-list-enter {
+  @keyframes tool-content-enter {
     from {
       opacity: 0;
       transform: translateY(4px);
     }
+  }
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+  body.is-search-overlay-open .mobile-search-overlay > :is(.mobile-overlay-header, .mobile-overlay-content) {
+    animation: tool-content-enter 180ms var(--ease-out) both;
   }
 }
 
