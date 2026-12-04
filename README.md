@@ -239,6 +239,17 @@ Notes and memos use the Markdown filename (without `.md`) as their title. The `t
 
 Chinese and English article versions both appear in Notes, Archive, tags, search and the graph. Each article keeps its canonical URL and original text. The global language button changes the interface; on an article it uses `?ui=zh_CN` or `?ui=en_US`. The separate `translate` icon in article metadata opens the corresponding translation. Existing `/en_US/` URL paths remain unchanged; HTML language and `hreflang` values use BCP 47 (`zh-CN`, `en-US`).
 
+Add a review label to a note's `tags` frontmatter to show its matching icon in the notes list, article header and search results. Each pair displays one icon even if the note includes both labels.
+
+| Chinese tag | English tag | Material Symbol |
+| --- | --- | --- |
+| `乐评` | `music-review` | `music_note_2` |
+| `书评` | `book-review` | `menu_book` |
+| `游戏` | `game` | `sports_esports` |
+| `影评` | `screen-review` | `movie` |
+
+Music embeds render independently of the review icon.
+
 ### Interactive graph
 
 The upper-left toolbar on `/graph/` provides search, orphans, tags, attachments, existing notes only, a timeline, recentering and graph settings. Search opens a compact query field below the toolbar. Graph settings opens the always-expanded Display and Forces sections. On narrow screens the toolbar uses two rows and settings open as a fullscreen layer. Settings stay in the current browser and are shared across interface languages. Recenter only moves the camera. Restore defaults clears queries and tuning while keeping a local graph’s scope. Use Full graph to leave that scope.

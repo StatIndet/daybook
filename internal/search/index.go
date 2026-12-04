@@ -11,23 +11,23 @@ import (
 )
 
 type IndexVersion struct {
-	Title          string        `json:"title"`
-	Summary        string        `json:"summary"`
-	Text           string        `json:"text,omitempty"`
-	Tags           []string      `json:"tags"`
-	TagIDs         []string      `json:"tagIDs"`
-	Date           string        `json:"date"`
-	URL            string        `json:"url"`
-	ReadingTime    string        `json:"readingTime,omitempty"`
-	ReadingMinutes int           `json:"readingMinutes,omitempty"`
-	Updated        string        `json:"updated"`
-	Slug           string        `json:"slug"`
-	Pinned         bool          `json:"pinned"`
-	HasMusic       bool          `json:"hasMusic"`
-	HasTranslation bool          `json:"hasTranslation"`
-	TitleLayout    template.HTML `json:"titleLayout"`
-	Section        string        `json:"section"`
-	Location       string        `json:"location,omitempty"`
+	Title            string                    `json:"title"`
+	Summary          string                    `json:"summary"`
+	Text             string                    `json:"text,omitempty"`
+	Tags             []string                  `json:"tags"`
+	TagIDs           []string                  `json:"tagIDs"`
+	Date             string                    `json:"date"`
+	URL              string                    `json:"url"`
+	ReadingTime      string                    `json:"readingTime,omitempty"`
+	ReadingMinutes   int                       `json:"readingMinutes,omitempty"`
+	Updated          string                    `json:"updated"`
+	Slug             string                    `json:"slug"`
+	Pinned           bool                      `json:"pinned"`
+	ReviewIndicators []content.ReviewIndicator `json:"reviewIndicators,omitempty"`
+	HasTranslation   bool                      `json:"hasTranslation"`
+	TitleLayout      template.HTML             `json:"titleLayout"`
+	Section          string                    `json:"section"`
+	Location         string                    `json:"location,omitempty"`
 }
 
 type IndexItem struct {
@@ -68,23 +68,23 @@ func BuildIndex(groups []*content.ArticleGroup, textByURL map[string]string, est
 			}
 
 			versions[lang] = IndexVersion{
-				Title:          note.Title,
-				Summary:        note.Summary,
-				Text:           textByURL[note.URL],
-				Tags:           displayTags,
-				TagIDs:         tagIDs,
-				Date:           note.Date,
-				URL:            note.URL,
-				ReadingTime:    readingTime,
-				ReadingMinutes: note.ReadingMinutes,
-				Updated:        note.Updated,
-				Slug:           note.Slug,
-				Pinned:         note.Pinned,
-				HasMusic:       note.HasMusic,
-				HasTranslation: hasTranslation,
-				TitleLayout:    titleLayoutHTML,
-				Section:        note.Section,
-				Location:       note.Location,
+				Title:            note.Title,
+				Summary:          note.Summary,
+				Text:             textByURL[note.URL],
+				Tags:             displayTags,
+				TagIDs:           tagIDs,
+				Date:             note.Date,
+				URL:              note.URL,
+				ReadingTime:      readingTime,
+				ReadingMinutes:   note.ReadingMinutes,
+				Updated:          note.Updated,
+				Slug:             note.Slug,
+				Pinned:           note.Pinned,
+				ReviewIndicators: note.ReviewIndicators(),
+				HasTranslation:   hasTranslation,
+				TitleLayout:      titleLayoutHTML,
+				Section:          note.Section,
+				Location:         note.Location,
 			}
 		}
 

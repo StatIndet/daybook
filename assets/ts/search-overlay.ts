@@ -9,9 +9,13 @@ function renderCard(item: SearchResult, query: string, inList: boolean): string 
   const title = escapeHTML(item.title);
   const highlightedTitle = highlightMatches(item.title, query);
   const titleLayout = highlightedTitle === title ? item.titleLayout || title : highlightedTitle;
+  const reviewIndicators = (item.reviewIndicators ?? []).map(({ transitionName, icon, label }) => {
+    const name = escapeHTML(label);
+    return `<span class="material-symbol notes-item-review" role="img" aria-label="${name}" title="${name}" data-article-shared="${escapeHTML(transitionName)}">${escapeHTML(icon)}</span>`;
+  });
   const indicators = [
     item.pinned && '<span class="notes-item-pin" aria-hidden="true" data-article-shared="pin"></span>',
-    item.hasMusic && '<span class="material-symbol notes-item-music" aria-hidden="true" data-article-shared="music">music_note_2</span>',
+    ...reviewIndicators,
     item.hasTranslation && '<span class="material-symbol notes-item-bilingual" aria-hidden="true" data-article-shared="bilingual">translate</span>',
   ].filter(Boolean).join("");
 

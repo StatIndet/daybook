@@ -12,7 +12,7 @@ export interface SearchResult {
   url: string;
   readingMinutes?: number;
   pinned: boolean;
-  hasMusic: boolean;
+  reviewIndicators?: { transitionName: string; icon: string; label: string }[];
   hasTranslation: boolean;
 }
 

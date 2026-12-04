@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/StatIndet/daybook/internal/config"
+	"github.com/StatIndet/daybook/internal/content"
 	"github.com/StatIndet/daybook/internal/embedded"
 	"github.com/StatIndet/daybook/internal/i18n"
 	"github.com/StatIndet/daybook/internal/morphable"
@@ -56,7 +57,7 @@ type NoteLink struct {
 	URL                 string
 	Slug                string
 	Pinned              bool
-	HasMusic            bool
+	ReviewIndicators    []content.ReviewIndicator
 	HasTranslation      bool
 	TitleLayout         template.HTML
 	TitleTransitionName string
@@ -93,7 +94,7 @@ type NotePage struct {
 	CommentEnabled      bool
 	HasTranslation      bool
 	Pinned              bool
-	HasMusic            bool
+	ReviewIndicators    []content.ReviewIndicator
 	TitleLayout         template.HTML
 	TitleTransitionName string
 	DateTransitionName  string

@@ -65,8 +65,10 @@
     "location_on",
     "logout",
     "menu",
+    "menu_book",
     "menu_open",
     "mouse",
+    "movie",
     "music_note_2",
     "navigation",
     "notes",
@@ -92,6 +94,7 @@
     "settings",
     "share",
     "sort",
+    "sports_esports",
     "start",
     "storage",
     "style",
@@ -122,5 +125,5 @@
     }
   },
   "originalBytes": 5397756,
-  "subsetBytes": 13816
+  "subsetBytes": 14452
 }

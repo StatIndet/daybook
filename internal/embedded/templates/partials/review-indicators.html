@@ -1,0 +1,5 @@
+{{define "review_indicators"}}
+  {{range .}}
+    <span class="material-symbol notes-item-review" role="img" aria-label="{{.Label}}" title="{{.Label}}" data-article-shared="{{.TransitionName}}">{{.Icon}}</span>
+  {{end}}
+{{end}}

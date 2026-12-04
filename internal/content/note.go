@@ -23,7 +23,6 @@ type Note struct {
 	Draft          bool
 	Math           bool
 	Pinned         bool
-	HasMusic       bool
 	Body           string
 	BodyStartLine  int
 	URL            string
@@ -194,7 +193,6 @@ func ParseSection(sourcePath, text, slug, section string) (Note, error) {
 		Draft:         meta.Draft,
 		Math:          meta.Math,
 		Pinned:        meta.Pinned,
-		HasMusic:      strings.Contains(cleanBody(body), "::music{"),
 		Toc:           meta.Toc,
 		Comment:       meta.Comment,
 		Body:          body,
