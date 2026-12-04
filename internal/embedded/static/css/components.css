@@ -1111,16 +1111,8 @@ body.is-mobile-drawer-open .mobile-menu-toggle .icon-close {
 }
 
 .mobile-overlay-mask {
-  background: color-mix(in srgb, var(--color-page) 85%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  bottom: 0;
-  left: 0;
-  opacity: 0;
+  inset: 0;
   position: absolute;
-  right: 0;
-  top: 0;
-  transition: opacity 300ms cubic-bezier(0.2, 0.78, 0.24, 1);
 }
 
 body.is-tags-overlay-open .mobile-overlay-container,
@@ -1130,10 +1122,19 @@ body.is-search-overlay-open .mobile-overlay-container {
   pointer-events: auto;
 }
 
-body.is-tags-overlay-open .mobile-overlay-mask,
-body.is-search-overlay-open .mobile-overlay-mask {
-  opacity: 1;
-  transition: opacity 300ms cubic-bezier(0.2, 0.78, 0.24, 1) 0ms;
+@media (max-width: 960px) {
+  .mobile-overlay-mask {
+    background: color-mix(in srgb, var(--color-page) 85%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0;
+    transition: opacity 300ms cubic-bezier(0.2, 0.78, 0.24, 1);
+  }
+
+  body.is-tags-overlay-open .mobile-overlay-mask,
+  body.is-search-overlay-open .mobile-overlay-mask {
+    opacity: 1;
+  }
 }
 
 .mobile-overlay {
@@ -1278,18 +1279,6 @@ body.is-search-overlay-open .mobile-search-overlay {
     overflow: clip;
     top: var(--site-nav-height);
     z-index: 920;
-  }
-
-  .mobile-overlay-mask {
-    background: color-mix(in srgb, var(--color-page) 60%, transparent);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-  }
-
-  body.is-tags-overlay-open .mobile-overlay-mask,
-  body.is-search-overlay-open .mobile-overlay-mask,
-  .mobile-overlay-mask {
-    transition: opacity 320ms var(--side-drawer-ease);
   }
 
   .mobile-overlay.desktop-tool-drawer {

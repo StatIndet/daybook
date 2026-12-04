@@ -64,6 +64,11 @@ async function checkDesktopToolDrawer(panel) {
       bounds.top >= header.bottom && style.borderLeftWidth === '0px' && motion &&
       surface.backdropFilter === 'blur(12px)' && surface.maskImage.startsWith('linear-gradient');
   }), 'The desktop tool uses a soft-edged right drawer below the header');
+  const mask = await panel.page().locator('#mobile-overlay-mask').evaluate(element => {
+    const style = getComputedStyle(element);
+    return [style.backgroundColor, style.backdropFilter];
+  });
+  assert.deepEqual(mask, ['rgba(0, 0, 0, 0)', 'none'], 'The desktop mask leaves the page clear');
 }
 
 const alpha = '/memos/alpha-record/';
@@ -570,6 +575,7 @@ A portrait between paragraphs.
   await page.locator('#mobile-menu-toggle').click();
   await page.locator('#drawer-tags-btn').click();
   await globalTags.waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#mobile-overlay-mask').evaluate(element => getComputedStyle(element).backdropFilter), 'blur(12px)');
   assert.equal(await opener.getAttribute('aria-expanded'), 'false');
   assert.equal(await overlay.isVisible(), false);
   await globalTags.locator('[data-mobile-tag="shared"]').click();
