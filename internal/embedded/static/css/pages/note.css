@@ -846,8 +846,6 @@ body[data-reader-mode="immersive"] .note-detail {
   padding-inline: 0 !important;
 }
 
-/* Keep the outline alongside the reading column without collapsing into the rail. */
-body[data-reader-mode="immersive"] .note-toc-wrapper { --reading-toc-rail-eligible: 0; }
 body[data-reader-mode="immersive"] .mobile-toc-fab.is-hidden { transform: translateX(0); }
 @media (min-width: 1200px) {
   body[data-reader-mode="immersive"] .page-main { padding-inline: clamp(24px, 4vw, 64px); }

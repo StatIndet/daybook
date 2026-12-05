@@ -12,20 +12,37 @@ try {
   await page.waitForSelector('.post-content');
   await page.evaluate(() => document.fonts.ready);
   console.log('Checking TOC Rail...');
-  await page.waitForSelector('[data-reading-toc-rail-base]', { state: 'attached', timeout: 5000 });
+  const waveSelector = '[data-reading-toc-rail-svg] > [data-reading-toc-rail-base]';
+  const wave = page.locator(waveSelector);
 
-  const initialPath = await page.getAttribute('[data-reading-toc-rail-base]', 'd');
+  const initialPath = await wave.getAttribute('d');
   await page.evaluate(() => window.scrollBy(0, 500));
-  await page.waitForFunction(initial => document.querySelector('[data-reading-toc-rail-base]').getAttribute('d') !== initial, initialPath);
+  await page.waitForFunction(({ selector, path }) => document.querySelector(selector).getAttribute('d') !== path,
+    { selector: waveSelector, path: initialPath });
 
   console.log('Checking the outline in immersive reading mode...');
+  const stage = page.locator('[data-note-toc-stage]');
+  await stage.hover();
   await page.locator('[data-reader-toggle]').first().click();
-  await page.waitForFunction(() => document.body.dataset.readerMode === 'immersive' && !document.querySelector('[data-note-toc-stage]').classList.contains('has-reading-rail'));
-  const outline = page.locator('[data-note-toc]');
-  if (!await outline.isVisible() || await outline.evaluate(node => node.inert)) throw new Error('Immersive outline is hidden or inert');
+  await page.mouse.move(10, 10);
+  await page.evaluate(() => window.scrollTo(0, 500));
+  const rail = page.locator('[data-reading-toc-rail]');
+  await page.waitForFunction(() => {
+    const rail = document.querySelector('body[data-reader-mode="immersive"] [data-reading-toc-rail][aria-hidden="false"]');
+    return rail && getComputedStyle(rail).opacity === '1';
+  }, undefined, { timeout: 5000 });
+  assert.ok(await wave.evaluate(path => path.getBBox().width > 0), 'Immersive mode keeps the visible wave');
+  const immersivePath = await wave.getAttribute('d');
+  await page.evaluate(() => window.scrollBy(0, -200));
+  await page.waitForFunction(({ selector, path }) => document.querySelector(selector).getAttribute('d') !== path,
+    { selector: waveSelector, path: immersivePath });
+
   const bodyBox = await page.locator('.post-content').boundingBox();
-  const tocBox = await outline.boundingBox();
-  if (tocBox.x < bodyBox.x + bodyBox.width || tocBox.x + tocBox.width > 2560) throw new Error('Immersive outline overlaps the article or viewport');
+  const railBox = await rail.boundingBox();
+  assert.ok(railBox.x >= bodyBox.x + bodyBox.width && railBox.x + railBox.width <= 2560,
+    'The immersive rail stays beside the article and inside the viewport');
+  await stage.hover();
+  const outline = page.locator('[data-note-toc]');
   await outline.locator('a[href^="#"]').nth(1).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('[data-mobile-toc-fab]').click();
