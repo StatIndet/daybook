@@ -849,15 +849,16 @@ body[data-reader-mode="immersive"] .note-detail {
 body[data-reader-mode="immersive"] .mobile-toc-fab.is-hidden { transform: translateX(0); }
 @media (min-width: 1200px) {
   body[data-reader-mode="immersive"] .page-main { padding-inline: clamp(24px, 4vw, 64px); }
-  body[data-reader-mode="immersive"] .notes-page:has(.note-toc-wrapper) {
-    display: grid;
-    grid-template-columns: minmax(0, var(--note-body-width)) var(--note-toc-width);
-    gap: 32px;
-    max-width: calc(var(--note-body-width) + var(--note-toc-width) + 32px);
+  body[data-reader-mode="immersive"] .note-detail-page:has(.note-toc-stage) {
+    --reader-toc-gap: 32px;
+    /* Reserve matching side space so the outline fits beside the centered article. */
+    max-width: min(var(--note-body-width), calc(100% - 2 * (var(--note-toc-width) + var(--reader-toc-gap))));
   }
   body[data-reader-mode="immersive"] .note-detail-page .notes-aside {
-    position: static;
-    width: var(--note-toc-width);
+    left: calc(100% + var(--reader-toc-gap));
+  }
+  body[data-reader-mode="immersive"] .note-detail-page .notes-aside:not(:has(.note-toc-stage)) {
+    display: none;
   }
 }
 

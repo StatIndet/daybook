@@ -37,10 +37,17 @@ try {
   await page.waitForFunction(({ selector, path }) => document.querySelector(selector).getAttribute('d') !== path,
     { selector: waveSelector, path: immersivePath });
 
-  const bodyBox = await page.locator('.post-content').boundingBox();
-  const railBox = await rail.boundingBox();
-  assert.ok(railBox.x >= bodyBox.x + bodyBox.width && railBox.x + railBox.width <= 2560,
-    'The immersive rail stays beside the article and inside the viewport');
+  for (const width of [2560, 1200]) {
+    await page.setViewportSize({ width, height: 1440 });
+    await page.locator('[data-reading-toc-rail][aria-hidden="false"]').waitFor();
+    const mainBox = await page.locator('.page-main').boundingBox();
+    const bodyBox = await page.locator('.post-content').boundingBox();
+    const railBox = await rail.boundingBox();
+    assert.ok(Math.abs((bodyBox.x + bodyBox.width / 2) - (mainBox.x + mainBox.width / 2)) < 1,
+      `The article is centered independently of the TOC at ${width}px`);
+    assert.ok(railBox.x >= bodyBox.x + bodyBox.width && railBox.x + railBox.width <= width,
+      `The immersive rail stays beside the article and inside the viewport at ${width}px`);
+  }
   await stage.hover();
   const outline = page.locator('[data-note-toc]');
   await outline.locator('a[href^="#"]').nth(1).click();
