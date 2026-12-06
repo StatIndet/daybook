@@ -8,33 +8,34 @@ const normalize = (path: string) => decodeURI(new URL(path, location.origin).pat
 const keyFor = (link: HTMLElement) => JSON.stringify([link.dataset.commentRepo, link.dataset.commentCategory, link.dataset.commentPath]);
 const validCount = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 
-async function loadComments(link: HTMLElement, signal: AbortSignal): Promise<void> {
-  const key = keyFor(link);
-  let cached = comments.get(key);
-  if (!cached || cached.expires <= Date.now()) {
-    // This is giscus's public read endpoint, using the same strict path mapping
-    // as the widget. No session, credentials, reactions or write calls are sent.
-    const query = new URLSearchParams({
-      repo: link.dataset.commentRepo || '', category: link.dataset.commentCategory || '',
-      term: link.dataset.commentPath || '', strict: 'true', number: '0', first: '1',
-    });
-    const response = await fetch(`https://giscus.app/api/discussions?${query}`, {
-      credentials: 'omit', signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
-    });
-    const data = await response.json();
-    let count;
-    if (response.status === 404 && data.error === 'Discussion not found') count = 0;
-    else if (response.ok && validCount(data.discussion?.totalCommentCount) && validCount(data.discussion?.totalReplyCount)) {
-      count = data.discussion.totalCommentCount + data.discussion.totalReplyCount;
-    } else return; // Unknown is displayed as a dash, never a fabricated zero.
-    if (signal.aborted) return;
-    // Metadata from the live widget may be newer than this in-flight read.
-    cached = comments.get(key) !== cached ? comments.get(key) : { count, expires: Date.now() + 60000 };
-    if (!cached) cached = { count, expires: Date.now() + 60000 };
-    if (comments.size >= 500) comments.clear();
-    comments.set(key, cached);
+async function loadComments(links: HTMLElement[], signal: AbortSignal): Promise<void> {
+  const query = new URLSearchParams();
+  const previous = new Map<string, CommentCount | undefined>();
+  for (const link of links) {
+    const key = keyFor(link);
+    const cached = comments.get(key);
+    if (cached) updateNumber(link.querySelector('[data-comment-count]')!, cached.count.toLocaleString());
+    if (!cached || cached.expires <= Date.now()) {
+      previous.set(key, cached);
+      query.append('path', link.dataset.commentPath!);
+    }
   }
-  if (!signal.aborted && link.isConnected) updateNumber(link.querySelector('[data-comment-count]')!, cached.count.toLocaleString());
+  if (!previous.size) return;
+  const response = await fetch(`/api/comment-count?${query}`, {
+    credentials: 'omit', signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+  });
+  if (!response.ok) return;
+  const { counts } = await response.json();
+  for (const link of links) {
+    const key = keyFor(link);
+    const count = counts?.[link.dataset.commentPath!];
+    // A widget update received while this request was pending takes precedence.
+    if (signal.aborted || !link.isConnected || !validCount(count) ||
+        !previous.has(key) || comments.get(key) !== previous.get(key)) continue;
+    if (comments.size >= 500) comments.delete(comments.keys().next().value!);
+    comments.set(key, { count, expires: Date.now() + 60000 });
+    updateNumber(link.querySelector('[data-comment-count]')!, count.toLocaleString());
+  }
 }
 
 async function loadViews(element: HTMLElement, signal: AbortSignal): Promise<void> {
@@ -64,19 +65,26 @@ export function initMemoEngagement(): void {
       void task().catch(() => {}).finally(() => { active--; drain(); });
     }
   };
-  const schedule = (post: Element) => {
-    const link = post.querySelector<HTMLElement>('[data-comment-path]');
-    if (link) tasks.push(() => loadComments(link, controller.signal));
-    // Detail views are populated by the existing page-hit response. Reading
-    // timeline counts must not record a hit on every visible memo.
-    if (post.hasAttribute('data-memo-card')) {
-      const views = post.querySelector<HTMLElement>('[data-memo-views]');
-      if (views) tasks.push(() => loadViews(views, controller.signal));
+  observer = new IntersectionObserver(entries => {
+    const links: HTMLElement[] = [];
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const post = entry.target;
+      observer?.unobserve(post);
+      const link = post.querySelector<HTMLElement>('[data-comment-path]');
+      if (link) links.push(link);
+      // Detail views are populated by the existing page-hit response. Reading
+      // timeline counts must not record a hit on every visible memo.
+      if (post.hasAttribute('data-memo-card')) {
+        const views = post.querySelector<HTMLElement>('[data-memo-views]');
+        if (views) tasks.push(() => loadViews(views, controller.signal));
+      }
+    }
+    for (let i = 0; i < links.length; i += 8) {
+      const batch = links.slice(i, i + 8);
+      tasks.unshift(() => loadComments(batch, controller.signal));
     }
     drain();
-  };
-  observer = new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) { observer?.unobserve(entry.target); schedule(entry.target); }
   }, { rootMargin: '160px' });
   document.querySelectorAll('.memo-card, .note-header, .article-page-engagement').forEach(post => observer!.observe(post));
 }

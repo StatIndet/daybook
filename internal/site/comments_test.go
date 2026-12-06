@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -48,6 +49,16 @@ func TestBuildGiscusComments(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			var comments struct {
+				Repo, Category string
+				Paths          []string
+			}
+			if err := json.Unmarshal([]byte(readPublicAsset(t, publicDir, "comment-routes.json")), &comments); err != nil {
+				t.Fatal(err)
+			}
+			if comments.Repo != test.comment.Giscus.Repo || comments.Category != test.comment.Giscus.Category {
+				t.Fatalf("unexpected comment manifest configuration: %+v", comments)
+			}
 			var manifest map[string]string
 			manifestBytes, err := os.ReadFile(filepath.Join(publicDir, "assets-manifest.json"))
 			if err != nil {
@@ -73,6 +84,9 @@ func TestBuildGiscusComments(t *testing.T) {
 				route := page.route
 				html := readPublicAsset(t, publicDir, route+"index.html")
 				wantComments := test.enabled && !page.disabled
+				if slices.Contains(comments.Paths, route) != wantComments {
+					t.Fatalf("%s: comment manifest must match the widget", route)
+				}
 				if strings.Contains(html, `id="giscus"`) != wantComments {
 					t.Fatalf("%s: giscus presence does not match site settings and page overrides", route)
 				}

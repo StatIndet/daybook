@@ -318,7 +318,7 @@ Only `date` is required; a date without a time is also valid. `location` is a pl
 
 Set `pinned: true` to place a memo at the top of the timeline with a pin marker. Pinned and unpinned entries each remain newest first. Set `pinned: false` or omit it to unpin; rebuild the site to apply the change. Search, calendar and tag filters still apply to pinned entries.
 
-Memos use a shared post layout in the timeline and detail view, with comment, like, view, share and site-wide RSS actions. Comment counts include replies and are read lazily from giscus; likes remain independent. View counts in the timeline are read without recording visits to each memo. Unavailable counts display a dash.
+Memos use a shared post layout in the timeline and detail view, with comment, like, view, share and site-wide RSS actions. Comment counts include replies and load when the corresponding entries approach the viewport. View counts in the timeline are read without recording visits to each memo. Unavailable counts display a dash.
 
 Memos support an optional `updated` property (a date or RFC 3339 timestamp), shown in the timeline and detail page without changing publication-date ordering. Memos do not calculate word counts or reading time, and their detail pages do not offer reader mode. The old `pin` frontmatter property has been renamed to `pinned` for both notes and memos; rename it in existing files.
 
@@ -345,7 +345,9 @@ comment:
     categoryId: DIC_kwDOU4xqec4DG4Zb
 ```
 
-Replace these repository values for your own blog. Comments load when daybook.yaml enables giscus and supplies its repository and category values. Each article maps its canonical comment path to a discussion with strict matching within the selected category. The input appears above comments; article reactions and metadata output are disabled. Articles with `comment: false` omit the widget. Comment loading starts when the section approaches the viewport. Reading public comments requires no login; posting uses GitHub authorization. The old Waline configuration and vendor assets are no longer used; this change does not import old comments.
+Replace these repository values for your own blog. Comments load when daybook.yaml enables giscus and supplies its repository and category values. Each article maps its canonical comment path to a discussion with strict matching within the selected category. The input appears above comments. The widget sends updated discussion metadata to refresh the displayed count. Articles with `comment: false` omit the widget. Comment loading starts when the section approaches the viewport. Reading public comments requires no login; posting uses GitHub authorization. The old Waline configuration and vendor assets are no longer used; this change does not import old comments.
+
+The vault Worker serves counts at `GET /api/comment-count?path=/about/`. Daybook generates `public/comment-routes.json` with the configured repository, category and published comment paths. Deploy the Worker alongside the new build. The frontend groups up to eight visible paths in one request using repeated `path` parameters. The response maps paths to counts under `counts`. A missing discussion has a count of zero. An unavailable count displays a dash. Use the vault's local Wrangler preview to test the endpoint with the widget closed.
 
 In the comments repository's default branch, add `giscus.json` to allow your production and preview origins and select the default order. For example:
 

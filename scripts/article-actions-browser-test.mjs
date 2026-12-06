@@ -32,11 +32,9 @@ async function ready(button, pressed, count) {
 }
 const pageCommentCounts = new Map([['/', 3], ['/en_US/', 4], ['/about/', 5], ['/en_US/about/', 6]]);
 async function mockComments(context) {
-  await context.route('https://giscus.app/api/discussions?**', route => {
-    const path = new URL(route.request().url()).searchParams.get('term');
-    const count = pageCommentCounts.get(path) ?? 0;
-    const replies = count > 0 ? 1 : 0;
-    return route.fulfill({ json: { discussion: { totalCommentCount: count - replies, totalReplyCount: replies } } });
+  await context.route('**/api/comment-count?*', route => {
+    const paths = new URL(route.request().url()).searchParams.getAll('path');
+    return route.fulfill({ json: { counts: Object.fromEntries(paths.map(path => [path, pageCommentCounts.get(path) ?? 0])) } });
   });
   await context.route('https://giscus.app/*/widget?**', route =>
     route.fulfill({ contentType: 'text/html', body: `<!doctype html><p>Mock comments</p><script>

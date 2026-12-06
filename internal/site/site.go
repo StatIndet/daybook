@@ -225,6 +225,7 @@ func Build(options Options) (BuildResult, error) {
 	renderer := render.New("templates")
 
 	var allSiteURLs []sitemap.URL
+	commentPaths := make([]string, 0)
 	var ogCards []og.Card
 	ogSources := make(map[string]string)
 	searchTextByURL := make(map[string]string, len(allNotes))
@@ -547,6 +548,9 @@ func Build(options Options) (BuildResult, error) {
 					},
 				}
 
+				if notePageData.Note.CommentEnabled {
+					commentPaths = append(commentPaths, canonicalPath)
+				}
 				startPage(outputPath)
 				if err := renderer.RenderNote(outputPath, notePageData); err != nil {
 					return BuildResult{}, fmt.Errorf("生成笔记页面 %s: %w", note.SourcePath, err)
@@ -614,6 +618,9 @@ func Build(options Options) (BuildResult, error) {
 			HTML:         template.HTML(homeDocument.HTML),
 			Tags:         tagLinks,
 			SEO:          seo.BuildForHome(homeSEOArgs),
+		}
+		if indexData.HasComments {
+			commentPaths = append(commentPaths, homeURL)
 		}
 		startPage(indexPath)
 		if err := renderer.RenderIndex(indexPath, indexData); err != nil {
@@ -923,6 +930,9 @@ func Build(options Options) (BuildResult, error) {
 			Tags:           tagLinks,
 			SEO:            seo.BuildForAbout(aboutSEOArgs),
 		}
+		if aboutData.HasComments {
+			commentPaths = append(commentPaths, aboutURL)
+		}
 		startPage(aboutPath)
 		if err := renderer.RenderAbout(aboutPath, aboutData); err != nil {
 			return BuildResult{}, fmt.Errorf("生成关于页: %w", err)
@@ -1118,6 +1128,17 @@ func Build(options Options) (BuildResult, error) {
 		routePaths = append(routePaths, u.Loc)
 	}
 	r.Task("Writing site metadata", "routes.json, sitemap.xml, robots.txt")
+	commentManifest, err := json.Marshal(struct {
+		Repo     string   `json:"repo"`
+		Category string   `json:"category"`
+		Paths    []string `json:"paths"`
+	}{options.Config.Comment.Giscus.Repo, options.Config.Comment.Giscus.Category, commentPaths})
+	if err != nil {
+		return BuildResult{}, err
+	}
+	if err := os.WriteFile(filepath.Join(options.PublicDir, "comment-routes.json"), commentManifest, 0644); err != nil {
+		return BuildResult{}, err
+	}
 	routeBytes, err := json.Marshal(routePaths)
 	if err != nil {
 		return BuildResult{}, err

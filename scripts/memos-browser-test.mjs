@@ -169,19 +169,14 @@ A portrait between paragraphs.
     const paths = new URL(route.request().url()).searchParams.getAll('path');
     await route.fulfill({ json: { identity: 'github', items: paths.map(path => ({ path, count: 7, liked: false })) } });
   });
-  await context.route('https://giscus.app/**', async route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === '/api/discussions') {
-      commentRequests.push(url.searchParams.get('term'));
-      assert.equal(url.searchParams.get('strict'), 'true');
-      assert.equal(url.searchParams.get('session'), null, 'Public counts never forward login credentials');
-      if (url.searchParams.get('term') === beta) await route.fulfill({ status: 404, json: { error: 'Discussion not found' } });
-      else if (url.searchParams.get('term') === gamma) await route.fulfill({ status: 503, json: { error: 'Unavailable' } });
-      else await route.fulfill({ json: { discussion: { totalCommentCount: 2, totalReplyCount: 3 } } });
-    } else {
-      await route.fulfill({ contentType: 'text/html', body: `<script>parent.postMessage({giscus:{resizeHeight:320}},'*')</script>Mock comments` });
-    }
+  await context.route('**/api/comment-count?*', route => {
+    const paths = new URL(route.request().url()).searchParams.getAll('path');
+    commentRequests.push(...paths);
+    return route.fulfill({ json: { counts: Object.fromEntries(paths.map(path =>
+      [path, path === beta ? 0 : path === gamma ? null : 5])) } });
   });
+  await context.route('https://giscus.app/**', route =>
+    route.fulfill({ contentType: 'text/html', body: `<script>parent.postMessage({giscus:{resizeHeight:320}},'*')</script>Mock comments` }));
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${base}/notes/reference/`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelector('.note-header [data-comment-count]')?.textContent === '5');
