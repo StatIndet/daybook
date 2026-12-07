@@ -27,9 +27,9 @@
     "katex": "^0.19.1",
     "lxgw-wenkai-screen-web": "^1.530.0",
     "material-symbols": "^0.48.1",
-    "playwright": "^1.65.0",
-    "sharp": "^0.35.5",
-    "subset-font": "^2.9.0",
+    "playwright": "^1.65.2",
+    "sharp": "^0.35.6",
+    "subset-font": "^2.10.0",
     "typescript": "^7.0.2"
   }
 }
